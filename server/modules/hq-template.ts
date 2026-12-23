@@ -1,6 +1,8 @@
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
-import { defaultLang } from '../core/region.js';
+import { contentLang, defaultLang, withLocationLang } from '../core/region.js';
+import { dataLang } from '../i18n/data.js';
+import { industryKits } from '../services/industry-kits.js';
 import { id, now } from '../core/util.js';
 import { HQ_TEMPLATE, type BuiltinTemplate, type TemplateExtras } from '../services/hq-template.js';
 import { packWidgets } from '../services/report-templates.js';
@@ -26,6 +28,7 @@ const extrasSummary = (x: TemplateExtras) => ({
   kb_articles: (x.kb ?? []).reduce((s, c) => s + c.articles.length, 0),
   dashboards: x.dashboards?.length ?? 0,
   routines: x.routines?.tasks.length ?? 0,
+  checklist: x.checklist?.tasks.length ?? 0,
   helpdesk: !!x.helpdesk,
 });
 
@@ -45,7 +48,7 @@ const ymdIn = (days: number) => new Date(Date.now() + days * 864e5).toISOString(
 /** The extras, one after the other; each failure becomes a warning. */
 async function applyExtras(app: App, ctx: Ctx, locationId: string, x: TemplateExtras) {
   const call = (method: string, path: string, body: Record<string, any> = {}) => callRoute(app, ctx, method, path, body, { locationId });
-  const created = { kb_categories: 0, kb_articles: 0, dashboards: [] as string[], routines: 0, helpdesk: false, project_id: '' };
+  const created = { kb_categories: 0, kb_articles: 0, dashboards: [] as string[], routines: 0, helpdesk: false, project_id: '', checklist: 0 };
   const warnings: string[] = [];
   const attempt = async (label: string, fn: () => Promise<void>) => {
     try {
@@ -74,6 +77,16 @@ async function applyExtras(app: App, ctx: Ctx, locationId: string, x: TemplateEx
       const widgets = d.widgets.map((w, i) => ({ id: id(10), title: w.title, w: w.w, h: w.h, ...pos[i], config: resolvePipelines(app, locationId, w.config) }));
       const row = await call('POST', '/api/reports/dashboards', { name: d.name, widgets, settings: { range: d.range, scope: 'location', refresh: 0 } });
       created.dashboards.push(row.id);
+    });
+  const c = x.checklist;
+  if (c)
+    await attempt(c.project, async () => {
+      const p = await call('POST', '/api/pm/projects', { name: c.project, description: c.description });
+      created.project_id = p.id;
+      for (const t of c.tasks) {
+        await call('POST', '/api/pm/tasks', { project_id: p.id, title: t.title, description: t.description, due_at: ymdIn(t.due_in_days) });
+        created.checklist++;
+      }
     });
   const r = x.routines;
   if (r)
@@ -106,16 +119,28 @@ export const hqTemplateModule: Module = {
     app.services.builtinTemplates = [...templatesOf(app), ...(defaultLang() === 'de' ? [HQ_TEMPLATE] : [])];
 
     const applied = (locationId: string, templateId: string) => db.get<{ created_at: string }>('SELECT created_at FROM template_applications WHERE location_id = ? AND template_id = ? ORDER BY created_at DESC LIMIT 1', locationId, templateId)?.created_at ?? null;
-    const find = (tid: string) => {
-      const t = templatesOf(app).find((x) => x.id === tid);
+    /** Industry kits come in the language of the account they go to (the list: in the language of the app). */
+    const all = (lang: 'en' | 'es' | 'de'): BuiltinTemplate[] => [...(defaultLang() === 'de' ? [] : industryKits(lang)), ...templatesOf(app)];
+    const find = (tid: string, lang: 'en' | 'es' | 'de') => {
+      const t = all(lang).find((x) => x.id === tid);
       if (!t) throw notFound('Vorlage nicht gefunden');
       return t;
     };
 
+    /** `{{kit.book_url}}` in the new workflows and message templates becomes the address of the new calendar. */
+    const fillBookingUrl = (locId: string, url: string) => {
+      const token = '{{kit.book_url}}';
+      db.run(`UPDATE workflows SET steps = replace(steps, ?, ?) WHERE location_id = ? AND instr(steps, ?) > 0`, token, url, locId, token);
+      db.run(`UPDATE templates SET body = replace(body, ?, ?) WHERE location_id = ? AND instr(body, ?) > 0`, token, url, locId, token);
+    };
+
     router.get('/api/snapshot-templates', 'admin', (ctx) => {
       const loc = ctx.query.get('location_id') || ctx.locationId;
-      return templatesOf(app).map((t) => ({
+      return all(dataLang(ctx.req) ?? 'en').map((t) => ({
         id: t.id,
+        group: t.group ?? '',
+        note: t.note ?? '',
+        site: t.site ?? '',
         name: t.name,
         description: t.description,
         summary: { ...snapshotSummary(validateSnapshot(structuredClone(t.snapshot))), ...extrasSummary(t.extras) },
@@ -128,9 +153,10 @@ export const hqTemplateModule: Module = {
 
     /** One click: the template into a sub-account (default: the current one). Twice only with `again: true`. */
     router.post('/api/snapshot-templates/:id/apply', 'admin', async (ctx) => {
-      const t = find(ctx.params.id);
       const locId = str(ctx.body?.location_id, 'Sub-Account') || ctx.locationId;
       if (!locId || !app.location(locId)) throw notFound('Sub-Account nicht gefunden');
+      const target = app.location(locId)!;
+      const t = find(ctx.params.id, withLocationLang(target, () => contentLang()));
       if (applied(locId, t.id) && ctx.body?.again !== true) throw new HttpError(409, 'Diese Vorlage ist in diesem Sub-Account schon geladen');
       const data = validateSnapshot(structuredClone(t.snapshot));
       // A fresh sub-account only has the empty default pipeline: the template brings its own.
@@ -143,7 +169,18 @@ export const hqTemplateModule: Module = {
       } catch (e) {
         throw bad((e as Error).message);
       }
+      const slug = created.calendars[0]?.slug;
+      if (t.group === 'industry' && slug) fillBookingUrl(locId, `${app.baseUrl()}/book/${slug}`);
       const extras = await applyExtras(app, ctx, locId, t.extras);
+      let site: { id: string; url: string } | null = null;
+      if (t.site) {
+        try {
+          const r = await withLocationLang(target, () => callRoute(app, ctx, 'POST', `/api/site-templates/${t.site}/apply`, { name: target.name, form_id: created.forms[0], calendar_slug: slug }, { locationId: locId }));
+          site = { id: r.id, url: r.url };
+        } catch (e) {
+          extras.warnings.push(`Website: ${(e as Error).message}`);
+        }
+      }
       const summary = {
         pipelines: data.pipelines.length,
         custom_fields: data.custom_fields.length,
@@ -154,9 +191,10 @@ export const hqTemplateModule: Module = {
         products: data.products.length,
         community_groups: (created.community_groups as unknown[] | undefined)?.length ?? 0,
         ...extras.created,
+        website: site ? 1 : 0,
       };
       db.insert('template_applications', { id: id(), location_id: locId, template_id: t.id, applied_by: ctx.user?.id ?? null, summary, created_at: now() });
-      return { location_id: locId, template: t.id, created: summary, warnings: extras.warnings };
+      return { location_id: locId, template: t.id, created: summary, site, warnings: extras.warnings };
     });
   },
 };

@@ -177,7 +177,6 @@ export default {
   'E-Mail der Firma (bekommt Benachrichtigungen)': 'Company email (receives notifications)',
   'Zeitzone': 'Time zone',
   'Webseite': 'Website',
-  'Startpaket (Snapshot)': 'Starter pack (snapshot)',
   'Kopiert Websites (mit Blog), Funnels, Formulare, Kalender, Workflows, Pipelines, Vorlagen, Kurse und Community-Gruppen – keine Kontakte, Teilnehmer oder Beiträge.': 'Copies websites (with blog), funnels, forms, calendars, workflows, pipelines, templates, courses and community groups – no contacts, participants or posts.',
   '– leer starten –': '– start empty –',
   'Workflows gleich aktivieren (sonst als Entwurf)': 'Activate workflows straight away (otherwise as drafts)',
@@ -640,4 +639,6 @@ export default {
   'Sprache für die Kunden dieser Firma': 'Language for this company’s customers',
   'Buchungsseiten, Formulare, Rechnungen und automatische Nachrichten.': 'Booking pages, forms, invoices and automatic messages.',
   'Bankleitzahl / Kontonummer': 'Routing / account number',
+  'Starterpaket geladen': 'Starter kit loaded',
+  'Startpaket (Branche oder Snapshot)': 'Starting point (industry kit or snapshot)',
 } satisfies Catalog;

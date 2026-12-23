@@ -2,6 +2,7 @@ import type { Block } from './site-blocks.js';
 import { cleanSiteSettings } from './site-settings.js';
 import { FUNNEL_TEMPLATES } from './site-templates-funnels.js';
 import { SITE_TEMPLATES } from './site-templates-sites.js';
+import { kitSite } from './industry-kits.js';
 import type { FormKind, SiteTemplate } from './site-templates-kit.js';
 
 /**
@@ -12,7 +13,7 @@ import type { FormKind, SiteTemplate } from './site-templates-kit.js';
 
 export const TEMPLATES: SiteTemplate[] = [...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
 export const CATEGORIES = ['Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
-export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id);
+export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id) ?? kitSite(String(id));
 
 export function templateMeta(t: SiteTemplate) {
   return {

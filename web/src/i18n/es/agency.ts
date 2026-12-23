@@ -177,7 +177,6 @@ export default {
   'E-Mail der Firma (bekommt Benachrichtigungen)': 'Correo de la empresa (recibe las notificaciones)',
   'Zeitzone': 'Zona horaria',
   'Webseite': 'Sitio web',
-  'Startpaket (Snapshot)': 'Paquete inicial (snapshot)',
   'Kopiert Websites (mit Blog), Funnels, Formulare, Kalender, Workflows, Pipelines, Vorlagen, Kurse und Community-Gruppen – keine Kontakte, Teilnehmer oder Beiträge.': 'Copia sitios web (con blog), funnels, formularios, calendarios, workflows, pipelines, plantillas, cursos y grupos de la comunidad; sin contactos, participantes ni publicaciones.',
   '– leer starten –': '– empezar vacío –',
   'Workflows gleich aktivieren (sonst als Entwurf)': 'Activar los workflows de inmediato (si no, como borrador)',
@@ -640,4 +639,6 @@ export default {
   'Sprache für die Kunden dieser Firma': 'Idioma para los clientes de esta empresa',
   'Buchungsseiten, Formulare, Rechnungen und automatische Nachrichten.': 'Páginas de reserva, formularios, facturas y mensajes automáticos.',
   'Bankleitzahl / Kontonummer': 'Número de ruta / de cuenta',
+  'Starterpaket geladen': 'Paquete de inicio cargado',
+  'Startpaket (Branche oder Snapshot)': 'Punto de partida (paquete del sector o snapshot)',
 } satisfies Catalog;

@@ -71,9 +71,12 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
   const [login, setLogin] = useState(false);
   const [u, setU] = useState<any>({ email: '', name: '', password: randomPassword(), permissions: DEFAULT_CLIENT_PERMS });
   const [busy, setBusy] = useState(false);
+  const kits = useLoad(() => api.get<{ id: string; name: string; group: string }[]>('/api/snapshot-templates').catch(() => []), []);
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.post('/api/agency/clients', { ...f, user: login ? u : undefined }));
+    const kit = String(f.snapshot_id).startsWith('kit-') ? f.snapshot_id : '';
+    const r = await act(() => api.post<any>('/api/agency/clients', { ...f, snapshot_id: kit ? '' : f.snapshot_id, user: login ? u : undefined }));
+    if (r && kit) await act(() => api.post(`/api/snapshot-templates/${kit}/apply`, { location_id: r.location?.id ?? r.id, activate_workflows: f.activate_workflows }), tx('Starterpaket geladen'));
     setBusy(false);
     if (r) onDone({ ...r, password: login ? u.password : undefined });
   };
@@ -109,8 +112,8 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
           </Field>
         </div>
       </MoreFields>
-      <Field label={tx('Startpaket (Snapshot)')} hint={tx('Kopiert Websites (mit Blog), Funnels, Formulare, Kalender, Workflows, Pipelines, Vorlagen, Kurse und Community-Gruppen – keine Kontakte, Teilnehmer oder Beiträge.')}>
-        <Select value={f.snapshot_id} onChange={(v) => setF({ ...f, snapshot_id: v })} placeholder={tx('– leer starten –')} options={snapshots.map((s) => [s.id, `${s.name} (${s.summary.funnels} Seiten-Projekte, ${s.summary.workflows} Workflows)`])} />
+      <Field label={tx('Startpaket (Branche oder Snapshot)')} hint={tx('Kopiert Websites (mit Blog), Funnels, Formulare, Kalender, Workflows, Pipelines, Vorlagen, Kurse und Community-Gruppen – keine Kontakte, Teilnehmer oder Beiträge.')}>
+        <Select value={f.snapshot_id} onChange={(v) => setF({ ...f, snapshot_id: v })} placeholder={tx('– leer starten –')} options={[...(kits.data ?? []).filter((k) => k.group === 'industry').map((k) => [k.id, k.name] as [string, string]), ...snapshots.map((s) => [s.id, `${s.name} (${s.summary.funnels} Seiten-Projekte, ${s.summary.workflows} Workflows)`] as [string, string])]} />
       </Field>
       {f.snapshot_id && <Check checked={f.activate_workflows} onChange={(v) => setF({ ...f, activate_workflows: v })} label={tx('Workflows gleich aktivieren (sonst als Entwurf)')} />}
       <hr />
