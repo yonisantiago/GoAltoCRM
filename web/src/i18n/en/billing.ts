@@ -603,6 +603,7 @@ export default {
   bezahlt: 'paid',
   entfernt: 'removed',
   eingereicht: 'submitted',
+  'angelegt {date}': 'created {date}',
   'Bankleitzahl (Routing Number)': 'Routing number',
   'Kontonummer': 'Account number',
   'Kontoart': 'Account type',
@@ -622,6 +623,5 @@ export default {
   'eine Firma': 'a business',
   'eine Privatperson': 'a person',
   'Bankzahlungen (ACH)': 'Bank payments (ACH)',
-  'angelegt {v0}': 'created {v0}',
   'Leer: nächster Bankarbeitstag': 'Empty: the next banking day',
 } satisfies Catalog;

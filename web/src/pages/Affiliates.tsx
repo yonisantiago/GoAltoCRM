@@ -35,7 +35,7 @@ export function Affiliates({ tab }: { tab?: string }) {
   if (!programs.data) return <Spinner />;
   return (
     <>
-      <PageHead title="Affiliates" sub={tx('Partner empfehlen dich mit eigenem Link (?ref=…), du zahlst Provision auf Verkäufe.')} />
+      <PageHead title={tx('Affiliates')} sub={tx('Partner empfehlen dich mit eigenem Link (?ref=…), du zahlst Provision auf Verkäufe.')} />
       <Tabs
         tabs={[
           ['affiliates', 'Affiliates'],
@@ -93,7 +93,7 @@ function AffiliateList({ programs }: { programs: any[] }) {
               <tr>
                 <th>{tx('Affiliate')}</th>
                 <th>{tx('Programm / Code')}</th>
-                <th>Status</th>
+                <th>{tx('Status')}</th>
                 <th className="num">{tx('Klicks')}</th>
                 <th className="num">{tx('Leads')}</th>
                 <th className="num">{tx('Verkäufe')}</th>
@@ -205,19 +205,19 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
           <Field label={tx('Programm')}>
             <Select value={f.program_id} onChange={(v) => set('program_id', v)} options={programs.map((p) => [p.id, p.name] as [string, string])} />
           </Field>
-          <Field label="E-Mail">
+          <Field label={tx('E-Mail')}>
             <Input type="email" value={f.email} onChange={(v) => set('email', v)} />
           </Field>
         </>
       )}
       <div className="grid2">
-        <Field label="Name">
+        <Field label={tx('Name')}>
           <Input value={f.name} onChange={(v) => set('name', v)} />
         </Field>
         <Field label={tx('Code')} hint={affiliate ? undefined : tx('leer = aus dem Namen')}>
           <Input value={f.code} onChange={(v) => set('code', v.toLowerCase())} />
         </Field>
-        <Field label="Status">
+        <Field label={tx('Status')}>
           <Select value={f.status} onChange={(v) => set('status', v)} options={Object.entries(STATUS).map(([k, [l]]) => [k, tx(l)] as [string, string])} />
         </Field>
         <Field label={tx('Auszahlung per')}>
@@ -271,7 +271,7 @@ function Programs({ list, reload }: { list: any[]; reload: () => void }) {
                   {p.name} {!p.active && <Badge>{tx('pausiert')}</Badge>}
                 </h2>
                 <div className="muted small">
-                  {terms(p)} · {p.affiliates} Affiliates
+                  {terms(p)} · {p.affiliates} {tx('Affiliates')}
                 </div>
               </div>
               <button className="btn small secondary" onClick={() => setEdit(p)}>
@@ -358,7 +358,7 @@ function ProgramModal({ p, onClose, onSaved }: { p: any; onClose: () => void; on
         </>
       }
     >
-      <Field label="Name">
+      <Field label={tx('Name')}>
         <Input value={f.name} onChange={(v) => set('name', v)} placeholder={tx('z. B. Partnerprogramm 2026')} />
       </Field>
       <div className="grid3">
@@ -436,7 +436,7 @@ function Commissions() {
         </div>
         {sel.length > 0 && (
           <button className="btn" onClick={async () => (await act(() => api.post('/api/affiliates/commissions/approve', { ids: sel }), tx('{length} freigegeben', { length: sel.length }))) && reload()}>
-            {sel.length} freigeben
+            {tx.plural(sel.length, { other: '{n} freigeben' })}
           </button>
         )}
         <button className="btn secondary" onClick={() => setAdding(true)}>
@@ -459,7 +459,7 @@ function Commissions() {
                 <th>{tx('Art')}</th>
                 <th className="num">{tx('Umsatz netto')}</th>
                 <th className="num">{tx('Provision')}</th>
-                <th>Status</th>
+                <th>{tx('Status')}</th>
                 <th />
               </tr>
             </thead>
@@ -583,7 +583,7 @@ function Payouts() {
                 <th>{tx('Verwendungszweck')}</th>
                 <th>{tx('Methode')}</th>
                 <th className="num">{tx('Betrag')}</th>
-                <th>Status</th>
+                <th>{tx('Status')}</th>
                 <th />
               </tr>
             </thead>

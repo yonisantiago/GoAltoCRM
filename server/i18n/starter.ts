@@ -10,8 +10,11 @@ const translate = starterTranslator(STARTER, STARTER_WEB);
 /** Content for customers (forms, websites, e-mails): in the language of the sub-account. */
 export const starter = <T>(value: T, lang: StarterLang = contentLang()): T => translate(value, lang);
 
+/** Starter content exists in German, English and Spanish: other app languages get the customers' language. */
+export const starterLang = (ui: string | null | undefined): StarterLang => (ui === 'en' || ui === 'es' ? ui : contentLang());
+
 /** Content for the team (boards, projects, wiki, reports, agents): in the language the person uses the app in. */
-export const teamStarter = <T>(ctx: Pick<Ctx, 'req'>, value: T): T => translate(value, dataLang(ctx.req) ?? contentLang());
+export const teamStarter = <T>(ctx: Pick<Ctx, 'req'>, value: T): T => translate(value, starterLang(dataLang(ctx.req)));
 
 /** Page addresses of the website templates: /contact instead of /kontakt. */
 const SLUGS: Record<string, [string, string]> = {

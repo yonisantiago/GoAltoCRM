@@ -2,6 +2,7 @@ import type { DataDict } from '../data.js';
 
 /** Industries of the lead finder (server/services/prospect-search.ts). */
 export const PROSPECT_TEXTS: DataDict = {
+  name: 'PROSPECT_TEXTS',
   en: {
     "Heizung & Klima": "Heating & cooling (HVAC)",
     "Klempner": "Plumbers",

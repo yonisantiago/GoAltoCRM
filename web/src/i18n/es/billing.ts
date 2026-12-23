@@ -603,6 +603,7 @@ export default {
   bezahlt: 'pagado',
   entfernt: 'eliminado',
   eingereicht: 'presentado',
+  'angelegt {date}': 'creada el {date}',
   'Bankleitzahl (Routing Number)': 'Número de ruta (routing)',
   'Kontonummer': 'Número de cuenta',
   'Kontoart': 'Tipo de cuenta',
@@ -622,6 +623,5 @@ export default {
   'eine Firma': 'una empresa',
   'eine Privatperson': 'una persona',
   'Bankzahlungen (ACH)': 'Pagos bancarios (ACH)',
-  'angelegt {v0}': 'creada {v0}',
   'Leer: nächster Bankarbeitstag': 'Vacío: el siguiente día hábil bancario',
 } satisfies Catalog;

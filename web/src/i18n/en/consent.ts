@@ -346,6 +346,7 @@ export default {
   'Digitale Inhalte': 'Digital content',
   'Dienstleistung': 'Service',
   'Keine Rechtsberatung – bitte prüfen. Alle Texte und Voreinstellungen hier sind Vorlagen nach deutschem Recht (DSGVO, UWG, TDDDG, BGB). Lass sie von einer Anwältin oder einem Anwalt bzw. deinem Datenschutzbeauftragten prüfen.': 'Not legal advice – please check. All texts and defaults here are templates under German law (GDPR, UWG, TDDDG, BGB). Have them reviewed by a lawyer or your data protection officer.',
+  '– {hint}': '– {hint}',
   'Daraus entstehen Datenschutzerklärung, Nutzungsbedingungen und Rückerstattungsregeln für die USA. Felder, die du leer lässt, sind im Text als Lücke markiert – es wird nichts erfunden.': 'These details produce your Privacy Policy, Terms of Service and Refund Policy for the US. Fields you leave empty are marked as gaps in the text – nothing is made up.',
   'Bundesstaat (z. B. FL)': 'State (e.g. FL)',
   'ZIP-Code': 'ZIP code',

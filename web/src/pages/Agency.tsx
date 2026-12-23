@@ -121,10 +121,10 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
       {login && (
         <>
           <div className="grid3">
-            <Field label="E-Mail">
+            <Field label={tx('E-Mail')}>
               <Input value={u.email} onChange={(v) => setU({ ...u, email: v })} />
             </Field>
-            <Field label="Name">
+            <Field label={tx('Name')}>
               <Input value={u.name} onChange={(v) => setU({ ...u, name: v })} />
             </Field>
             <Field label={tx('Passwort')}>
@@ -186,10 +186,10 @@ function Clients() {
                   {l.unread > 0 && (
                     <>
                       {' '}
-                      <Badge tone="blue">{l.unread} ungelesen</Badge>
+                      <Badge tone="blue">{tx.plural(l.unread, { other: '{n} ungelesen' })}</Badge>
                     </>
                   )}
-                  <div className="muted small">seit {d(l.created_at)}</div>
+                  <div className="muted small">{tx('seit {date}', { date: d(l.created_at) })}</div>
                 </td>
                 <td>{l.contacts}</td>
                 <td>
@@ -306,7 +306,7 @@ function Snapshots() {
           <Select value={src} onChange={setSrc} options={session.locations.map((l) => [l.id, l.name])} />
         </Field>
         <div className="grow">
-          <Field label="Name">
+          <Field label={tx('Name')}>
             <Input value={nameV} onChange={setName} placeholder={tx('z. B. Handwerker-Website')} />
           </Field>
         </div>
@@ -326,7 +326,7 @@ function Snapshots() {
           <table className="t">
             <thead>
               <tr>
-                <th>Name</th>
+                <th>{tx('Name')}</th>
                 <th>{tx('Inhalt')}</th>
                 <th>{tx('Erstellt')}</th>
                 <th></th>
@@ -432,7 +432,7 @@ function Domains() {
               <th>{tx('Domain')}</th>
               <th>{tx('Art')}</th>
               <th>{tx('Kunde')}</th>
-              <th>Status</th>
+              <th>{tx('Status')}</th>
               <th>{tx('Geprüft')}</th>
             </tr>
           </thead>

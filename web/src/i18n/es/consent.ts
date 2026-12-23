@@ -346,6 +346,7 @@ export default {
   'Digitale Inhalte': 'Contenidos digitales',
   'Dienstleistung': 'Servicio',
   'Keine Rechtsberatung – bitte prüfen. Alle Texte und Voreinstellungen hier sind Vorlagen nach deutschem Recht (DSGVO, UWG, TDDDG, BGB). Lass sie von einer Anwältin oder einem Anwalt bzw. deinem Datenschutzbeauftragten prüfen.': 'No es asesoramiento jurídico: revísalo. Todos los textos y ajustes predeterminados de aquí son plantillas conforme a la ley alemana (RGPD, UWG, TDDDG, BGB). Haz que los revise un abogado o tu delegado de protección de datos.',
+  '– {hint}': '– {hint}',
   'Daraus entstehen Datenschutzerklärung, Nutzungsbedingungen und Rückerstattungsregeln für die USA. Felder, die du leer lässt, sind im Text als Lücke markiert – es wird nichts erfunden.': 'Con estos datos se crean tu Política de privacidad, Términos del servicio y Política de reembolsos para EE. UU. Los campos vacíos quedan marcados en el texto; no se inventa nada.',
   'Bundesstaat (z. B. FL)': 'Estado (p. ej. FL)',
   'ZIP-Code': 'Código postal',
