@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { fmtNum, getAt, leafOf, parseNum, setAt } from '../web/src/pages/CalcKit';
 import { axisLabel, niceTicks } from '../web/src/pages/CalcCharts';
 import { CalcInputError, defaultInput, normalizeInput, run } from '../server/services/calc-engine';
-import { PRESETS, presetInput } from '../server/services/calc-presets';
+import { presetInput, presets } from '../server/services/calc-presets';
 import { EST_YEARS, SOLI_FREIGRENZE } from '../server/services/calc-tax';
+
+const PRESETS = presets();
 
 /** Pure helpers behind the Gewinnrechner page: number fields, path editing, chart scales, and that every edit keeps the input valid. */
 

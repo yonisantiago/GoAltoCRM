@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { api, d, dt, money } from '../api';
@@ -284,7 +285,7 @@ function NoticeDialog({ notice, onClose, onChanged }: { notice: any; onClose: ()
           [tx('Rechnung'), money(notice.principal_cents, notice.currency)],
           [tx('Mahngebühren früherer Schreiben'), notice.prior_fee_cents ? money(notice.prior_fee_cents, notice.currency) : ''],
           [tx('Mahngebühr'), notice.fee_cents ? money(notice.fee_cents, notice.currency) : ''],
-          [tx('Verzugszinsen'), notice.interest_cents ? `${money(notice.interest_cents, notice.currency)} (${String(notice.interest_rate).replace('.', ',')} % p. a.)` : ''],
+          [tx('Verzugszinsen'), notice.interest_cents ? `${money(notice.interest_cents, notice.currency)} (${String(notice.interest_rate).replace('.', decimalPoint())} % p. a.)` : ''],
           [tx('Pauschale (§ 288 Abs. 5 BGB)'), notice.flat_fee_cents ? money(notice.flat_fee_cents, notice.currency) : ''],
           [tx('Gesamt'), <strong key="t">{money(notice.total_cents, notice.currency)}</strong>],
           [tx('Zahlungsfrist'), notice.deadline_at ? d(notice.deadline_at) : ''],
@@ -649,13 +650,13 @@ function SettingsTab() {
             <>
               <div className="cr-form-row">
                 <Field label={tx('Basiszinssatz (% p. a.)')} hint={tx('Bundesbank – ändert sich am 1. Januar und 1. Juli. Bitte aktuell halten.')}>
-                  <Input inputMode="decimal" value={String(inv.interest.base_rate).replace('.', ',')} onChange={(v) => setInv({ interest: { ...inv.interest, base_rate: Number(v.replace(',', '.')) || 0 } })} />
+                  <Input inputMode="decimal" value={String(inv.interest.base_rate).replace('.', decimalPoint())} onChange={(v) => setInv({ interest: { ...inv.interest, base_rate: Number(v.replace(ALL, toDot)) || 0 } })} />
                 </Field>
                 <Field label={tx('Aufschlag Verbraucher (%)')} hint={tx('gesetzlich 5')}>
-                  <Input inputMode="decimal" value={String(inv.interest.b2c_margin).replace('.', ',')} onChange={(v) => setInv({ interest: { ...inv.interest, b2c_margin: Number(v.replace(',', '.')) || 0 } })} />
+                  <Input inputMode="decimal" value={String(inv.interest.b2c_margin).replace('.', decimalPoint())} onChange={(v) => setInv({ interest: { ...inv.interest, b2c_margin: Number(v.replace(ALL, toDot)) || 0 } })} />
                 </Field>
                 <Field label={tx('Aufschlag Unternehmen (%)')} hint={tx('gesetzlich 9')}>
-                  <Input inputMode="decimal" value={String(inv.interest.b2b_margin).replace('.', ',')} onChange={(v) => setInv({ interest: { ...inv.interest, b2b_margin: Number(v.replace(',', '.')) || 0 } })} />
+                  <Input inputMode="decimal" value={String(inv.interest.b2b_margin).replace('.', decimalPoint())} onChange={(v) => setInv({ interest: { ...inv.interest, b2b_margin: Number(v.replace(ALL, toDot)) || 0 } })} />
                 </Field>
               </div>
               <div className="cr-form-row">

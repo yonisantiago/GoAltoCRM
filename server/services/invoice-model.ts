@@ -7,7 +7,7 @@
  * quantities, so every total of such a document is negative; the e-invoice formats get the absolute values (type 381).
  */
 
-import { DEFAULT_CURRENCY, contentLang, contentLocale, decimalSign, defaultLang, defaultTimezone } from '../core/region.js';
+import { ALL, DEFAULT_CURRENCY, contentLang, contentLocale, decimalSign, defaultLang, defaultTimezone, toDot } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { daysBetweenYmd, localDayStart, ymdInTz } from '../core/time.js';
 
@@ -508,7 +508,7 @@ export interface Skonto {
 
 export function cleanSkonto(percent: unknown, days: unknown): Skonto | null {
   if ((percent === undefined || percent === null || percent === '') && (days === undefined || days === null || days === '')) return null;
-  const p = Number(String(percent).replace(',', '.'));
+  const p = Number(String(percent).replace(ALL, toDot));
   const d = Number(days);
   if (!Number.isFinite(p) || p <= 0 || p > 30) throw new Error('Skonto: Prozentsatz zwischen 0,01 und 30');
   if (!Number.isInteger(d) || d < 1 || d > 365) throw new Error('Skonto: Frist in ganzen Tagen (1 bis 365)');

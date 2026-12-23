@@ -1,4 +1,4 @@
-import { defaultTimezone } from '../core/region.js';
+import { ALL, defaultTimezone, euroHome, toDot, toDotGrouped } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { bad, notFound } from '../core/http.js';
@@ -218,9 +218,10 @@ const prepared = new WeakMap<Plan, Prepared>();
 const asText = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v));
 function germanNumber(v: unknown): number {
   if (typeof v === 'number') return v;
-  let s = String(v).replace(/[€\s]/g, '');
+  let s = String(v).replace(/[€$\s]/g, '');
+  if (!euroHome()) s = toDot(s);
   // German notation: 1.500,50 and 1.500 (dots group thousands)
-  if (s.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (s.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(ALL, toDotGrouped);
   const n = Number(s);
   if (!Number.isFinite(n)) throw bad('Bitte eine Zahl angeben');
   return n;

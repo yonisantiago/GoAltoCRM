@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useMemo, useState } from 'react';
 import { api, currentLocation, d, dt, name } from '../api';
 import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, Textarea, act, confirmAsk, toastError, useLoad } from '../ui';
@@ -11,7 +12,7 @@ import { SortableGrid } from '../sortable/Sortable';
 const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
 /** "12 %" / "1,5" in German (as before), "12%" / "1.5" in English. */
 const pctText = (n: number) => (getLocale() === SOURCE_LOCALE ? `${Math.round(n)} %` : `${Math.round(n)}%`);
-const dec = (n: number) => (getLocale() === SOURCE_LOCALE ? String(n).replace('.', ',') : String(n));
+const dec = (n: number) => (getLocale() === SOURCE_LOCALE ? String(n).replace('.', decimalPoint()) : String(n));
 
 // --- discussion ------------------------------------------------------------------------------------------------
 type Comment = { id: string; lesson_id: string; lesson_title: string; parent_id: string | null; author_name: string; staff: boolean; body: string; status: 'visible' | 'hidden'; created_at: string; edited_at: string | null; needs_reply?: boolean };

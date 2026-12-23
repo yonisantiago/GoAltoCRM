@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
+import { ALL, DEFAULT_CURRENCY, contentLocale, defaultTimezone, toDot } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, str, type User } from '../core/http.js';
@@ -381,7 +381,7 @@ export const saasModule: Module = {
       if (b.unit_cost && typeof b.unit_cost === 'object') {
         for (const k of USAGE_KEYS) {
           if (b.unit_cost[k] === undefined) continue;
-          const v = Number(String(b.unit_cost[k]).replace(',', '.'));
+          const v = Number(String(b.unit_cost[k]).replace(ALL, toDot));
           if (!Number.isFinite(v) || v < 0 || v > 10000) throw bad(`Kosten je ${LIMITS[k]}: 0 bis 10.000 Cent`);
           s.unit_cost[k] = v;
         }

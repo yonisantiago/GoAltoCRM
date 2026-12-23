@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDotGrouped, euroHome, toDot } from '../../../server/core/region';
 import { useState, type ReactNode } from 'react';
 import { currentLocation } from '../api';
 import { Badge, toastError } from '../ui';
@@ -12,11 +13,12 @@ import { getLocale, tr, useT } from '../i18n';
 
 /** "99", "99,50", "99.50", "1.234,56", "1 234,56 €" → cents, or null when it is no amount. */
 export function parseEuro(input: string): number | null {
-  let s = String(input ?? '').replace(/[€\s]/g, '');
+  let s = String(input ?? '').replace(/[€$\s]/g, '');
   if (!s || !/^\d[\d.,]*$/.test(s)) return null;
+  if (!euroHome()) return Math.round(Number(toDot(s)) * 100) || (/^[0.,]*$/.test(s) ? 0 : null);
   const comma = s.lastIndexOf(',');
   const dot = s.lastIndexOf('.');
-  if (comma >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  if (comma >= 0) s = s.replace(ALL, toDotGrouped);
   else if (dot >= 0 && s.length - dot - 1 === 3 && s.indexOf('.') === dot && !/^0\./.test(s)) s = s.replace('.', '');
   else if (dot >= 0 && s.indexOf('.') !== dot) s = s.replace(/\./g, '');
   const n = Number(s);
@@ -24,7 +26,7 @@ export function parseEuro(input: string): number | null {
 }
 
 /** Cents as the text of an input ("99,50"). */
-export const euroText = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', ','));
+export const euroText = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', decimalPoint()));
 
 export function Panel({ title, sub, actions, children, tour, wide }: { title: string; sub?: ReactNode; actions?: ReactNode; children: ReactNode; tour?: string; wide?: boolean }) {
   return (

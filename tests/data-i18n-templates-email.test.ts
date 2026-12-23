@@ -49,17 +49,17 @@ describe('e-mail template gallery in English and Spanish', () => {
     expect(germanWord.templates.map((x: any) => x.key)).toContain('angebot-gutschein');
   });
 
-  it('shows the preview texts translated but keeps the name German, as a new campaign is named after it', async () => {
+  it('shows name and preview texts translated, also for the campaign or template made from it', async () => {
     const de = (await t.api.get('/api/email-gallery/rechnung-neu')).data;
     const en = (await t.api.get('/api/email-gallery/rechnung-neu', EN)).data;
-    expect(en.name).toBe('Ihre Rechnung');
+    expect(en.name).toBe('Your invoice');
     expect(en.category_label).toBe('Invoices & payments');
     expect(en.description).toBe('Matter-of-fact invoice email with a button to view it online (formal “Sie”)');
     expect(en.subject).toBe(de.subject);
     expect(en.html).toBe(de.html);
     expect(Object.keys(en)).toEqual(Object.keys(de));
-    // copying a template keeps the German default name
+    // a copy is named in the language of the person
     const made = (await t.api.post('/api/email-gallery/rechnung-neu/use', { target: 'template' }, EN)).data;
-    expect(made.template.name).toBe('Ihre Rechnung (Rechnung & Zahlung)');
+    expect(made.template.name).toBe('Your invoice (Invoices & payments)');
   });
 });

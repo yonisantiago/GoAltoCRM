@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import type { Ctx, RawResult } from '../core/http.js';
 import { bad, notFound, redirect } from '../core/http.js';
 import type { App, Module } from '../core/app.js';
@@ -386,7 +387,7 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
           .join('');
         const msg = reviewFlash[query?.get('bewertung') ?? ''];
         return {
-          bottom: `${CSS}<section class="dc panel" id="bewertungen" style="margin-top:22px"><h2>Bewertungen</h2>${sum.count ? `<div class="avg"><b>${String(sum.average).replace('.', ',')}</b><span class="stars" aria-hidden="true">${stars(sum.average)}</span><span class="muted">${sum.count} ${sum.count === 1 ? 'Bewertung' : 'Bewertungen'}</span></div>` : '<p class="muted">Noch keine Bewertungen.</p>'}${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}${status}${form}${list ? `<div style="margin-top:16px">${list}</div>` : ''}</section>`,
+          bottom: `${CSS}<section class="dc panel" id="bewertungen" style="margin-top:22px"><h2>Bewertungen</h2>${sum.count ? `<div class="avg"><b>${String(sum.average).replace('.', decimalPoint())}</b><span class="stars" aria-hidden="true">${stars(sum.average)}</span><span class="muted">${sum.count} ${sum.count === 1 ? 'Bewertung' : 'Bewertungen'}</span></div>` : '<p class="muted">Noch keine Bewertungen.</p>'}${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}${status}${form}${list ? `<div style="margin-top:16px">${list}</div>` : ''}</section>`,
         };
       },
     ];

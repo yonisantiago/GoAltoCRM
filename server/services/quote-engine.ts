@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound } from '../core/http.js';
@@ -225,7 +225,7 @@ const totalsOut = (t: SalesTotals) => ({ list_cents: t.list_cents, discount_cent
 export function dueOnAccept(q: Pick<QuoteRow, 'payment' | 'tax_mode' | 'doc'>, totals: SalesTotals): { kind: 'deposit' | 'full'; label: string; total_cents: number; net_cents: number } | null {
   if (q.payment.mode === 'full') return { kind: 'full', label: 'Gesamtbetrag', total_cents: totals.total_cents, net_cents: totals.subtotal_cents };
   if (q.payment.mode !== 'deposit') return null;
-  const label = q.payment.type === 'percent' ? `Anzahlung ${String(q.payment.value).replace('.', ',')} %` : 'Anzahlung';
+  const label = q.payment.type === 'percent' ? `Anzahlung ${String(q.payment.value).replace('.', decimalPoint())} %` : 'Anzahlung';
   const d = depositLines(totals, q.payment, label, q.tax_mode);
   return { kind: 'deposit', label, total_cents: d.totals.total_cents, net_cents: d.totals.subtotal_cents };
 }

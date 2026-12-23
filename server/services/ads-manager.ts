@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLocale, withSign } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { bad } from '../core/http.js';
 import type { Platform } from './ads-store.js';
@@ -212,7 +212,7 @@ export function validateSpec(spec: AdSpec, o: { maxDailyCents: number; hasPixel?
   if (!spec.name) errors.push('Name der Kampagne fehlt');
   if (!budget.amount_cents) errors.push('Budget fehlt');
   const daily = budget.type === 'daily' ? budget.amount_cents : spec.schedule.end ? Math.round(budget.amount_cents / days(spec.schedule.start ?? new Date().toISOString().slice(0, 10), spec.schedule.end)) : budget.amount_cents;
-  if (budget.amount_cents && daily > o.maxDailyCents) errors.push(`Das Budget liegt über dem Tageslimit dieses Sub-Accounts (${(o.maxDailyCents / 100).toLocaleString(contentLocale())} €) – Limit unter Anzeigen → Verbindungen anpassen`);
+  if (budget.amount_cents && daily > o.maxDailyCents) errors.push(`Das Budget liegt über dem Tageslimit dieses Sub-Accounts (${withSign((o.maxDailyCents / 100).toLocaleString(contentLocale()))}) – Limit unter Anzeigen → Verbindungen anpassen`);
   if (budget.type === 'lifetime') {
     if (!spec.schedule.end) errors.push('Ein Gesamtbudget braucht ein Enddatum');
     else if (spec.schedule.start && spec.schedule.end <= spec.schedule.start) errors.push('Das Ende muss nach dem Start liegen');

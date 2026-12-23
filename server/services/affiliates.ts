@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { toCsv } from '../core/csv.js';
 import { checkIban, normalizeIban } from './invoice-model.js';
 import { creditTransferXml, sepaText } from './sepa-xml.js';
@@ -69,7 +70,7 @@ export interface PayoutLine {
 export function payoutCsv(lines: PayoutLine[]): string {
   return toCsv([
     ['Name', 'E-Mail', 'Methode', 'IBAN', 'BIC', 'PayPal', 'Betrag', 'Währung', 'Verwendungszweck'],
-    ...lines.map((l) => [l.name, l.email, l.method === 'paypal' ? 'PayPal' : 'SEPA', l.iban, l.bic, l.paypal, eur(l.amount_cents).replace('.', ','), l.currency, l.reference]),
+    ...lines.map((l) => [l.name, l.email, l.method === 'paypal' ? 'PayPal' : 'SEPA', l.iban, l.bic, l.paypal, eur(l.amount_cents).replace('.', decimalPoint()), l.currency, l.reference]),
   ]);
 }
 

@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, str } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -382,7 +383,7 @@ export const googleReviewsModule: Module = {
       if (!p?.place_id || p.rating == null) return undefined;
       const links = placeLinks(p.place_id);
       const header = `<div class="card" style="padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <strong style="font-size:28px">${String(Number(p.rating).toFixed(1)).replace('.', ',')}</strong>
+        <strong style="font-size:28px">${String(Number(p.rating).toFixed(1)).replace('.', decimalPoint())}</strong>
         <span style="color:#f59e0b;font-size:20px" aria-label="${escapeHtml(String(p.rating))} von 5 Sternen">${stars(p.rating)}</span>
         <span class="muted">${Number(p.total ?? 0)} Bewertungen auf Google</span>
         <a href="${escapeHtml(links.reviews_url)}" target="_blank" rel="noopener" style="margin-left:auto">Alle auf Google ansehen</a></div>`;

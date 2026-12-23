@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../../../server/core/region';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { Check, Field, Input, Modal, Tabs, toastError, useLoad } from '../ui';
@@ -342,7 +343,7 @@ export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
   const [labels, setLabels] = useState<string[]>(start.labels);
   const [series, setSeries] = useState<{ name: string; values: string[] }[]>(start.series.map((s) => ({ name: s.name, values: s.values.map(String) })));
   const chart = useMemo<ChartData>(
-    () => ({ kind, ...(title.trim() ? { title: title.trim() } : {}), labels, series: series.map((s) => ({ name: s.name, values: labels.map((_, i) => Number(String(s.values[i] ?? '').replace(',', '.')) || 0) })) }),
+    () => ({ kind, ...(title.trim() ? { title: title.trim() } : {}), labels, series: series.map((s) => ({ name: s.name, values: labels.map((_, i) => Number(String(s.values[i] ?? '').replace(ALL, toDot)) || 0) })) }),
     [kind, title, labels, series],
   );
   const prev = useMemo(() => {

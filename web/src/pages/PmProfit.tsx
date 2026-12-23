@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, currentLocation, money } from '../api';
 import { Icon } from '../icons';
@@ -539,11 +540,11 @@ function RetainerForm({ initial, onClose, onSaved }: { initial: Retainer | null;
     project_id: initial?.project_id ?? '',
     contact_id: initial?.contact_id ?? '',
     contact_name: initial?.contact_name ?? '',
-    hours: initial ? String(initial.hours_per_month).replace('.', ',') : '',
+    hours: initial ? String(initial.hours_per_month).replace('.', decimalPoint()) : '',
     price: centsToEuros(initial?.price_cents ?? null),
     overage: centsToEuros(initial?.overage_rate_cents ?? null),
     rollover: initial?.rollover ?? 'none',
-    max: initial ? String(initial.rollover_max_hours).replace('.', ',') : '',
+    max: initial ? String(initial.rollover_max_hours).replace('.', decimalPoint()) : '',
     start: initial?.start_month ?? thisMonth,
     end: initial?.end_month ?? '',
     auto: initial?.auto_close ?? false,
@@ -554,11 +555,11 @@ function RetainerForm({ initial, onClose, onSaved }: { initial: Retainer | null;
       name: f.name,
       project_id: f.project_id || null,
       contact_id: f.contact_id || null,
-      hours_per_month: Number(f.hours.replace(',', '.')),
+      hours_per_month: Number(f.hours.replace(ALL, toDot)),
       price_cents: eurosToCents(f.price) ?? 0,
       overage_rate_cents: f.overage ? (eurosToCents(f.overage) ?? 0) : 0,
       rollover: f.rollover,
-      rollover_max_hours: f.rollover === 'capped' ? Number(f.max.replace(',', '.')) || 0 : 0,
+      rollover_max_hours: f.rollover === 'capped' ? Number(f.max.replace(ALL, toDot)) || 0 : 0,
       start_month: f.start,
       end_month: f.end || null,
       auto_close: f.auto,

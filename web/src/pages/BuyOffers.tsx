@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, d, money } from '../api';
 import { Icon } from '../icons';
@@ -38,7 +39,7 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
   const upsell = extras.find((p) => p.id === data.upsell_product_id);
   const u = data.upsells ?? {};
   const addCode = async () => {
-    const value = code.kind === 'amount' ? Math.round(Number(String(code.value).replace(',', '.')) * 100) : Number(code.value);
+    const value = code.kind === 'amount' ? Math.round(Number(String(code.value).replace(ALL, toDot)) * 100) : Number(code.value);
     const r = await act(() => api.post(`/api/buy-offers/${product.id}/coupons`, { ...code, value, max_uses: code.max_uses || null, expires_at: code.expires_at || null }), t('Code angelegt'));
     if (r) {
       setData({ ...data, coupons: r.coupons });

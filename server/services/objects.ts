@@ -1,4 +1,4 @@
-import { defaultTimezone } from '../core/region.js';
+import { ALL, decimalPoint, defaultTimezone, euroHome, toDot, toDotGrouped } from '../core/region.js';
 import { zonedToUtc } from '../core/time.js';
 import { normalizeEmail, normalizePhone } from '../core/util.js';
 
@@ -110,10 +110,11 @@ function day(v: unknown): string | null {
 
 function parseNumber(v: unknown): number {
   if (typeof v === 'number') return v;
-  let s = String(v).trim().replace(/[€\s]/g, '');
+  let s = String(v).trim().replace(/[€$\s]/g, '');
+  if (!euroHome()) return Number(toDot(s));
   // German notation 1.234,56 → 1234.56
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(ALL, toDotGrouped);
+  else if (/^-?\d+,\d+$/.test(s)) s = s.replace(ALL, toDot);
   return Number(s);
 }
 
@@ -271,7 +272,7 @@ export function displayValue(def: Pick<PropertyDef, 'type'> | undefined, v: unkn
   if (v === null || v === undefined) return '';
   if (Array.isArray(v)) return v.join(', ');
   if (def?.type === 'checkbox') return v ? 'ja' : 'nein';
-  if (def?.type === 'currency' && typeof v === 'number') return v.toFixed(2).replace('.', ',');
+  if (def?.type === 'currency' && typeof v === 'number') return v.toFixed(2).replace('.', decimalPoint());
   if (typeof v === 'object') return String((v as any).name ?? (v as any).id ?? JSON.stringify(v));
   return String(v);
 }

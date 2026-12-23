@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../core/region.js';
 import { createPublicKey, createHash, verify as cryptoVerify } from 'node:crypto';
 import { authFor, baseOf, deepMediaUrls, ensureOk, jsonCall, urlsIn } from './http.js';
 import { orientation } from './media.js';
@@ -75,7 +76,7 @@ function falText(data: any): string | undefined {
 
 function finish(ctx: AdapterCtx, data: any, metrics?: any): Step {
   const secs = Number(metrics?.inference_time);
-  const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', ',')} s Rechenzeit` } : undefined;
+  const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', decimalPoint())} s Rechenzeit` } : undefined;
   if (ctx.capability === 'stt') {
     const text = falText(data);
     if (text === undefined) return { status: 'failed', error: 'fal.ai hat keinen Text geliefert' };

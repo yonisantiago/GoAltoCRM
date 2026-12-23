@@ -73,3 +73,36 @@ export function noteLocation(loc: { settings?: Record<string, any> } | undefined
 
 /** Runs `fn` in the customer language of this sub-account (messages, background jobs). */
 export const withLocationLang = <T>(loc: { settings?: Record<string, any> } | null | undefined, fn: () => T): T => scope.run({ lang: locationLang(loc) }, fn);
+
+// --- amounts people type and read ------------------------------------------------------------------------------------------
+
+/** The browser learns the installation's currency with GET /api/me (web/src/region.ts); on the server it is the environment's. */
+let home = DEFAULT_CURRENCY;
+export const setHomeCurrency = (c: string): void => void (home = c);
+export const homeCurrency = (): string => home;
+export const euroHome = (): boolean => home === 'EUR';
+const SIGN: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', CAD: '$', AUD: '$', MXN: '$' };
+export const currencySign = (): string => SIGN[home] ?? home;
+/** "1,234.50" → "$1,234.50" (euro: "1.234,50 €"). */
+export const withSign = (amount: string): string => (euroHome() ? `${amount} €` : `${amount.startsWith('-') ? '-' : ''}${currencySign()}${amount.replace(/^-/, '')}`);
+
+/** Decimal sign of numbers in fields, texts and exports: a comma at home in the euro area, a point everywhere else. */
+export const decimalPoint = (): string => (euroHome() ? ',' : '.');
+
+/** "1,500" → 1500, "1,500.50" → 1500.50, "99,50" → 99.50, "$2,000" → 2000 */
+const pointAmount = (raw: string): string => {
+  const s = raw.replace(/[\s$€£]/g, '');
+  const comma = s.lastIndexOf(',');
+  if (comma < 0) return s;
+  if (s.lastIndexOf('.') > comma || /^-?\d{1,3}(,\d{3})+$/.test(s)) return s.replace(/,/g, '');
+  return s.replace(/\./g, '').replace(/,(?=.*,)/g, '').replace(',', '.');
+};
+/** For `text.replace(ALL, toDot)`: what somebody typed as a number → a text Number() understands. */
+export const ALL = /^[\s\S]*$/;
+export const toDot = (s: string): string => (euroHome() ? s.replace(',', '.') : pointAmount(s));
+/** The same for fields where a point groups thousands in German ("1.500,50"). */
+export const toDotGrouped = (s: string): string => (euroHome() ? s.replace(/\./g, '').replace(',', '.') : pointAmount(s));
+
+/** A translated text that names euros as an example or unit ("Price (€)", "€5,000", "5000 €") in the installation's currency. */
+export const homeMoney = (s: string): string =>
+  euroHome() || !s.includes('€') ? s : s.replace(/(\{\w+\}|\d[\d.,]*(?:[–-]\d[\d.,]*)?)[ \u00a0]?€/g, (_, n: string) => `${currencySign()}${n}`).replace(/€/g, () => currencySign());

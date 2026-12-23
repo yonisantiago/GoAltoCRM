@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
+import { ALL, DEFAULT_CURRENCY, contentLocale, toDot } from '../core/region.js';
 import { grants, type Permission, PERMISSIONS } from '../core/permissions.js';
 
 /**
@@ -85,7 +85,7 @@ export interface Subscription {
 
 const money = (v: unknown, field: string): number => {
   if (v === undefined || v === null || v === '') return 0;
-  const n = Math.round(Number(String(v).replace(',', '.')) * 100);
+  const n = Math.round(Number(String(v).replace(ALL, toDot)) * 100);
   if (!Number.isFinite(n) || n < 0 || n > 100_000_00) throw new Error(`${field}: bitte einen Betrag zwischen 0 und 100.000 angeben`);
   return n;
 };

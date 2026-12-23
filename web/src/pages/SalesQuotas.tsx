@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../../../server/core/region';
 import { useState } from 'react';
 import { api } from '../api';
 import { Badge, Empty, Field, Modal, Select, Spinner, Tabs, act, toast, useLoad } from '../ui';
@@ -24,7 +25,7 @@ function QuotaEditor({ data, onClose, onSaved }: { data: any; onClose: () => voi
     ...data.teams.map((t: any) => ({ key: `team:${t.id}`, scope: 'team' as const, id: t.id, name: t.name, sub: `Team · ${t.members} Mitglieder` })),
   ];
   const save = async () => {
-    const quotas = subjects.filter((s) => (v[s.key] ?? '') !== (initial[s.key] ?? '')).map((s) => ({ scope: s.scope, subject_id: s.id, target: v[s.key] === '' || v[s.key] === undefined ? 0 : Number(String(v[s.key]).replace(',', '.')) }));
+    const quotas = subjects.filter((s) => (v[s.key] ?? '') !== (initial[s.key] ?? '')).map((s) => ({ scope: s.scope, subject_id: s.id, target: v[s.key] === '' || v[s.key] === undefined ? 0 : Number(String(v[s.key]).replace(ALL, toDot)) }));
     if (quotas.length && !(await act(() => api.put('/api/quotas', { period: data.period.kind, start: data.period.start, metric: data.metric, quotas }), tx('Quoten gespeichert')))) return;
     if ((data.leaderboard ?? '') !== lb) await act(() => api.put('/api/quota-settings', { leaderboard: lb || null }), tx('Einstellung gespeichert'));
     onSaved();

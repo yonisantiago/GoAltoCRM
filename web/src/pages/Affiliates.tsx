@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot, toDotGrouped } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, currentLocation, d as day, money } from '../api';
 import { Icon } from '../icons';
@@ -20,11 +21,11 @@ const C_STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray' | 'b
   open: ['offen', 'yellow'],
 };
 const KIND: Record<string, string> = { sale: 'Verkauf', recurring: 'Abo-Verlängerung', clawback: 'Rückbuchung', manual: 'Gutschrift' };
-const euroIn = (cents: number) => String((cents || 0) / 100).replace('.', ',');
-const toCents = (v: string) => Math.round(Number(String(v).replace(/\./g, '').replace(',', '.')) * 100) || 0;
+const euroIn = (cents: number) => String((cents || 0) / 100).replace('.', decimalPoint());
+const toCents = (v: string) => Math.round(Number(String(v).replace(ALL, toDotGrouped)) * 100) || 0;
 const terms = (p: any) => {
   const t = tr('agency');
-  return `${p.commission_type === 'fixed' ? money(p.commission_value) : `${String(p.commission_value).replace('.', ',')} %`} · ${p.attribution === 'first' ? t('erster Klick') : t('letzter Klick')} · ${t('{n} Tage', { n: p.cookie_days })}${p.recurring ? ' · ' + t('auch Abo-Verlängerungen') : ''} · ${t('Auszahlung ab {amount}', { amount: money(p.payout_threshold_cents) })}`;
+  return `${p.commission_type === 'fixed' ? money(p.commission_value) : `${String(p.commission_value).replace('.', decimalPoint())} %`} · ${p.attribution === 'first' ? t('erster Klick') : t('letzter Klick')} · ${t('{n} Tage', { n: p.cookie_days })}${p.recurring ? ' · ' + t('auch Abo-Verlängerungen') : ''} · ${t('Auszahlung ab {amount}', { amount: money(p.payout_threshold_cents) })}`;
 };
 
 export function Affiliates({ tab }: { tab?: string }) {
@@ -321,7 +322,7 @@ function ProgramModal({ p, onClose, onSaved }: { p: any; onClose: () => void; on
     const body = {
       name: f.name,
       commission_type: f.commission_type,
-      commission_value: f.commission_type === 'fixed' ? toCents(f.value) : Number(String(f.value).replace(',', '.')),
+      commission_value: f.commission_type === 'fixed' ? toCents(f.value) : Number(String(f.value).replace(ALL, toDot)),
       attribution: f.attribution,
       cookie_days: Number(f.cookie_days),
       recurring: f.recurring,

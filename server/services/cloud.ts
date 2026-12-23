@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import { PERMISSIONS, type Permission } from '../core/permissions.js';
 import { slugify } from '../core/util.js';
 import type { Interval } from './saas.js';
@@ -219,7 +220,7 @@ const limit = (v: unknown, label: string): Limit => {
   return int(v, `${label} (leer = unbegrenzt)`, 0, 1_000_000_000);
 };
 const cost = (v: unknown, label: string): number => {
-  const n = Number(String(v).replace(',', '.'));
+  const n = Number(String(v).replace(ALL, toDot));
   if (!Number.isFinite(n) || n < 0 || n > 10_000) throw new Error(`${label}: 0 bis 10.000 Cent`);
   return n;
 };

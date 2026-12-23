@@ -1,7 +1,7 @@
 import type { Module } from '../core/app.js';
 import { HttpError } from '../core/http.js';
 import { bodyLocation, checkArea } from '../services/mobile.js';
-import { PRESETS } from '../services/calc-presets.js';
+import { presets } from '../services/calc-presets.js';
 import { METRIC_KEYS } from '../services/calc-summary.js';
 import type { Tool } from './mcp.js';
 
@@ -30,8 +30,8 @@ Das vollständige Schema mit allen Standardwerten liefert die REST-Route GET /ap
 const HINT =
   'Nutze das, wenn jemand nach Preisen, Gewinn, Marge, Break-even, Kundenwert, Kosten, Steuern oder „was bleibt übrig?“ fragt. Nenne in der Antwort die Kernzahlen (Umsatz, Nettogewinn, Break-even) UND die Annahmen (assumptions), auf denen sie beruhen, und weise darauf hin: „Schätzung, keine Steuerberatung“. Frage nach, wenn Preis oder Kundenzahl fehlen, statt zu raten.';
 
-const PRESET_KEYS = PRESETS.map((p) => p.key);
-const PRESET_DOC = `Vorlage (preset): ${PRESETS.map((p) => `${p.key} = ${p.name}`).join('; ')}.`;
+const PRESET_KEYS = presets().map((p) => p.key);
+const PRESET_DOC = `Vorlage (preset): ${presets().map((p) => `${p.key} = ${p.name}`).join('; ')}.`;
 
 const common = {
   preset: { type: 'string', enum: PRESET_KEYS, description: 'Ausgangspunkt statt der Standardwerte' },

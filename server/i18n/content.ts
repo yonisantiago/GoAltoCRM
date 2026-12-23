@@ -1,4 +1,4 @@
-import { contentLang, contentLocale, type ContentLang } from '../core/region.js';
+import { contentLang, contentLocale, homeMoney, type ContentLang } from '../core/region.js';
 import { CONTENT } from './content-dict.js';
 import { ERRORS_EN } from './errors-en.js';
 import { ERRORS_ES } from './errors-es.js';
@@ -62,7 +62,7 @@ function find(text: string, lang: Other, depth = 0): string | undefined {
   const tail = text.slice(lead.length + core.length);
   const hit = exact.get(squash(core));
   // A translation that brings its own line breaks (the closing of a letter) replaces those around the German text.
-  if (hit) return hit[lang] === '' ? '' : (hit[lang].startsWith('\n') ? '' : lead) + hit[lang] + tail;
+  if (hit) return hit[lang] === '' ? '' : (hit[lang].startsWith('\n') ? '' : lead) + homeMoney(hit[lang]) + tail;
   if (depth > 2) return undefined;
   for (const p of patterns) {
     if (!core.includes(p.probe)) continue;
@@ -70,7 +70,7 @@ function find(text: string, lang: Other, depth = 0): string | undefined {
     if (!m) continue;
     const vals = m.slice(1);
     if (p.short && !vals.every((v) => /^[^\p{L}]*\d/u.test(v))) continue;
-    return lead + p.to[lang].replace(HOLE, (_, i: string) => find(vals[Number(i)], lang, depth + 1) ?? vals[Number(i)]) + tail;
+    return lead + homeMoney(p.to[lang]).replace(HOLE, (_, i: string) => find(vals[Number(i)], lang, depth + 1) ?? vals[Number(i)]) + tail;
   }
   return undefined;
 }

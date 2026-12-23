@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { randomBytes } from 'node:crypto';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
@@ -361,7 +362,7 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
     };
     const taxNote = (env: BlockEnv, p: CatalogProduct, physical: boolean) => {
       const small = smallBusiness(env.locationId);
-      const vat = p.kind === 'gift_card' ? 'Gutschein, umsatzsteuerfrei bei Kauf' : small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : p.tax_rate ? `inkl. ${String(p.tax_rate).replace('.', ',')} % USt.` : 'ohne Umsatzsteuer';
+      const vat = p.kind === 'gift_card' ? 'Gutschein, umsatzsteuerfrei bei Kauf' : small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : p.tax_rate ? `inkl. ${String(p.tax_rate).replace('.', decimalPoint())} % USt.` : 'ohne Umsatzsteuer';
       return `${vat}${physical ? ', zzgl. Versand' : ''}`;
     };
     const priceOf = (env: BlockEnv, p: CatalogProduct) => {

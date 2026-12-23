@@ -1,4 +1,4 @@
-import { contentLocale } from '../core/region.js';
+import { ALL, contentLocale, toDot, withSign } from '../core/region.js';
 import { readAsset } from './form-assets.js';
 import type { FormField, FormSettings, Rule } from './form-fields.js';
 
@@ -16,7 +16,7 @@ export const RULE_OPS = ['eq', 'neq', 'contains', 'filled', 'empty', 'gt', 'gte'
 
 const valuesOf = (v: unknown): string[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
 const numOf = (s: string) => {
-  const n = Number(String(s).trim().replace(',', '.'));
+  const n = Number(String(s).trim().replace(ALL, toDot));
   return String(s).trim() === '' || !Number.isFinite(n) ? NaN : n;
 };
 
@@ -397,7 +397,7 @@ export function evalAst(ast: Ast, vars: Record<string, number>): number {
 // --- values of answers, variables, endings -----------------------------------------------------------------------------------------------
 
 const toNum = (v: unknown): number => {
-  const n = Number(String(v ?? '').trim().replace(',', '.'));
+  const n = Number(String(v ?? '').trim().replace(ALL, toDot));
   return String(v ?? '').trim() !== '' && Number.isFinite(n) ? n : 0;
 };
 
@@ -518,7 +518,7 @@ export function pickEnding(endings: Ending[] | undefined, values: Record<string,
 export function formatValue(v: number, format: 'number' | 'currency' | 'percent' = 'number'): string {
   const n = Math.round(v * 100) / 100;
   const base = new Intl.NumberFormat(contentLocale(), { minimumFractionDigits: format === 'currency' ? 2 : 0, maximumFractionDigits: 2 }).format(n);
-  return format === 'currency' ? `${base} €` : format === 'percent' ? `${base} %` : base;
+  return format === 'currency' ? withSign(base) : format === 'percent' ? `${base} %` : base;
 }
 
 /** "{{score}}" and "{{name}}" in an ending's text become the numbers; unknown names disappear. */

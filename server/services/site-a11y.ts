@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { contrast, colorHex, fixContrast, type Tokens } from './site-style.js';
 import type { Block } from './site-blocks.js';
 import { walkBlocks } from './site-layout.js';
@@ -248,7 +249,7 @@ export function tokenContrast(t: Tokens): A11yIssue[] {
       rule: 'contrast',
       level: r < 3 ? 'error' : 'warning',
       wcag: '1.4.3',
-      message: `${what}: Kontrast ${r.toFixed(2).replace('.', ',')} : 1 (nötig: ${min} : 1).`,
+      message: `${what}: Kontrast ${r.toFixed(2).replace('.', decimalPoint())} : 1 (nötig: ${min} : 1).`,
       hint: `Wähle ${fix === fg ? 'einen dunkleren/helleren Farbton' : `z. B. ${fix}`} (Design → Farben).`,
       excerpt: `${fg} auf ${bg}`,
     });
@@ -275,7 +276,7 @@ export function blockContrast(blocks: Block[], t: Tokens): A11yIssue[] {
       rule: 'contrast',
       level: r < 3 ? 'error' : 'warning',
       wcag: '1.4.3',
-      message: `Textfarbe ${fg} auf ${bgHex}: Kontrast ${r.toFixed(2).replace('.', ',')} : 1${r >= 3 ? ' (reicht nur für große Schrift ab 24 px)' : ''}.`,
+      message: `Textfarbe ${fg} auf ${bgHex}: Kontrast ${r.toFixed(2).replace('.', decimalPoint())} : 1${r >= 3 ? ' (reicht nur für große Schrift ab 24 px)' : ''}.`,
       hint: `Nimm einen stärkeren Kontrast, z. B. ${fix}, oder lass die Textfarbe leer – dann wählt die Seite automatisch Weiß oder Dunkel.`,
       excerpt: `${fg} auf ${bgHex}`,
       block_id: b.id,

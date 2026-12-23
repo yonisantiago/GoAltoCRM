@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useRef, useState } from 'react';
 import { api, ApiError, dt } from '../api';
 import { Icon } from '../icons';
@@ -5,7 +6,7 @@ import { useSession } from '../session';
 import { Badge, Field, Input, Spinner, Textarea, act, confirmAsk, toast, toastError, useLoad } from '../ui';
 import { getLocale, useT } from '../i18n';
 
-const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', decimalPoint())} MB`;
 
 /** Einstellungen → Mein Konto: the Android app – download link, paired phones (revoke), and for admins the APK upload. */
 export function AppDevices() {

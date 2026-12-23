@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint } from '../core/region.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Db, Param } from '../core/db.js';
 import { addDaysYmd, localDayStart, tzOffsetMinutes, ymdInTz, zonedToUtc } from '../core/time.js';
@@ -921,7 +921,7 @@ const csvCell = (raw: string) => {
   const v = csvSafe(raw);
   return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 };
-const csvNum = (v: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', ','));
+const csvNum = (v: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', decimalPoint()));
 
 /** CSV for Excel (semicolon, decimal comma, BOM). */
 export function toCsv(r: ReportResult): string {

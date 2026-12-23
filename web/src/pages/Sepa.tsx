@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, dt, money } from '../api';
 import { Badge, Check, Copy, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, Stat, Tabs, Textarea, act, useLoad } from '../ui';
@@ -420,7 +421,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
         </div>
         <Check checked={f.batch_booking} onChange={set('batch_booking')} label={tx('Sammelbuchung: einen Betrag je Lauf auf dem Kontoauszug (sonst jede Lastschrift einzeln – leichter abzugleichen)')} />
         <Field label={tx('Vorschlag Rücklastschrift-Gebühr (€)')} hint={tx('Steht im Rückgabe-Dialog vor; nur die echten Bankkosten weitergeben.')}>
-          <Input value={fee} onChange={setFee} placeholder="0,00" inputMode="decimal" />
+          <Input value={fee} onChange={setFee} placeholder={`0${decimalPoint()}00`} inputMode="decimal" />
         </Field>
       </Panel>
       <div className="sepa-savebar">

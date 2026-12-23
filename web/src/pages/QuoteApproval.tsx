@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, d as dateText, money } from '../api';
 import { Icon } from '../icons';
@@ -207,7 +208,7 @@ function RuleDialog({ s, onClose, onSaved }: { s: Settings; onClose: () => void;
   const [f, setF] = useState({
     enabled: s.rule.enabled,
     amount: centsToEuros(s.rule.min_net_cents),
-    discount: s.rule.max_discount_percent === null ? '' : String(s.rule.max_discount_percent).replace('.', ','),
+    discount: s.rule.max_discount_percent === null ? '' : String(s.rule.max_discount_percent).replace('.', decimalPoint()),
     role: s.rule.approver_role,
     team: s.rule.team_id ?? '',
     self: s.rule.self_approve,
@@ -218,7 +219,7 @@ function RuleDialog({ s, onClose, onSaved }: { s: Settings; onClose: () => void;
         api.put('/api/quote-approvals/settings', {
           enabled: f.enabled,
           min_net_cents: f.amount.trim() ? eurosToCents(f.amount) : null,
-          max_discount_percent: f.discount.trim() ? Number(f.discount.replace(',', '.')) : null,
+          max_discount_percent: f.discount.trim() ? Number(f.discount.replace(ALL, toDot)) : null,
           approver_role: f.role,
           team_id: f.role === 'team_lead' ? f.team || null : null,
           self_approve: f.self,
@@ -280,7 +281,7 @@ export function QuoteApprovalInbox({ onOpen }: { onOpen: (quoteId: string) => vo
           <span className="muted small">
             {[
               s.data.rule.min_net_cents !== null ? `ab ${money(s.data.rule.min_net_cents)} netto` : '',
-              s.data.rule.max_discount_percent !== null ? `ab ${String(s.data.rule.max_discount_percent).replace('.', ',')} % Rabatt` : '',
+              s.data.rule.max_discount_percent !== null ? `ab ${String(s.data.rule.max_discount_percent).replace('.', decimalPoint())} % Rabatt` : '',
             ]
               .filter(Boolean)
               .join(' oder ')}

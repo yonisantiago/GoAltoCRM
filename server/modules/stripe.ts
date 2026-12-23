@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, defaultTaxRate } from '../core/region.js';
+import { DEFAULT_CURRENCY, decimalPoint, defaultTaxRate } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, html, notFound, redirect, str, type Ctx } from '../core/http.js';
@@ -718,7 +718,7 @@ export const stripeModule: Module = {
   <h1>${escapeHtml(p.name)}</h1>
   ${p.description ? `<p>${escapeHtml(p.description).replace(/\n/g, '<br>')}</p>` : ''}
   <p style="font-size:28px;font-weight:700;margin:18px 0 2px">${escapeHtml(money(gross, p.currency))}<span class="muted" style="font-size:16px;font-weight:400">${every}</span></p>
-  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''}</p>
+  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''}</p>
   <form method="post" action="/buy/${encodeURIComponent(key)}">
     ${email ? `<input type="hidden" name="email" value="${escapeHtml(email)}">` : ''}
     ${extras}
@@ -777,7 +777,7 @@ export const stripeModule: Module = {
       try {
         const params: Record<string, any> = {
           mode: recurring ? 'subscription' : 'payment',
-          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
+          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
           ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { customer_email: email } : {}),
           client_reference_id: p.id,
           success_url: `${self}/danke?session_id={CHECKOUT_SESSION_ID}`,

@@ -1,3 +1,4 @@
+import { ALL, toDot, homeMoney } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, dt } from '../api';
 import { Badge, Check, Empty, Field, Input, Select, Spinner, act, confirmAsk, useLoad } from '../ui';
@@ -148,11 +149,11 @@ function RuleModal({ rule, onClose, onDone }: { rule: any; onClose: () => void; 
     enabled: rule.enabled !== false,
   });
   const set = (k: keyof typeof f, v: any) => setF({ ...f, [k]: v });
-  const unit = METRICS.find((m) => m[0] === f.metric)![2];
+  const unit = homeMoney(METRICS.find((m) => m[0] === f.metric)![2]);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const body = { name: f.name, platform: f.platform, metric: f.metric, op: f.op, value: money(f.metric) ? toCents(f.value) : Number(String(f.value).replace(',', '.')), window_days: Number(f.window_days), min_spend_cents: toCents(f.min_spend), action: f.action, enabled: f.enabled };
+    const body = { name: f.name, platform: f.platform, metric: f.metric, op: f.op, value: money(f.metric) ? toCents(f.value) : Number(String(f.value).replace(ALL, toDot)), window_days: Number(f.window_days), min_spend_cents: toCents(f.min_spend), action: f.action, enabled: f.enabled };
     const r = await act(() => (rule.id ? api.patch(`/api/ads/rules/${rule.id}`, body) : api.post('/api/ads/rules', body)), t('Gespeichert'));
     setBusy(false);
     if (r) onDone();
@@ -193,7 +194,7 @@ function RuleModal({ rule, onClose, onDone }: { rule: any; onClose: () => void; 
       </div>
       <Check checked={f.enabled} onChange={(v) => set('enabled', v)} label={t('Regel ist eingeschaltet')} />
       {/* Einfach-Modus: name, time window and minimum spend keep their defaults behind one toggle */}
-      <MoreFields id="ads-rule" values={[f.name, f.window_days !== '3' && f.window_days, f.min_spend && Number(String(f.min_spend).replace(',', '.')) > 0]}>
+      <MoreFields id="ads-rule" values={[f.name, f.window_days !== '3' && f.window_days, f.min_spend && Number(String(f.min_spend).replace(ALL, toDot)) > 0]}>
         <Field label={t('Name (optional)')}>
           <Input value={f.name} onChange={(v) => set('name', v)} placeholder={t('z. B. CPL über 25 € pausieren')} />
         </Field>

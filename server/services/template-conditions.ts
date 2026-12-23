@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import { lookup } from '../core/template.js';
 
 /**
@@ -39,7 +40,7 @@ const filled = (v: unknown) => {
 };
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
 const number = (v: unknown) => {
-  const n = Number(String(v ?? '').replace(',', '.'));
+  const n = Number(String(v ?? '').replace(ALL, toDot));
   return Number.isFinite(n) ? n : NaN;
 };
 

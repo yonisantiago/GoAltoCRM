@@ -5,6 +5,7 @@
  * The full `RunResult` of a 16 × 12 matrix has thousands of numbers; an agent needs the one it asked for, the
  * focus cell and the assumptions behind them, so it can say what the answer rests on.
  */
+import { euroHome } from '../core/region.js';
 import { DISCLAIMER, METRICS, cellOf, columnsOf, currentColumn, econ, eur, fixedCosts, headline, metricValue, minPrice, money, rounded, unitEcon, type CalcInput, type Detail, type MetricKey, type RunResult } from './calc-engine.js';
 
 export type Period = 'month' | 'year';
@@ -95,7 +96,7 @@ export function kpisOf(d: Detail): Kpis {
 }
 
 /** "12,50 €" / "7,5 %" / "3,2" / "14 Monate" / "–" for a key figure (numbers in `locale`, German by default; the word stays German). */
-export function formatKpi(v: number | null | undefined, unit: KpiUnit, locale = 'de-DE'): string {
+export function formatKpi(v: number | null | undefined, unit: KpiUnit, locale = euroHome() ? 'de-DE' : 'en-US'): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '–';
   const n = (x: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(x);
   switch (unit) {

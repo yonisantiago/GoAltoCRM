@@ -1,4 +1,4 @@
-import { defaultTaxRate, defaultTimezone } from '../core/region.js';
+import { decimalPoint, defaultTaxRate, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str } from '../core/http.js';
@@ -582,7 +582,7 @@ function remainderCredit(app: App, loc: string, orig: Inv, mode: TaxMode): { ite
   if (!rates.length || rates.some(([, n]) => n < 0)) throw new HttpError(409, 'Die bisherigen Gutschriften verteilen sich anders auf die Steuersätze als die Rechnung – bitte den Rest von Hand gutschreiben');
   const items: LineItem[] = rates.map(([rate, n]) => ({
     name: `Restbetrag zu ${orig.number}`,
-    description: rates.length > 1 ? `Anteil mit ${String(rate).replace('.', ',')} % USt.` : '',
+    description: rates.length > 1 ? `Anteil mit ${String(rate).replace('.', decimalPoint())} % USt.` : '',
     qty: 1,
     price_cents: n,
     tax_rate: rate,

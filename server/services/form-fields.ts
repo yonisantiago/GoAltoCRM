@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import { bad, str } from '../core/http.js';
 import { RULE_OPS, buildScreens, formulaVars, parseFormula, FormulaError, resolveTarget, varName, type Ending, type FormMode } from './form-logic.js';
 
@@ -282,7 +283,7 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       return s;
     }
     case 'number': {
-      const n = Number(one(v).replace(',', '.'));
+      const n = Number(one(v).replace(ALL, toDot));
       if (!Number.isFinite(n)) throw bad(`„${label}“: bitte eine Zahl angeben`);
       if (f.min !== undefined && n < f.min) throw bad(`„${label}“: mindestens ${f.min}`);
       if (f.max !== undefined && n > f.max) throw bad(`„${label}“: höchstens ${f.max}`);

@@ -150,6 +150,10 @@ export interface TaxBreakdown {
   kst: number;
   /** Tax on distributed profit (Abgeltungsteuer + Soli, corporations only). */
   dividend_tax: number;
+  /** Self-employment tax (US). */
+  se?: number;
+  /** Computed with US rules: `est` federal income tax, `gewst` state tax, `kst` federal corporate tax. */
+  us?: boolean;
   total: number;
   /** total / profit in percent. */
   rate_pct: number;
@@ -208,4 +212,81 @@ export function taxCorp(profit: number, p: CorpTaxParams): TaxBreakdown {
   const dividend_tax = (dist * p.dividend_rate * (1 + p.soli_rate / 100)) / 100;
   const total = kst + soli + g.gewst + dividend_tax;
   return { zve: profit, est: 0, soli, church: 0, gewst: g.gewst, s35: 0, kst, dividend_tax, total, rate_pct: (total / profit) * 100 };
+}
+
+// --- United States -----------------------------------------------------------------------------------------------------------
+
+/**
+ * Tax year 2027 (IRS announcement IR-2026-133 of 5 November 2026; Social Security wage base: SSA, October 2026).
+ * Lower end of each bracket for the taxable income, single / married filing jointly.
+ */
+export const US_TAX = {
+  year: 2027,
+  rates: [10, 12, 22, 24, 32, 35, 37],
+  single: [0, 12_800, 52_025, 109_125, 208_325, 264_550, 661_375],
+  joint: [0, 25_600, 104_050, 218_250, 416_650, 529_100, 793_650],
+  deduction: { single: 16_600, joint: 33_200 },
+  ss_base: 192_300,
+  /** Self-employment tax: 12.4 % Social Security up to the base and 2.9 % Medicare, on 92.35 % of the profit. */
+  se_share: 0.9235,
+  ss_rate: 12.4,
+  medicare_rate: 2.9,
+  /** Additional Medicare tax above these earnings. */
+  extra_medicare: { rate: 0.9, single: 200_000, joint: 250_000 },
+  corp_rate: 21,
+} as const;
+
+/** Federal income tax on a taxable income. */
+export function usIncomeTax(taxable: number, joint: boolean): number {
+  const from: readonly number[] = joint ? US_TAX.joint : US_TAX.single;
+  return from.reduce((t, low, i) => t + (Math.max(0, Math.min(taxable, from[i + 1] ?? Infinity) - low) * US_TAX.rates[i]) / 100, 0);
+}
+
+export interface UsTaxParams {
+  joint: boolean;
+  other_income: number;
+  deductions: number;
+  /** Health insurance and retirement contributions of the owner per year. */
+  own_insurance: number;
+  /** Flat estimate, percent of the taxable income (0 in states without income tax). */
+  state_rate: number;
+  /** 20 % qualified business income deduction (sole proprietors, LLCs, S corps). */
+  qbi: boolean;
+  distribution_pct: number;
+  dividend_rate: number;
+}
+
+/** Sole proprietor or single-member LLC: self-employment tax plus the extra income tax the profit causes. */
+export function taxUsSole(profit: number, p: UsTaxParams): TaxBreakdown {
+  if (!(profit > 0)) return { ...ZERO };
+  const U = US_TAX;
+  const base = profit * U.se_share;
+  const wages = pos(p.other_income);
+  const ss = (Math.min(base, Math.max(0, U.ss_base - wages)) * U.ss_rate) / 100;
+  const med = (base * U.medicare_rate) / 100;
+  const limit = p.joint ? U.extra_medicare.joint : U.extra_medicare.single;
+  const extra = ((Math.max(0, wages + base - limit) - Math.max(0, wages - limit)) * U.extra_medicare.rate) / 100;
+  const se = ss + med + extra;
+  const std = p.joint ? U.deduction.joint : U.deduction.single;
+  // half of the regular self-employment tax is deductible
+  const agi = pos(wages + profit - (ss + med) / 2 - pos(p.own_insurance));
+  const before = pos(agi - std - pos(p.deductions));
+  const qbi = p.qbi ? Math.min(0.2 * pos(profit - (ss + med) / 2 - pos(p.own_insurance)), 0.2 * before) : 0;
+  const taxable = pos(before - qbi);
+  const without = pos(wages - std - pos(p.deductions));
+  const est = Math.max(0, usIncomeTax(taxable, p.joint) - usIncomeTax(without, p.joint));
+  const state = (Math.max(0, before - without) * p.state_rate) / 100;
+  const total = se + est + state;
+  return { ...ZERO, us: true, zve: taxable, est, se, gewst: state, total, rate_pct: (total / profit) * 100 };
+}
+
+/** C corporation: state tax first (deductible), 21 % federal tax, and tax on what is paid out to the owner. */
+export function taxUsCorp(profit: number, p: UsTaxParams): TaxBreakdown {
+  if (!(profit > 0)) return { ...ZERO };
+  const state = (profit * p.state_rate) / 100;
+  const kst = ((profit - state) * US_TAX.corp_rate) / 100;
+  const paid = (profit - state - kst) * (Math.min(Math.max(p.distribution_pct, 0), 100) / 100);
+  const dividend_tax = (paid * p.dividend_rate) / 100;
+  const total = state + kst + dividend_tax;
+  return { ...ZERO, us: true, zve: profit, gewst: state, kst, dividend_tax, total, rate_pct: (total / profit) * 100 };
 }

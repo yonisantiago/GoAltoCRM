@@ -1,3 +1,4 @@
+import { homeMoney } from '../../../server/core/region';
 import { defaultCurrency } from '../region';
 import { use, useSyncExternalStore } from 'react';
 import type { CATALOGS } from './catalogs';
@@ -156,7 +157,7 @@ const pluralRule = (l: Locale) => rules.get(l) ?? rules.set(l, new Intl.PluralRu
 
 function translate(l: Locale, ns: Namespace, text: string, vars?: Vars): string {
   const hit = lookup(l, ns, text);
-  return interpolate(hit === undefined ? text : typeof hit === 'string' ? hit : hit.other, vars);
+  return interpolate(hit === undefined ? text : homeMoney(typeof hit === 'string' ? hit : hit.other), vars);
 }
 
 function plural(l: Locale, ns: Namespace, n: number, forms: PluralForms, vars?: Vars): string {
@@ -164,7 +165,7 @@ function plural(l: Locale, ns: Namespace, n: number, forms: PluralForms, vars?: 
   const own: PluralForms = hit === undefined ? forms : typeof hit === 'string' ? { other: hit } : hit;
   const by: Locale = hit === undefined ? SOURCE_LOCALE : l;
   const s = (n === 0 && own.zero) || own[pluralRule(by).select(n) as keyof PluralForms] || own.other;
-  return interpolate(s, { n, ...vars });
+  return interpolate(by === SOURCE_LOCALE ? s : homeMoney(s), { n, ...vars });
 }
 
 const bound = new Map<string, TFn>();

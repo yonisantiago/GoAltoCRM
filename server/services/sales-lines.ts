@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../core/region.js';
 import { calcTotals, lineNet, roundHalfAway, taxOf, unitCode, type LineItem, type TaxMode, type Totals } from './invoice-model.js';
 
 /**
@@ -35,7 +36,7 @@ const ID = /^[A-Za-z0-9_-]{4,24}$/;
 /** A number from user input (a German comma is fine), or `fallback`. */
 export const toNumber = (v: unknown, fallback: number): number => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
-  const n = Number(String(v ?? '').trim().replace(',', '.'));
+  const n = Number(String(v ?? '').trim().replace(ALL, toDot));
   return String(v ?? '').trim() !== '' && Number.isFinite(n) ? n : fallback;
 };
 
@@ -151,7 +152,7 @@ export function docItems(lines: SalesLine[]): LineItem[] {
     out.push(item);
     const a = lineAmounts(l);
     if (a.discount_cents > 0) {
-      const label = l.discount_type === 'percent' ? `${String(l.discount_value).replace('.', ',')} %` : 'Nachlass';
+      const label = l.discount_type === 'percent' ? `${String(l.discount_value).replace('.', decimalPoint())} %` : 'Nachlass';
       out.push({ name: `Rabatt ${label} auf ${l.name}`.slice(0, 300), qty: 1, price_cents: -a.discount_cents, tax_rate: l.tax_rate });
     }
   }
@@ -160,7 +161,7 @@ export function docItems(lines: SalesLine[]): LineItem[] {
 
 /** The text of a discount for a screen ("10 %" / "50,00 €"). */
 export const discountText = (l: Pick<SalesLine, 'discount_type' | 'discount_value'>, fmt: (cents: number) => string): string =>
-  l.discount_type === 'percent' ? `${String(l.discount_value).replace('.', ',')} %` : l.discount_type === 'amount' ? fmt(l.discount_value) : '';
+  l.discount_type === 'percent' ? `${String(l.discount_value).replace('.', decimalPoint())} %` : l.discount_type === 'amount' ? fmt(l.discount_value) : '';
 
 // --- deposit ---------------------------------------------------------------------------------------------------------------------
 
@@ -209,7 +210,7 @@ export function depositLines(totals: Pick<Totals, 'groups' | 'subtotal_cents'>, 
     .map((g, i) => ({ g, net: nets[i] }))
     .filter((x) => x.net > 0)
     .map(({ g, net }) => ({
-      name: groups.length > 1 && mode === 'standard' ? `${label} (${String(g.rate).replace('.', ',')} % USt)` : label,
+      name: groups.length > 1 && mode === 'standard' ? `${label} (${String(g.rate).replace('.', decimalPoint())} % USt)` : label,
       qty: 1,
       price_cents: net,
       tax_rate: g.rate,

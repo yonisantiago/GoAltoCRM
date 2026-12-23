@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDotGrouped } from '../../../server/core/region';
 import { useEffect, useState, type MutableRefObject } from 'react';
 import './teamtools.css';
 import { Icon } from '../icons';
@@ -23,9 +24,9 @@ const DAYS: [string, string][] = [['mon', 'Montag'], ['tue', 'Dienstag'], ['wed'
 
 export const TEAM_TABS: [string, string][] = [['team', 'Typ & Team'], ['questions', 'Fragen'], ['payment', 'Zahlung'], ['video', 'Video & Regeln']];
 
-const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
+const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', decimalPoint()) : '');
 const toCents = (t: string) => {
-  const n = Number(t.replace(/\./g, '').replace(',', '.'));
+  const n = Number(t.replace(ALL, toDotGrouped));
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 };
 
@@ -33,7 +34,7 @@ function Money({ cents, onChange, label, hint }: { cents: number; onChange: (c: 
   const [text, setText] = useState(centsText(cents));
   return (
     <Field label={label} hint={hint}>
-      <input inputMode="decimal" value={text} placeholder="0,00" onChange={(e) => (setText(e.target.value), onChange(toCents(e.target.value)))} onBlur={() => setText(centsText(toCents(text)))} />
+      <input inputMode="decimal" value={text} placeholder={`0${decimalPoint()}00`} onChange={(e) => (setText(e.target.value), onChange(toCents(e.target.value)))} onBlur={() => setText(centsText(toCents(text)))} />
     </Field>
   );
 }

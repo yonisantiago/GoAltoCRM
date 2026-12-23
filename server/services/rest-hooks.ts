@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import { createHmac } from 'node:crypto';
 import type { AppEvent } from '../core/events.js';
 import { sha256 } from '../core/util.js';
@@ -286,7 +287,7 @@ export function invoiceItems(v: unknown): { name: string; description: string; q
     }
   } else if (v && typeof v === 'object') list = [v];
   return list.slice(0, 200).map((it: any) => {
-    const cents = it?.price_cents !== undefined ? Number(it.price_cents) : Math.round(Number(String(it?.price ?? 0).replace(',', '.')) * 100);
+    const cents = it?.price_cents !== undefined ? Number(it.price_cents) : Math.round(Number(String(it?.price ?? 0).replace(ALL, toDot)) * 100);
     return {
       name: String(it?.name ?? it?.title ?? 'Position'),
       description: String(it?.description ?? ''),

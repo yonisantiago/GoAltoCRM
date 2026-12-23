@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import type { AppEvent } from '../core/events.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -409,7 +410,7 @@ export const restHooksModule: Module = {
           stage_id: pickStage(p, b.stage ?? b.stage_id),
           contact_id: c.id,
           name: b.name ? String(b.name) : undefined,
-          value: b.value !== undefined && b.value !== '' ? Number(String(b.value).replace(',', '.')) : undefined,
+          value: b.value !== undefined && b.value !== '' ? Number(String(b.value).replace(ALL, toDot)) : undefined,
           status: b.status || undefined,
           lost_reason: b.lost_reason || undefined,
           expected_close_date: b.expected_close_date || undefined,

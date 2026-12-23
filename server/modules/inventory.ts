@@ -1,4 +1,4 @@
-import { defaultTimezone } from '../core/region.js';
+import { decimalPoint, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { bad, clampLimit, notFound, num, str, type Ctx } from '../core/http.js';
 import { addDaysYmd, zonedToUtc } from '../core/time.js';
@@ -436,7 +436,7 @@ export const inventoryModule: Module = {
       const v = valuation(app, ctx.locationId, asof);
       if (ctx.query.get('format') === 'csv') {
         app.services.audit?.({ ctx, action: 'export:inventory/valuation', route: 'GET /api/inventory/valuation', summary: asof ?? 'aktuell' });
-        return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="Lagerbewertung_${asof ?? today(app, ctx.locationId)}.csv"`, 'cache-control': 'no-store' }, body: semicolonCsv([['Artikelnummer', 'Bezeichnung', 'Einheit', 'Bestand', 'Ø Einkaufspreis', 'Wert'], ...v.rows.map((r) => [r.sku, r.name, r.unit, String(r.qty).replace('.', ','), moneyDe(r.avg_cost_cents), moneyDe(r.value_cents)]), ['', 'Summe', '', '', '', moneyDe(v.total_cents)]]) };
+        return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="Lagerbewertung_${asof ?? today(app, ctx.locationId)}.csv"`, 'cache-control': 'no-store' }, body: semicolonCsv([['Artikelnummer', 'Bezeichnung', 'Einheit', 'Bestand', 'Ø Einkaufspreis', 'Wert'], ...v.rows.map((r) => [r.sku, r.name, r.unit, String(r.qty).replace('.', decimalPoint()), moneyDe(r.avg_cost_cents), moneyDe(r.value_cents)]), ['', 'Summe', '', '', '', moneyDe(v.total_cents)]]) };
       }
       return v;
     });

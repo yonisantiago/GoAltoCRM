@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
+import { ALL, DEFAULT_CURRENCY, defaultTimezone, toDot } from '../core/region.js';
 import { googleEmail, googlePhone, sha256 } from './ads-hash.js';
 import type { GoogleApi } from './ads-google.js';
 import type { TouchRow } from './attribution.js';
@@ -69,7 +69,7 @@ export function cleanConfig(input: Record<string, any> | undefined, cur: Partial
     if (e.enabled !== undefined) next.enabled = !!e.enabled;
     if (e.action !== undefined) next.action = actionName(e.action, customerId);
     if (e.value !== undefined) {
-      const v = Number(String(e.value).replace(',', '.'));
+      const v = Number(String(e.value).replace(ALL, toDot));
       if (!Number.isFinite(v) || v < 0 || v > 1e9) throw new Error(`${G_EVENT_LABEL[ev]}: Wert muss eine Zahl ≥ 0 sein`);
       next.value = Math.round(v * 100) / 100;
     }

@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDotGrouped } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, currentLocation, dt, money } from '../api';
 import { useT, type TFn } from '../i18n';
@@ -16,12 +17,12 @@ const { ShopAbandoned } = lazyPages(() => import('./ShopAbandoned'), 'ShopAbando
  */
 
 export const parseCents = (s: string): number | null => {
-  const v = String(s ?? '').replace(/[€\s]/g, '').replace(/\./g, '').replace(',', '.');
+  const v = String(s ?? '').replace(/[€$\s]/g, '').replace(ALL, toDotGrouped);
   if (!v) return null;
   const n = Math.round(Number(v) * 100);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
-export const euro = (c: number | null | undefined) => (c === null || c === undefined ? '' : (c / 100).toFixed(2).replace('.', ','));
+export const euro = (c: number | null | undefined) => (c === null || c === undefined ? '' : (c / 100).toFixed(2).replace('.', decimalPoint()));
 
 const PAY_TONE: Record<string, 'gray' | 'green' | 'red' | 'blue' | 'yellow'> = { pending: 'yellow', paid: 'green', cancelled: 'gray', refunded: 'red' };
 const SHIP_TONE: Record<string, 'gray' | 'green' | 'red' | 'blue' | 'yellow'> = { unfulfilled: 'yellow', processing: 'blue', shipped: 'green', delivered: 'green', cancelled: 'gray' };

@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY } from '../core/region.js';
+import { DEFAULT_CURRENCY, decimalPoint } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, type Ctx } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -323,7 +323,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
         const lines: any[] = [
           {
             quantity: 1,
-            price_data: { currency, unit_amount: plan.amount_cents, recurring: recurringOf(plan), product_data: { name: String(p.name).slice(0, 250), description: `Ratenzahlung: ${label}${tax ? ` · inkl. ${String(tax).replace('.', ',')} % USt.` : ''}`.slice(0, 500) } },
+            price_data: { currency, unit_amount: plan.amount_cents, recurring: recurringOf(plan), product_data: { name: String(p.name).slice(0, 250), description: `Ratenzahlung: ${label}${tax ? ` · inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''}`.slice(0, 500) } },
           },
         ];
         // More lines other hooks added (order bump): one-time items go on the first invoice of a subscription.

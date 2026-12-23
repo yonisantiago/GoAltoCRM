@@ -1,4 +1,4 @@
-import { contentLocale } from '../core/region.js';
+import { contentLocale, decimalPoint, withSign } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { bad, notFound, str } from '../core/http.js';
 import { id as newId, now } from '../core/util.js';
@@ -349,7 +349,7 @@ export function listBudgets(app: App, loc: string) {
 export const managersOf = (app: App, loc: string) => membersWhere(app, loc, (u) => u.role === 'admin' || !u.permissions || u.permissions.includes('settings'));
 
 const fmtHours = (h: number) => `${round2(h).toLocaleString(contentLocale())} Std.`;
-const fmtEur = (c: number) => `${(c / 100).toLocaleString(contentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const fmtEur = (c: number) => withSign((c / 100).toLocaleString(contentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 /**
  * Compares a project's use with its budget and fires every threshold reached for the first time: one notification (the highest
@@ -388,7 +388,7 @@ export function checkBudget(app: App, loc: string, projectId: string): { kind: '
     if (!mine.length) continue;
     const top = mine[mine.length - 1];
     const what = kind === 'hours' ? `${fmtHours(top.used)} von ${fmtHours(top.budget)}` : `${fmtEur(top.used)} von ${fmtEur(top.budget)}`;
-    const title = `Budget „${project.name}“: ${String(round1(top.percent)).replace('.', ',')} % ${kind === 'hours' ? 'der Stunden' : 'des Budgets'} verbraucht`;
+    const title = `Budget „${project.name}“: ${String(round1(top.percent)).replace('.', decimalPoint())} % ${kind === 'hours' ? 'der Stunden' : 'des Budgets'} verbraucht`;
     const stamp = now().slice(0, 16);
     for (const u of people) notifyMember(app, { locationId: loc, userId: u, kind: 'budget', title, body: `${what} (Schwelle ${top.threshold} %)`, link: `/app/pm/${project.id}`, projectId: project.id, ref: `budget:${project.id}:${kind}:${top.threshold}:${stamp}`, area: kind === 'amount' ? 'payments' : 'tasks', push: 'payments' });
     app.services.audit?.({ action: 'pm.budget.threshold', actor: 'System', locationId: loc, entityId: project.id, summary: `${title} – ${what}` });
@@ -576,8 +576,8 @@ export function profitability(app: App, loc: string, f: ProfitFilter, retainers:
   return { group, from: f.from ?? null, to: f.to ?? null, rows: list, totals };
 }
 
-const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
-const dec = (n: number) => n.toFixed(2).replace('.', ',');
+const money = (c: number) => (c / 100).toFixed(2).replace('.', decimalPoint());
+const dec = (n: number) => n.toFixed(2).replace('.', decimalPoint());
 
 export function profitCsv(report: ReturnType<typeof profitability>): string[][] {
   const head = [report.group === 'client' ? 'Kunde' : 'Projekt', 'Stunden', 'davon abrechenbar', 'Umsatz abgerechnet (EUR)', 'Umsatz offen (EUR)', 'Umsatz gesamt (EUR)', 'Kosten Zeit (EUR)', 'Fremdkosten (EUR)', 'Kosten gesamt (EUR)', 'Marge (EUR)', 'Marge (%)'];

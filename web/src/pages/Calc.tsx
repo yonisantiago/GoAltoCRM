@@ -1,7 +1,8 @@
+import { euroHome } from '../../../server/core/region';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { saveBlob } from '../ios/share';
 import { DISCLAIMER, csvDe, defaultInput, exportRows, normalizeInput, run, type CalcInput, type MetricKey, type RunResult } from '../../../server/services/calc-engine';
-import { PRESETS, presetInput } from '../../../server/services/calc-presets';
+import { presetInput, presets } from '../../../server/services/calc-presets';
 import { KPI_ROWS, formatKpi, type Comparison, type Kpis } from '../../../server/services/calc-summary';
 import { api, currentLocation, dt } from '../api';
 import { Empty, Field, Input, PageHead, Spinner, Textarea, act, confirmAsk, navigate, toast, toastError, useLoad } from '../ui';
@@ -36,7 +37,7 @@ const slug = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'szenario';
-const SHORT: Record<string, string> = { 'gohigh-staffel': 'HyperLevel Staffel', 'gohigh-standort': 'HyperLevel Standort-Modell', 'saas-pro-nutzer': 'SaaS pro Nutzer', 'agentur-retainer': 'Agentur-Retainer', 'kurs-community': 'Kurs/Community', handwerk: 'Handwerk' };
+const SHORT: Record<string, string> = { 'agentur-saas': 'Agentur-SaaS', 'gohigh-staffel': 'HyperLevel Staffel', 'gohigh-standort': 'HyperLevel Standort-Modell', 'saas-pro-nutzer': 'SaaS pro Nutzer', 'agentur-retainer': 'Agentur-Retainer', 'kurs-community': 'Kurs/Community', handwerk: 'Handwerk' };
 
 const draftKey = () => `pghl.calc.draft.${currentLocation()}`;
 const readDraft = (): CalcInput | null => {
@@ -167,7 +168,7 @@ export function Calc({ id }: { id?: string }) {
     setInput(cx.input(p));
     setPresetKey(key);
     setFocus({ cell: null });
-    toast(tx('Vorlage „{v0}“ geladen', { v0: cx.t(PRESETS.find((x) => x.key === key)?.name ?? key) }));
+    toast(tx('Vorlage „{v0}“ geladen', { v0: cx.t(presets().find((x) => x.key === key)?.name ?? key) }));
   }, [tx, cx]);
 
   const reset = () => {
@@ -225,7 +226,7 @@ export function Calc({ id }: { id?: string }) {
 
         <div className="calc-presets" data-tour="calc-presets" role="group" aria-label={tx('Vorlagen')}>
           <span className="muted small">{tx('Vorlage:')}</span>
-          {PRESETS.map((p) => (
+          {presets().map((p) => (
             <button key={p.key} type="button" className={`chip${presetKey === p.key ? ' on' : ''}`} onClick={() => loadPreset(p.key)} title={cx.t(p.description)} aria-pressed={presetKey === p.key}>
               {SHORT[p.key] ? tx(SHORT[p.key]) : cx.t(p.name)}
             </button>
@@ -278,8 +279,9 @@ export function Calc({ id }: { id?: string }) {
               <p className="muted small">{tx('Der Agent und externe KI-Clients (Claude, ChatGPT, Codex über MCP) benutzen genau diesen Rechner: Fragen stellen, Szenarien speichern, vergleichen. Ein Klick legt die Frage in den Agenten.')}</p>
               <div className="calc-agent-chips">
                 {[
-                  'Was bleibt bei 300 Kunden im HyperLevel Standort-Modell nach allen Kosten und Steuern übrig?',
-                  'Ab wie vielen Kunden bin ich mit der HyperLevel Staffel im Plus?',
+                  ...(euroHome()
+                    ? ['Was bleibt bei 300 Kunden im HyperLevel Standort-Modell nach allen Kosten und Steuern übrig?', 'Ab wie vielen Kunden bin ich mit der HyperLevel Staffel im Plus?']
+                    : ['Was bleibt bei 40 Kunden im Agentur-SaaS nach allen Kosten und Steuern übrig?', 'Ab wie vielen Kunden bin ich mit dem Agentur-Retainer im Plus?']),
                   'Welcher Grundpreis bringt bei 200 Kunden 5.000 € Nettogewinn im Monat?',
                   'Vergleiche meine gespeicherten Szenarien im Gewinnrechner.',
                 ].map((q) => (

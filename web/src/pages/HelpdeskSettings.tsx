@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { api } from '../api';
@@ -27,9 +28,9 @@ const SIGNALS: [string, string][] = [
 /** Minutes ↔ "h" input in hours with decimals. */
 const hours = (min: number) => {
   const h = String(Math.round((min / 60) * 100) / 100);
-  return getLocale() === SOURCE_LOCALE ? h.replace('.', ',') : h;
+  return getLocale() === SOURCE_LOCALE ? h.replace('.', decimalPoint()) : h;
 };
-const toMin = (h: string) => Math.round(Number(String(h).replace(',', '.')) * 60) || 0;
+const toMin = (h: string) => Math.round(Number(String(h).replace(ALL, toDot)) * 60) || 0;
 /** Hours with a decimal comma; commits on blur so "1," can be typed. */
 function HoursInput({ min, onChange, label }: { min: number; onChange: (min: number) => void; label: string }) {
   const [v, setV] = useState(hours(min));

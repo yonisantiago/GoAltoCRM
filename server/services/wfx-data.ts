@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY } from '../core/region.js';
+import { DEFAULT_CURRENCY, withSign } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { lookup } from '../core/template.js';
@@ -763,7 +763,7 @@ export function dataActions(app: App): ActionDef[] {
       const pipe = parseJson(db.get<any>('SELECT * FROM pipelines WHERE id = ? AND location_id = ?', o.pipeline_id, run.location_id), ['stages']);
       const stage = pipe?.stages?.find((s: any) => s.id === o.stage_id);
       const deal = { id: o.id, name: o.name, value: o.value, status: o.status, pipeline_id: o.pipeline_id, pipeline_name: pipe?.name ?? '', stage_id: o.stage_id, stage_name: stage?.name ?? '', created_at: o.created_at };
-      return { result: `Deal „${o.name}“ (${o.value} €, ${stage?.name ?? o.status})`, vars: { deal_found: true, deal }, output: deal };
+      return { result: `Deal „${o.name}“ (${withSign(String(o.value))}, ${stage?.name ?? o.status})`, vars: { deal_found: true, deal }, output: deal };
     },
   });
 

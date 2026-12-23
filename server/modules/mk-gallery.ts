@@ -83,10 +83,9 @@ export const mkGalleryModule: Module = {
       if (!t) throw notFound('Vorlage nicht gefunden');
       const design = starter(t.build());
       const loc = app.location(ctx.locationId);
-      // The name stays German here: the web app names a new campaign after it (the list sends it translated for display).
       const meta = own(t);
       const lang = dataLang(ctx.req);
-      const shown = lang ? { category_label: dataText(meta.category_label, lang, EMAIL_TEMPLATE_TEXTS), description: dataText(meta.description, lang, EMAIL_TEMPLATE_TEXTS) } : {};
+      const shown = lang ? { name: dataText(meta.name, lang, EMAIL_TEMPLATE_TEXTS), category_label: dataText(meta.category_label, lang, EMAIL_TEMPLATE_TEXTS), description: dataText(meta.description, lang, EMAIL_TEMPLATE_TEXTS) } : {};
       return { ...meta, ...shown, design, ...preview(design, { name: loc?.name, address: loc?.address }, starter(t.subject)) };
     });
 

@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { toCsv } from '../core/csv.js';
 import { parseJson } from '../core/db.js';
@@ -290,7 +290,7 @@ export const siteAnalyticsModule: Module = {
       const { steps } = report(f, from, to);
       const csv = toCsv([
         ['Schritt', 'Seite', 'Aufrufe', 'Besucher', 'Weiter zum nächsten Schritt', 'Absprung', 'Formulare', 'Termine', 'Käufe', 'Conversion', 'Umsatz (EUR)', 'Ø Sekunden', 'Ø Scroll %'],
-        ...steps.map((s, i) => [i + 1, s.name, s.views, s.visitors, s.continued, `${Math.round(s.drop_off * 100)} %`, s.conversions.form, s.conversions.booking, s.conversions.purchase, `${(s.conv_rate * 100).toFixed(1).replace('.', ',')} %`, (s.revenue_cents / 100).toFixed(2).replace('.', ','), s.avg_seconds, s.avg_scroll]),
+        ...steps.map((s, i) => [i + 1, s.name, s.views, s.visitors, s.continued, `${Math.round(s.drop_off * 100)} %`, s.conversions.form, s.conversions.booking, s.conversions.purchase, `${(s.conv_rate * 100).toFixed(1).replace('.', decimalPoint())} %`, (s.revenue_cents / 100).toFixed(2).replace('.', decimalPoint()), s.avg_seconds, s.avg_scroll]),
       ]);
       const r = text(`﻿${csv}`, 'text/csv; charset=utf-8');
       r.headers['content-disposition'] = `attachment; filename="funnel-${f.slug}-${from}-${to}.csv"`;
@@ -335,7 +335,7 @@ export const siteAnalyticsModule: Module = {
 
     // --- board widget -----------------------------------------------------------------------------------------------------------
     const euro = (c: number) => new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: DEFAULT_CURRENCY, maximumFractionDigits: 0 }).format(c / 100);
-    const rate = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} %`;
+    const rate = (v: number) => `${(v * 100).toFixed(1).replace('.', decimalPoint())} %`;
     try {
       boardWidgets(app).register({
         type: 'funnel_overview',

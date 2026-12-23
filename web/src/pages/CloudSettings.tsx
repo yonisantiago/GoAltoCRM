@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
@@ -42,7 +43,7 @@ const OPERATOR: [string, string][] = [
 ];
 
 const euro = (cents: number) => (cents / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const toCents = (v: string) => Math.round(Number(String(v).replace(/\s/g, '').replace(',', '.')) * 100);
+const toCents = (v: string) => Math.round(Number(String(v).replace(/\s/g, '').replace(ALL, toDot)) * 100);
 
 /** The form state: every value as the text the person typed, converted on save. */
 function toForm(s: any) {
@@ -55,7 +56,7 @@ function toForm(s: any) {
     prices: Object.fromEntries(PLANS.map(([k]) => [k, euro(s.prices[k])])) as Record<string, string>,
     fair_use: Object.fromEntries(PLANS.map(([k]) => [k, Object.fromEntries(FAIR.map(([m]) => [m, s.fair_use[k][m] === null ? '' : String(s.fair_use[k][m])]))])) as Record<string, Record<string, string>>,
     overage: { ...s.overage } as Record<string, string>,
-    unit_cost: Object.fromEntries(METRICS.map(([m]) => [m, String(s.unit_cost[m]).replace('.', ',')])) as Record<string, string>,
+    unit_cost: Object.fromEntries(METRICS.map(([m]) => [m, String(s.unit_cost[m]).replace('.', decimalPoint())])) as Record<string, string>,
     markup_percent: String(s.markup_percent),
     grace_days: String(s.grace_days),
     retention_days: String(s.retention_days),

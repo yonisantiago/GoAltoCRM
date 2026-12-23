@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useMemo, useState } from 'react';
 import { api, dt, money } from '../api';
 import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
@@ -170,7 +171,7 @@ function ReturnDialog({ item, onClose, onDone }: { item: any; onClose: () => voi
       {effect && <Callout tone="warn">{effect === 'revoke' ? tx('Dieser Grund beendet das Mandat – für weitere Lastschriften braucht es ein neues.') : tx('Dieser Grund sperrt das Mandat, bis du die Daten geprüft und es wieder freigegeben hast.')}</Callout>}
       <div className="row">
         <Field label={tx('Gebühr der Bank (€)')} hint={tx('optional')}>
-          <Input value={fee} onChange={setFee} placeholder="0,00" inputMode="decimal" />
+          <Input value={fee} onChange={setFee} placeholder={`0${decimalPoint()}00`} inputMode="decimal" />
         </Field>
       </div>
       <Check checked={feeInvoice} onChange={setFeeInvoice} label={tx('Gebühr als Rechnungsentwurf an den Kunden anlegen')} />
@@ -406,7 +407,7 @@ export function TransfersTab() {
                 <Input value={l.name} onChange={setLine(i, 'name')} maxLength={70} />
               </Field>
               <Field label={tx('Betrag (€)')}>
-                <Input value={l.amount} onChange={setLine(i, 'amount')} inputMode="decimal" placeholder="0,00" />
+                <Input value={l.amount} onChange={setLine(i, 'amount')} inputMode="decimal" placeholder={`0${decimalPoint()}00`} />
               </Field>
             </div>
             <div className="row">

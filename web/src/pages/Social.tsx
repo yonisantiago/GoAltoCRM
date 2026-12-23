@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -28,7 +29,7 @@ export function ChannelAvatar({ c, size = 26 }: { c: any; size?: number }) {
 }
 
 /** "12,5 %" in German (as before), "12.5%" in English. */
-const dec = (n: string) => (getLocale() === SOURCE_LOCALE ? n.replace('.', ',') : n);
+const dec = (n: string) => (getLocale() === SOURCE_LOCALE ? n.replace('.', decimalPoint()) : n);
 const percent = (n: string) => (getLocale() === SOURCE_LOCALE ? `${n} %` : `${n}%`);
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const localInput = (d: Date) => `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

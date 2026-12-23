@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY } from '../core/region.js';
+import { DEFAULT_CURRENCY, decimalPoint } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, html, notFound, num, redirect, str, type Ctx } from '../core/http.js';
@@ -220,7 +220,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         const bump = extraProduct(o?.bump_product_id, p);
         if (bump && (body.bump === '1' || body.bump === 'on' || body.bump === true)) {
           const { tax, gross } = sb()!.grossOf(bump);
-          const description = [bump.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined;
+          const description = [bump.description, tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined;
           params.line_items.push(...lineItemParams([{ name: bump.name, description, unit_amount: gross, quantity: 1 }], bump.currency));
           Object.assign(meta, {
             bump_product_id: bump.id,
@@ -342,7 +342,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
   <h1>${escapeHtml(o.upsell_title || up.name)}</h1>
   ${o.upsell_text || up.description ? `<p>${escapeHtml(o.upsell_text || up.description).replace(/\n/g, '<br>')}</p>` : ''}
   <p style="font-size:28px;font-weight:700;margin:18px 0 2px">${escapeHtml(money(gross, up.currency))}</p>
-  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''}</p>
+  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''}</p>
   <form method="post" action="/upsell/${t}/accept"><button type="submit" style="width:100%">Ja, hinzufügen – ${escapeHtml(money(gross, up.currency))}</button></form>
   <p class="muted" style="font-size:12px;text-align:center">Mit einem Klick, über die eben genutzte Zahlungsart. Du bekommst eine eigene Rechnung.</p>
   <form method="post" action="/upsell/${t}/decline" style="text-align:center"><button type="submit" class="btn secondary" style="background:none;border:0;color:var(--muted);text-decoration:underline;font-weight:400">Nein danke, weiter</button></form>`,
@@ -442,7 +442,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           {
             mode: 'payment',
             line_items: lineItemParams(
-              [{ name: up.name, description: [up.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }],
+              [{ name: up.name, description: [up.description, tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }],
               up.currency,
             ),
             ...(customer ? { customer } : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email) ? { customer_email: u.email } : {}),

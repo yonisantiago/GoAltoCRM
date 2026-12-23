@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { api, d as day, dt } from '../api';
@@ -213,7 +214,7 @@ export function GoogleReviewSettings() {
     if (!r) return;
     data.setData(r);
     if (r.sync?.error) toast(tx('Gespeichert, aber der Abruf klappte nicht: {error}', { error: String(r.sync.error) }));
-    else if (r.sync) toast(tx('Verbunden: {v0} ★ aus {v1} Bewertungen', { v0: String(r.sync.rating ?? '–').replace('.', ','), v1: String(r.sync.total ?? 0) }));
+    else if (r.sync) toast(tx('Verbunden: {v0} ★ aus {v1} Bewertungen', { v0: String(r.sync.rating ?? '–').replace('.', decimalPoint()), v1: String(r.sync.total ?? 0) }));
     else toast(tx('Gespeichert'));
   };
   return (

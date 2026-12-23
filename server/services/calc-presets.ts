@@ -2,6 +2,7 @@
  * Gewinnrechner: starting points (presets). Each is a partial input over the documented defaults (calc-spec.ts);
  * all numbers are example values to be replaced with your own. Pure data, usable in the browser and on the server.
  */
+import { euroHome } from '../core/region.js';
 import { resolveInput, type CalcInput } from './calc-engine.js';
 
 export interface CalcPreset {
@@ -35,7 +36,7 @@ const merge = (a: Record<string, any>, b: Record<string, any>): Record<string, a
   return out;
 };
 
-export const PRESETS: CalcPreset[] = [
+const EURO_PRESETS: CalcPreset[] = [
   {
     key: 'gohigh-staffel',
     name: 'HyperLevel Staffel (Vorschlag)',
@@ -172,7 +173,111 @@ export const PRESETS: CalcPreset[] = [
   },
 ];
 
-export const presetByKey = (key: string) => PRESETS.find((p) => p.key === key);
+const CARD = { label: 'Karte', share: 100, pct: 2.9, fixed: 0.3, cap: 0 };
+/** Stripe ACH Direct Debit: 0.8 %, at most $5. */
+const ACH = (share: number) => [{ ...CARD, share: 100 - share }, { label: 'Bankeinzug (ACH)', share, pct: 0.8, fixed: 0, cap: 5 }];
+const line = (per_customer: number, per_user = 0, per_unit = 0) => ({ per_customer, per_user, per_unit });
+
+/** Starting points for US businesses; example values like the ones above, without VAT. */
+const US_PRESETS: CalcPreset[] = [
+  {
+    key: 'agentur-saas',
+    name: 'Agentur-SaaS (White-Label-CRM)',
+    description: 'Du verkaufst die Software unter deiner Marke an Kunden: Starter 97 €, Pro 297 €, Agentur 497 € im Monat, mit Einrichtungsgebühr. Kosten für Server, SMS/E-Mail und Support pro Kunde.',
+    input: {
+      pricing: {
+        plans: [
+          { name: 'Starter', mix: 55, base_price: 97, setup_fee: 0, users: 2, note: 'CRM, Termine, Bewertungen' },
+          { name: 'Pro', mix: 35, base_price: 297, setup_fee: 300, users: 5, note: '+ Websites, Automationen, KI' },
+          { name: 'Agentur', mix: 10, base_price: 497, setup_fee: 500, users: 10, note: '+ Betreuung, mehrere Standorte' },
+        ],
+        annual: { share: 20, discount: 16.7 },
+      },
+      customers: { count: 40, churn: 4, b2b_share: 100, growth: { start: 0, monthly_new: 4, monthly_new_growth: 3, months: 36 } },
+      costs: {
+        variable: { payment: { methods: ACH(20) }, hosting: line(2), ai: line(4, 0.5), messaging: line(12), support: { minutes_per_customer: 45, hourly_rate: 35 }, referral: { commission_pct: 20, share: 10 } },
+        fixed: { servers_tools: 150, salaries: 0, insurance: 80, marketing: 800, other: 200 },
+        cac: 250,
+      },
+      tax: { vorsorge_monat: 600 },
+      matrix: { columns: 'factor', factors: [0.6, 0.8, 1, 1.25, 1.5], customers: [5, 10, 20, 40, 75, 150, 300] },
+    },
+  },
+  {
+    key: 'agentur-retainer',
+    name: 'Agentur-Retainer',
+    description: 'Monatliche Betreuung für Kunden: Basis 1.500 €, Standard 2.500 €, Premium 4.500 € plus Einrichtungsgebühr. Der Betreuungsaufwand läuft als Stunden pro Kunde in den Kosten.',
+    input: {
+      pricing: {
+        plans: [
+          { name: 'Basis', mix: 40, base_price: 1500, setup_fee: 500, users: 1, note: 'Social Media + Anzeigen, ca. 12 Std./Monat' },
+          { name: 'Standard', mix: 45, base_price: 2500, setup_fee: 500, users: 1, note: '+ E-Mail-Marketing + Funnel, ca. 20 Std./Monat' },
+          { name: 'Premium', mix: 15, base_price: 4500, setup_fee: 1000, users: 1, note: '+ Strategie-Calls, ca. 32 Std./Monat' },
+        ],
+      },
+      customers: { count: 10, churn: 3, b2b_share: 100, growth: { start: 3, monthly_new: 1, monthly_new_growth: 0, months: 36 } },
+      costs: {
+        variable: { payment: { methods: ACH(60) }, hosting: line(3), ai: line(8), messaging: line(5), support: { minutes_per_customer: 1100, hourly_rate: 40 }, referral: { commission_pct: 10, share: 20 } },
+        fixed: { servers_tools: 350, salaries: 0, insurance: 120, marketing: 600, other: 250 },
+        cac: 500,
+      },
+      tax: { vorsorge_monat: 700 },
+      matrix: { columns: 'plan', customers: [3, 5, 8, 10, 15, 20, 30] },
+    },
+  },
+  {
+    key: 'saas-pro-nutzer',
+    name: 'SaaS pro Nutzer',
+    description: 'Klassisches Abo pro Platz: 12 € pro Nutzer und Monat, im Schnitt 8 Nutzer pro Kunde, Kosten steigen mit der Nutzerzahl (KI, Hosting).',
+    input: {
+      pricing: { plans: [{ name: 'Pro Nutzer', mix: 100, base_price: 0, included_units: 0, unit_price: 12, avg_units: 8, users: 8, note: 'Preis pro Nutzer und Monat' }], annual: { share: 40, discount: 16.7 } },
+      customers: { count: 200, churn: 2, b2b_share: 90, growth: { start: 0, monthly_new: 12, monthly_new_growth: 1, months: 36 } },
+      costs: {
+        variable: { hosting: line(2, 0.5), ai: line(0, 1.2), messaging: line(0.5, 0.1), support: { minutes_per_customer: 8, hourly_rate: 45 } },
+        fixed: { servers_tools: 600, salaries: 4500, insurance: 80, marketing: 2000, other: 250 },
+        cac: 450,
+      },
+      tax: { legal_form: 'us_corp' },
+      matrix: { columns: 'factor', factors: [0.5, 0.75, 1, 1.25, 1.5, 2], customers: [10, 25, 50, 100, 250, 500, 1000, 2500] },
+    },
+  },
+  {
+    key: 'kurs-community',
+    name: 'Kurs/Community',
+    description: 'Mitgliedschaft für Privatkunden zu 29 €, 40 % zahlen jährlich mit Rabatt, Coaching-Call als Add-on. Höhere Kündigungsquote als bei Firmenkunden.',
+    input: {
+      pricing: { plans: [{ name: 'Mitgliedschaft', mix: 100, base_price: 29, users: 1, note: 'Community + Kursarchiv' }], annual: { share: 40, discount: 16.7 }, addons: [{ name: '1:1-Coaching-Call', price: 60, take_rate: 5 }] },
+      customers: { count: 250, avg_units: 1, churn: 6, b2b_share: 10, growth: { start: 0, monthly_new: 40, monthly_new_growth: 0, months: 36 } },
+      costs: {
+        variable: { hosting: line(0.6), ai: line(0.4), messaging: line(0.3), support: { minutes_per_customer: 3, hourly_rate: 40 }, referral: { commission_pct: 30, share: 15 } },
+        fixed: { servers_tools: 250, salaries: 0, insurance: 30, marketing: 1200, other: 80 },
+        cac: 35,
+      },
+      tax: { vorsorge_monat: 500 },
+      matrix: { columns: 'price', prices: [15, 19, 29, 39, 49], customers: [50, 100, 250, 500, 1000, 2500] },
+    },
+  },
+  {
+    key: 'handwerk',
+    name: 'Handwerk',
+    description: 'Aufträge pro Monat als „Kunden“: Kündigungsquote 100 % heißt, jeder Auftrag ist neu; der Auftragswert steht als Einrichtungsgebühr. Kosten pro Auftrag: Arbeitszeit und Material.',
+    input: {
+      pricing: { plans: [{ name: 'Auftrag', mix: 100, base_price: 0, setup_fee: 850, users: 1, note: 'durchschnittlicher Auftragswert' }], annual: { share: 0, discount: 0 } },
+      customers: { count: 25, avg_units: 1, churn: 100, b2b_share: 40, max_lifetime_months: 1, growth: { start: 0, monthly_new: 20, monthly_new_growth: 0, months: 36 } },
+      costs: {
+        variable: { payment: { methods: [{ label: 'Scheck/Überweisung', share: 60, pct: 0, fixed: 0, cap: 0 }, { ...CARD, share: 40 }] }, hosting: line(0), ai: line(0), messaging: line(1), support: { minutes_per_customer: 300, hourly_rate: 45 }, other: { per_customer: 160, pct_of_revenue: 0 }, referral: { commission_pct: 0, share: 0 } },
+        fixed: { servers_tools: 120, salaries: 0, insurance: 350, marketing: 400, other: 1400 },
+        cac: 40,
+      },
+      tax: { vorsorge_monat: 650 },
+      matrix: { columns: 'factor', factors: [0.7, 0.85, 1, 1.15, 1.3, 1.5], customers: [5, 10, 15, 25, 35, 50, 70] },
+    },
+  },
+];
+
+/** The presets of this installation (euro area or US). */
+export const presets = (): CalcPreset[] => (euroHome() ? EURO_PRESETS : US_PRESETS);
+export const presetByKey = (key: string) => presets().find((p) => p.key === key);
 
 /** The complete, validated input of a preset. */
 export function presetInput(key: string): CalcInput | null {

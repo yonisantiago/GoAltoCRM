@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint } from '../core/region.js';
 import type { LocationRow, Module } from '../core/app.js';
 import { bad, html, notFound, num, redirect, str, text, type Ctx, type RawResult } from '../core/http.js';
 import { trimHits } from '../core/limits.js';
@@ -731,7 +731,7 @@ ${p.public_signup ? `<p class="muted small">Noch kein Partner? <a href="${base(p
       });
 
     const terms = (p: any) => {
-      const value = p.commission_type === 'fixed' ? money(p.commission_value) : `${String(p.commission_value).replace('.', ',')} %`;
+      const value = p.commission_type === 'fixed' ? money(p.commission_value) : `${String(p.commission_value).replace('.', decimalPoint())} %`;
       return `${value} Provision${p.commission_type === 'percent' ? ' vom Nettoumsatz' : ' je Verkauf'}${p.recurring ? ', auch auf Abo-Verlängerungen' : ''} · ${p.cookie_days} Tage Cookie-Laufzeit · ${p.attribution === 'first' ? 'erster' : 'letzter'} Klick zählt · Auszahlung ab ${money(p.payout_threshold_cents)}`;
     };
 

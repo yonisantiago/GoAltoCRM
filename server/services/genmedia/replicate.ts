@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../core/region.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { authFor, baseOf, jsonCall, urlsIn } from './http.js';
 import { ProviderError, type Adapter, type AdapterCtx, type Step } from './types.js';
@@ -41,7 +42,7 @@ export function replicateInput(ctx: AdapterCtx): Record<string, any> {
 
 function outcome(ctx: AdapterCtx, p: any): Step {
   const secs = Number(p?.metrics?.predict_time);
-  const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', ',')} s Rechenzeit (GPU)` } : undefined;
+  const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', decimalPoint())} s Rechenzeit (GPU)` } : undefined;
   if (p.status === 'failed') return { status: 'failed', error: `Replicate: ${String(p.error ?? 'fehlgeschlagen').slice(0, 300)}` };
   if (p.status === 'canceled') return { status: 'failed', error: 'Replicate: abgebrochen' };
   if (p.status !== 'succeeded') return { status: 'pending', state: { id: p.id, get: p.urls?.get }, pollAfterMs: ctx.capability === 'video' ? 8000 : 2500 };

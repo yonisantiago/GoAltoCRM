@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import { bad } from '../core/http.js';
 import { calendarDaysBetween, daysOverdue } from './invoice-model.js';
 
@@ -199,7 +200,7 @@ export function cleanInv(v: any, cur: InvSettings = DEFAULT_INV): InvSettings {
   const b = v && typeof v === 'object' ? v : {};
   const levels = cleanLevels(b.levels, cur.levels);
   const it = b.interest && typeof b.interest === 'object' ? b.interest : {};
-  const rate = it.base_rate === undefined ? cur.interest.base_rate : Number(String(it.base_rate).replace(',', '.'));
+  const rate = it.base_rate === undefined ? cur.interest.base_rate : Number(String(it.base_rate).replace(ALL, toDot));
   if (!Number.isFinite(rate) || rate < -2 || rate > 20) throw bad('Basiszinssatz: zwischen −2 und 20 Prozent');
   const mode = b.mode ?? cur.mode;
   if (!['off', 'approval', 'auto'].includes(mode)) throw bad('Modus: off, approval oder auto');

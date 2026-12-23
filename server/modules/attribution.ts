@@ -1,4 +1,4 @@
-import { defaultTimezone } from '../core/region.js';
+import { decimalPoint, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { toCsv } from '../core/csv.js';
 import { bad, num, str, text, type Ctx, type RawResult } from '../core/http.js';
@@ -515,7 +515,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
           r.deals_won,
           r.deal_value,
           r.customers,
-          (r.revenue_cents / 100).toFixed(2).replace('.', ','),
+          (r.revenue_cents / 100).toFixed(2).replace('.', decimalPoint()),
         ]),
       ]);
       const out = text('\ufeff' + csv, 'text/csv; charset=utf-8');

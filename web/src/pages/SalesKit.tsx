@@ -1,3 +1,4 @@
+import { ALL, toDot, toDotGrouped } from '../../../server/core/region';
 import { defaultCurrency, defaultTax } from '../region';
 import type { ReactNode } from 'react';
 import { money } from '../api';
@@ -12,13 +13,13 @@ export const eur = (cents: number | null | undefined, currency = defaultCurrency
 export const toCents = (v: unknown): number => {
   const s = String(v ?? '').trim().replace(/\s/g, '');
   if (!s) return 0;
-  const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  const n = Number(s.includes(',') ? s.replace(ALL, toDotGrouped) : s);
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 };
 /** cents → "1234.50" for an input. */
 export const fromCents = (c: number | null | undefined) => ((c ?? 0) / 100).toFixed(2);
 const num = (v: unknown, fallback = 0) => {
-  const n = Number(String(v ?? '').replace(',', '.'));
+  const n = Number(String(v ?? '').replace(ALL, toDot));
   return Number.isFinite(n) ? n : fallback;
 };
 

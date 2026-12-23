@@ -27,8 +27,10 @@ import {
   CalcInputError,
   type CalcInput,
 } from '../server/services/calc-engine.js';
-import { PRESETS, presetInput } from '../server/services/calc-presets.js';
+import { presetInput, presets } from '../server/services/calc-presets.js';
 import { EST_YEARS, estGrundtarif, estSplitting, gewerbesteuer, soliOnEst, taxCorp, taxEinzel } from '../server/services/calc-tax.js';
+
+const PRESETS = presets();
 
 /** Input with everything switched off that is not under test: no VAT, no fees, no costs, no churn. */
 const bare = (patch: Record<string, any> = {}): CalcInput =>
