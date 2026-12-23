@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useEffect, useState } from 'react';
 import { api, d as dateText } from '../api';
 import { Icon } from '../icons';
@@ -89,7 +90,7 @@ function PmHome() {
   const [q, setQ] = useState('');
   const list = useLoad(() => api.get<Project[]>(`/api/pm/projects?status=${filter}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`), [filter, q]);
   const [creating, setCreating] = useState(false);
-  const tz = meta?.timezone ?? 'Europe/Berlin';
+  const tz = meta?.timezone ?? defaultTimezone();
   const today = todayIn(tz);
   return (
     <>
@@ -177,7 +178,7 @@ function PmHome() {
 function NewProject({ meta, onClose }: { meta?: Meta; onClose: () => void }) {
   const t = useT('pm');
   const templates = useLoad(() => api.get<{ projects: { id: string; name: string; description: string; builtin: boolean; tasks: number }[] }>('/api/pm/templates'), []);
-  const [f, setF] = useState({ name: '', template: '', start: todayIn(meta?.timezone ?? 'Europe/Berlin'), rate: '', billable: true });
+  const [f, setF] = useState({ name: '', template: '', start: todayIn(meta?.timezone ?? defaultTimezone()), rate: '', billable: true });
   const [contact, setContact] = useState<{ id: string; name: string } | null>(null);
   const [company, setCompany] = useState<{ id: string; name: string } | null>(null);
   const [deal, setDeal] = useState<{ id: string; name: string } | null>(null);
@@ -552,7 +553,7 @@ function PmMy() {
   const timer = useLoad(() => api.get<{ running: { task_id: string | null } | null }>('/api/pm/timer'), []);
   const [project, setProject] = useState('');
   const [, setQuery] = useQuery();
-  const tz = meta?.timezone ?? 'Europe/Berlin';
+  const tz = meta?.timezone ?? defaultTimezone();
   const today = todayIn(tz);
   const reload = () => (my.reload(), timer.reload());
   const home = projects.data?.find((p) => p.is_default);

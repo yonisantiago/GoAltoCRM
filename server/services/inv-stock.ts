@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound } from '../core/http.js';
 import { addDaysYmd, zonedToUtc } from '../core/time.js';
@@ -208,7 +209,7 @@ export function valuation(app: App, locationId: string, asof?: string) {
   let avg = new Map<string, number>();
   if (asof) {
     // The key date ends at midnight in the sub-account's zone: "T23:59:59Z" took in the first one or two hours of the next day (Berlin).
-    const end = zonedToUtc(addDaysYmd(asof, 1), '00:00', app.location(locationId)?.timezone || 'Europe/Berlin').toISOString();
+    const end = zonedToUtc(addDaysYmd(asof, 1), '00:00', app.location(locationId)?.timezone || defaultTimezone()).toISOString();
     perPlace = app.db.all<any>('SELECT article_id, place_id, ROUND(SUM(qty), 3) AS qty FROM inv_movements WHERE location_id = ? AND created_at < ? GROUP BY article_id, place_id', locationId, end);
     for (const r of app.db.all<{ article_id: string; avg: number }>(
       `SELECT m.article_id, m.avg_after_cents AS avg FROM inv_movements m

@@ -1,3 +1,5 @@
+import { ct } from '../i18n/content.js';
+import { defaultLang, defaultTimezone, isContentLang, locationLang } from '../core/region.js';
 import { createHmac } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { safeFetch } from '../services/net.js';
@@ -106,7 +108,7 @@ export function keyUserFor(app: App, ctx: Ctx, raw: unknown): string | null {
   return u.id;
 }
 
-export function createLocation(db: any, name: string, timezone = 'Europe/Berlin', extra: Record<string, any> = {}) {
+export function createLocation(db: any, name: string, timezone = defaultTimezone(), extra: Record<string, any> = {}) {
   const loc = {
     id: id(),
     name,
@@ -123,8 +125,8 @@ export function createLocation(db: any, name: string, timezone = 'Europe/Berlin'
   db.insert('pipelines', {
     id: id(),
     location_id: loc.id,
-    name: 'Vertrieb',
-    stages: ['Neuer Lead', 'Kontaktiert', 'Termin gebucht', 'Angebot', 'Gewonnen'].map((n) => ({ id: id(8), name: n })),
+    name: ct('Vertrieb', locationLang(loc)),
+    stages: ['Neuer Lead', 'Kontaktiert', 'Termin gebucht', 'Angebot', 'Gewonnen'].map((n) => ({ id: id(8), name: ct(n, locationLang(loc)) })),
     created_at: now(),
   });
   return loc;
@@ -137,7 +139,7 @@ export const coreModule: Module = {
       '001-init',
       `
       CREATE TABLE locations (
-        id TEXT PRIMARY KEY, name TEXT NOT NULL, timezone TEXT NOT NULL DEFAULT 'Europe/Berlin',
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, timezone TEXT NOT NULL DEFAULT '${defaultTimezone()}',
         email TEXT, phone TEXT, address TEXT, website TEXT, logo_url TEXT,
         settings TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
       );
@@ -197,7 +199,7 @@ export const coreModule: Module = {
       if (db.get('SELECT id FROM users LIMIT 1')) throw new HttpError(409, 'Schon eingerichtet');
       const user = { id: id(), email, name: str(ctx.body.name, 'Name') || email, password_hash: passwordHash, role: 'admin', locations: [], created_at: now() };
       db.insert('users', user);
-      createLocation(db, str(ctx.body.locationName, 'Firma') || 'Meine Firma', str(ctx.body.timezone, 'Zeitzone') || 'Europe/Berlin');
+      createLocation(db, str(ctx.body.locationName, 'Firma') || ct('Meine Firma', defaultLang()), str(ctx.body.timezone, 'Zeitzone') || defaultTimezone());
       startSession(ctx, app, user.id);
       return { user: userOut({ ...user, locations: '[]' }) };
     });
@@ -334,7 +336,7 @@ export const coreModule: Module = {
     // --- locations (sub-accounts) -------------------------------------------
     router.get('/api/locations', 'admin', (ctx) => visibleLocations(app, ctx.user, parseRows(db.all('SELECT * FROM locations ORDER BY name'), ['settings'])).map((l) => ({ ...l, settings: maskSettings(l.settings) })));
     router.post('/api/locations', 'admin', (ctx) => {
-      const tz = str(ctx.body.timezone, 'Zeitzone') || 'Europe/Berlin';
+      const tz = str(ctx.body.timezone, 'Zeitzone') || defaultTimezone();
       if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
       return createLocation(db, str(ctx.body.name, 'Name', { required: true, max: 120 }), tz, ctx.body);
     });
@@ -365,7 +367,7 @@ export const coreModule: Module = {
     /** The current sub-account's profile and settings (providers, branding, review link). */
     router.get('/api/location', 'location', (ctx) => {
       const l = app.location(ctx.locationId)!;
-      return { ...l, settings: maskSettings(l.settings) };
+      return { ...l, content_lang_default: defaultLang(), settings: maskSettings(l.settings) };
     });
     router.patch('/api/location', 'location', (ctx) => {
       const cur = app.location(ctx.locationId)!;
@@ -375,6 +377,7 @@ export const coreModule: Module = {
         if (!isValidTz(ctx.body.timezone)) throw bad('Unbekannte Zeitzone');
         patch.timezone = ctx.body.timezone;
       }
+      if (ctx.body.settings && 'content_lang' in ctx.body.settings && !isContentLang(ctx.body.settings.content_lang)) throw bad('Unbekannte Sprache');
       if (ctx.body.settings) {
         // The client's branding (incl. its login domain) is set by the agency only.
         const { branding: _b, ...rest } = ctx.body.settings;
@@ -382,7 +385,7 @@ export const coreModule: Module = {
       }
       db.update('locations', ctx.locationId, patch);
       const l = app.location(ctx.locationId)!;
-      return { ...l, settings: maskSettings(l.settings) };
+      return { ...l, content_lang_default: defaultLang(), settings: maskSettings(l.settings) };
     });
 
     // --- API keys -----------------------------------------------------------

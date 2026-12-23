@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
@@ -92,7 +93,7 @@ export function saveSettings(app: App, locationId: string, s: InboxSettings) {
   );
 }
 
-export const calendarFor = (app: App, locationId: string, s = settingsOf(app, locationId)) => calendarOf(s, app.location(locationId)?.timezone || 'Europe/Berlin');
+export const calendarFor = (app: App, locationId: string, s = settingsOf(app, locationId)) => calendarOf(s, app.location(locationId)?.timezone || defaultTimezone());
 
 export function getConv(app: App, locationId: string, convId: string): ConvRow {
   const row = app.db.get<ConvRow>('SELECT * FROM conversations WHERE id = ? AND location_id = ?', convId, locationId);
@@ -299,7 +300,7 @@ export function setStatus(app: App, who: Who, conv: ConvRow, input: StatusInput)
     audit(app, who, next, 'inbox.status', `${contactLabel(app, next)}: ${STATUS_LABEL[status]}`);
   }
   if (snoozeChanged) {
-    const until = snooze ? new Date(snooze).toLocaleString('de-DE', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const until = snooze ? new Date(snooze).toLocaleString(contentLocale(), { timeZone: app.location(loc)?.timezone || defaultTimezone(), weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     addTimeline(app, next, 'snooze', { userId: who.userId, name: who.name, body: snooze ? `Zurückgestellt bis ${until}` : 'Zurückstellen aufgehoben', data: { until: snooze, via: who.via } });
     audit(app, who, next, 'inbox.snooze', `${contactLabel(app, next)}: ${snooze ? `bis ${until}` : 'aufgehoben'}`);
   }

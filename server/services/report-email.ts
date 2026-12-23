@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { escapeHtml } from '../core/template.js';
 import { addDaysYmd, ymdInTz, zonedToUtc } from '../core/time.js';
 import { deltaPercent, formatValue, lowerIsBetter, type Format, type ReportResult } from './report-engine.js';
@@ -40,8 +41,8 @@ export interface EmailWidget {
 }
 
 const C = { ink: '#111827', muted: '#6b7280', line: '#e5e7eb', bar: '#2a78d6', up: '#047857', down: '#b91c1c', bg: '#f4f6fa' };
-const pct = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
-const signed = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const pct = new Intl.NumberFormat(contentLocale(), { maximumFractionDigits: 1 });
+const signed = new Intl.NumberFormat(contentLocale(), { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 
 /** "▲ 12,5 % ggü. Vorperiode" – arrow = direction, colour = good/bad for this measure. */
 function deltaHtml(key: string, cur: number | null | undefined, prev: number | null | undefined, format: Format): string {

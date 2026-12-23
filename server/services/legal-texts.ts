@@ -4,6 +4,7 @@
  * drafts from the company data. They are starting points, not legal advice: every document says so, gaps are marked
  * `[bitte ergänzen: …]` and listed in `missing`. modules/legal-pages.ts collects the facts and serves them.
  */
+import { contentLocale, defaultTimezone } from '../core/region.js';
 
 export const LEGAL_NOTICE = 'Entwurf – keine Rechtsberatung. Diese Vorlage wurde automatisch aus deinen Angaben und den aktiv genutzten Funktionen erstellt. Bitte prüfe jeden Abschnitt, ergänze die markierten Stellen und lass den Text von einer Rechtsanwältin oder einem Rechtsanwalt bzw. dem Datenschutzbeauftragten prüfen, bevor du ihn veröffentlichst oder unterschreibst.';
 
@@ -142,7 +143,7 @@ const or = (v: string, what: string, missing: string[], label = what) => {
   return TODO(what);
 };
 const addr = (p: LegalProfile, missing: string[]) => [or(p.street, 'Straße und Hausnummer', missing), `${or(p.zip, 'PLZ', missing)} ${or(p.city, 'Ort', missing)}`, p.country].join('\n');
-const dateDe = (at: Date) => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }).format(at);
+const dateDe = (at: Date) => new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: defaultTimezone() }).format(at);
 
 // --- Impressum ----------------------------------------------------------------------------------------------------------------
 

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { hmac, readJson, safeEqual, sha256hex, type DeliveryEvent, type FetchLike } from './channel-kit.js';
 import type { FieldSpec } from './email-providers.js';
@@ -128,7 +129,7 @@ export async function testSms(p: SmsProvider, c: SmsCreds, fetcher: FetchLike): 
     case 'seven': {
       const j = await readJson(await fetcher('https://gateway.seven.io/api/balance', { headers: { 'x-api-key': c.secrets.api_key, accept: 'application/json' }, signal: T() }), 'seven.io');
       const amount = typeof j === 'number' ? j : Number(j.amount ?? j.balance);
-      return Number.isFinite(amount) ? `Guthaben ${amount.toFixed(2)} ${j.currency ?? 'EUR'}` : 'Verbunden';
+      return Number.isFinite(amount) ? `Guthaben ${amount.toFixed(2)} ${j.currency ?? DEFAULT_CURRENCY}` : 'Verbunden';
     }
     case 'bird': {
       const j = await readJson(await fetcher(`https://api.bird.com/workspaces/${encodeURIComponent(c.config.workspace_id)}/channels/${encodeURIComponent(c.config.channel_id)}`, { headers: { authorization: `AccessKey ${c.secrets.access_key}` }, signal: T() }), 'Bird');

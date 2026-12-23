@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
 import { grants, type Permission, PERMISSIONS } from '../core/permissions.js';
 
 /**
@@ -134,7 +135,7 @@ export function cleanPlan(b: any, cur?: Partial<Plan>): Omit<Plan, 'id' | 'strip
     markup = b.markup_percent === null || b.markup_percent === '' ? null : Number(b.markup_percent);
     if (markup !== null && (!Number.isFinite(markup) || markup < 0 || markup > 1000)) throw new Error('Aufschlag: 0 bis 1000 %');
   }
-  const currency = String(b.currency ?? cur?.currency ?? 'EUR').toUpperCase();
+  const currency = String(b.currency ?? cur?.currency ?? DEFAULT_CURRENCY).toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error('Währung als ISO-Code, z. B. EUR');
   const price_month_cents = pick('month');
   const price_year_cents = pick('year');
@@ -180,7 +181,7 @@ export const limitOf = (plan: Pick<Plan, 'limits'> | undefined, k: LimitKey): nu
   return v === undefined || v === null ? null : Number(v);
 };
 
-const fmt = (n: number) => n.toLocaleString('de-DE');
+const fmt = (n: number) => n.toLocaleString(contentLocale());
 
 /** "Limit erreicht" with what is included and where to upgrade. */
 export function limitMessage(k: LimitKey, limit: number, planName: string): string {

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { addDaysYmd, daysBetweenYmd, ymdInTz, zonedToUtc } from '../core/time.js';
@@ -94,7 +95,7 @@ export function rangeDays(r: Range, tz: string): { first: string; last: string }
 
 export function viewData(app: App, locationId: string, q: ViewQuery) {
   const loc = app.location(locationId);
-  const tz = loc?.timezone || 'Europe/Berlin';
+  const tz = loc?.timezone || defaultTimezone();
   const { first, last } = rangeDays(q, tz);
   const from = zonedToUtc(first, '00:00', tz).toISOString();
   const to = zonedToUtc(addDaysYmd(last, 1), '00:00', tz).toISOString();

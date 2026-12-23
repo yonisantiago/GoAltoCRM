@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import type { AppEvent } from '../core/events.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -616,7 +617,7 @@ export async function execute(app: App, run: RunState, wf: any, opts: ExecOption
   const cap = Math.min(20_000, Math.max(10, Number(wf.settings?.max_steps) || MAX_RUN_STEPS));
   let cursor: Cursor | null = run.cursor;
   const log = run.log;
-  const tz = app.location(run.location_id)?.timezone || 'Europe/Berlin';
+  const tz = app.location(run.location_id)?.timezone || defaultTimezone();
   // Tests move the clock with app.services.wfxNow.
   const clock = () => opts.now ?? (app.services.wfxNow ? new Date(Number(app.services.wfxNow())) : new Date());
   const done = (status: ExecResult['status'], next: string | null = null): ExecResult => {
@@ -782,7 +783,7 @@ async function runAction(app: App, run: RunState, step: Step, vars: Record<strin
       app.db.update('contacts', cid, { dnd: step.value ? 1 : 0, updated_at: now() });
       return step.value ? 'DND an' : 'DND aus';
     case 'create_opportunity': {
-      const o = createOpportunity(app, loc, { pipeline_id: step.pipeline_id, stage_id: step.stage_id, contact_id: cid, name: t(step.name) || undefined, value: Number(t(step.value)) || 0, expected_close_date: t(step.expected_close_in_days) ? addDaysYmd(ymdInTz(new Date(), app.location(loc)?.timezone ?? 'Europe/Berlin'), Math.round(Number(t(step.expected_close_in_days)) || 0)) : undefined, currency: step.currency || undefined, source: 'Workflow' });
+      const o = createOpportunity(app, loc, { pipeline_id: step.pipeline_id, stage_id: step.stage_id, contact_id: cid, name: t(step.name) || undefined, value: Number(t(step.value)) || 0, expected_close_date: t(step.expected_close_in_days) ? addDaysYmd(ymdInTz(new Date(), app.location(loc)?.timezone ?? defaultTimezone()), Math.round(Number(t(step.expected_close_in_days)) || 0)) : undefined, currency: step.currency || undefined, source: 'Workflow' });
       return o.id;
     }
     case 'move_opportunity': {

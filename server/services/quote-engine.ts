@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound } from '../core/http.js';
@@ -74,7 +75,7 @@ export const getQuote = (app: App, loc: string, qid: string): QuoteRow | undefin
 export const quoteByToken = (app: App, tok: string): QuoteRow | undefined => parse(app.db.get('SELECT * FROM deal_quotes WHERE public_token = ?', tok));
 
 export const quoteUrl = (app: App, q: Pick<QuoteRow, 'public_token'>) => `${app.baseUrl()}/q/${q.public_token}`;
-const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? 'Europe/Berlin';
+const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? defaultTimezone();
 const todayOf = (app: App, loc: string) => ymdInTz(new Date(), tzOf(app, loc));
 
 const asHttp = <T>(fn: () => T): T => {
@@ -121,7 +122,7 @@ export function createQuote(app: App, loc: string, dealId: string, o: { userId?:
     number: '',
     title: String(o.title ?? '').trim().slice(0, 200) || deal.name || 'Angebot',
     status: 'draft',
-    currency: deal.currency || 'EUR',
+    currency: deal.currency || DEFAULT_CURRENCY,
     tax_mode: settings.tax_mode,
     intro: '',
     terms: '',
@@ -447,7 +448,7 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
       items: quoteDocItems(q.doc, selection),
       currency: q.currency,
       tax_mode: q.tax_mode,
-      notes: [q.terms.trim(), `Angenommen am ${new Date().toLocaleDateString('de-DE', { timeZone: location.timezone })} von ${name}.`].filter(Boolean).join('\n\n'),
+      notes: [q.terms.trim(), `Angenommen am ${new Date().toLocaleDateString(contentLocale(), { timeZone: location.timezone })} von ${name}.`].filter(Boolean).join('\n\n'),
     });
     const contract = createSignedContract(app, { locationId: loc, contactId: q.contact_id, title: `Angebot ${q.number}: ${q.title}`, content: text, signerName: name, signature: input.signature, ip: input.ip, userAgent: input.userAgent });
     app.db.run(`UPDATE invoices SET status = 'accepted', sent_at = COALESCE(sent_at, ?), updated_at = ? WHERE id = ?`, now(), now(), estimate.id);

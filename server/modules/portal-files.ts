@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { contentMatches } from '../core/files.js';
 import { bad, HttpError, notFound, redirect, type Ctx, type RawResult } from '../core/http.js';
@@ -185,7 +186,7 @@ export const portalFilesModule: Module = {
     const size = (n: number) => (n < MB ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / MB).toFixed(1)} MB`);
     const day = (iso: string, tz: string) => {
       try {
-        return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(new Date(iso));
+        return new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(new Date(iso));
       } catch {
         return iso.slice(0, 10);
       }
@@ -293,7 +294,7 @@ export const portalFilesModule: Module = {
 
     router.get('/portal/:p/documents', 'public', (ctx) =>
       withMember(ctx, (k, p, m) => {
-        const tz = p.loc.timezone || 'Europe/Berlin';
+        const tz = p.loc.timezone || defaultTimezone();
         const s = settingsOf(p.locationId);
         const files = filesOf(p.locationId, m.contact.id);
         const row = (f: any) =>

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, str, type Ctx } from '../core/http.js';
 import { id as newId, now } from '../core/util.js';
@@ -84,7 +85,7 @@ export const boardsComposeModule: Module = {
     const ask = async (ctx: Ctx, board: BoardRow, request: string) => {
       if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
       const reg = B().registry;
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const state = stateOf(board);
       const context = await viewerContext(ctx);
       const system = SYSTEM.replace('{brand}', String(app.services.brandName?.() ?? 'HyperLevel'));

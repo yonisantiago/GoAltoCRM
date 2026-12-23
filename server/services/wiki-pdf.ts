@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
@@ -228,7 +229,7 @@ export function buildWikiPdf(app: App, pages: PageRow[], opts: { space: string; 
     return cache.get(src) ?? undefined;
   };
   const L = new Layout();
-  const day = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { timeZone: app.location(pages[0]?.location_id ?? '')?.timezone || 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(contentLocale(), { timeZone: app.location(pages[0]?.location_id ?? '')?.timezone || defaultTimezone(), day: '2-digit', month: '2-digit', year: 'numeric' });
 
   const emitLines = (lines: Line[], x: number, size: number, lh: number) => {
     for (const ln of lines) {

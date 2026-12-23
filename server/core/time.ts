@@ -1,4 +1,5 @@
 /** Timezone helpers built on Intl, so no date library is needed. */
+import { contentLocale } from './region.js';
 
 /** Intl.DateTimeFormat is expensive to construct (tens of µs) – one instance per locale + options. */
 const formats = new Map<string, Intl.DateTimeFormat>();
@@ -75,7 +76,7 @@ export function localDayStart(tz: string, at: Date = new Date(), offsetDays = 0)
 }
 
 export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}): string {
-  return format('de-DE', {
+  return format(contentLocale(), {
     timeZone: tz,
     weekday: 'short',
     day: '2-digit',
@@ -87,8 +88,18 @@ export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFor
   }).format(typeof at === 'string' ? new Date(at) : at);
 }
 
+/**
+ * A day somebody picked in a date field reaches the server as "2027-01-15" or as midnight UTC. West of Greenwich that instant is
+ * still the evening before, so it becomes the midnight of that day in the sub-account's zone. Real points in time stay as they are.
+ */
+export function pickedDay(v: string | number | Date, tz: string): string {
+  const iso = new Date(v).toISOString();
+  const day = iso.slice(0, 10);
+  return iso.endsWith('T00:00:00.000Z') && ymdInTz(new Date(iso), tz) !== day ? zonedToUtc(day, '00:00', tz).toISOString() : iso;
+}
+
 export function hmInTz(at: Date, tz: string): string {
-  return format('de-DE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+  return format(contentLocale(), { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 
 export function isValidTz(tz: string): boolean {

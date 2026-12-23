@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx, type RawResult, type User } from '../core/http.js';
@@ -510,8 +511,8 @@ export const pluginsModule: Module = {
         locationId: o.locationId,
         demo: o.demo,
         ops,
-        samples: o.demo ? Object.fromEntries(ops.map((op) => [op, sampleFor(op, l?.timezone || 'Europe/Berlin')])) : {},
-        context: { entry: { kind: entry.kind, id: entry.id }, entity: entityOf(ctx.query.get('entity')) ?? (o.demo && entry.kind === 'panel' ? { type: 'contact', id: 'demo-c1' } : null), today: ymdInTz(new Date(), l?.timezone || 'Europe/Berlin'), location: { name: o.demo ? 'Beispiel-Firma' : (l?.name ?? ''), timezone: l?.timezone || 'Europe/Berlin' }, plugin: { name: a.plugin.name, version: a.version.version }, demo: o.demo },
+        samples: o.demo ? Object.fromEntries(ops.map((op) => [op, sampleFor(op, l?.timezone || defaultTimezone())])) : {},
+        context: { entry: { kind: entry.kind, id: entry.id }, entity: entityOf(ctx.query.get('entity')) ?? (o.demo && entry.kind === 'panel' ? { type: 'contact', id: 'demo-c1' } : null), today: ymdInTz(new Date(), l?.timezone || defaultTimezone()), location: { name: o.demo ? 'Beispiel-Firma' : (l?.name ?? ''), timezone: l?.timezone || defaultTimezone() }, plugin: { name: a.plugin.name, version: a.version.version }, demo: o.demo },
         theme,
         entry: { kind: entry.kind, id: entry.id },
         entity: entityOf(ctx.query.get('entity')),
@@ -657,7 +658,7 @@ export const pluginsModule: Module = {
     const jobsTick = async (at = new Date()) => {
       let ran = 0;
       for (const { a, locationId } of jobTargets()) {
-        const tz = loc(locationId)?.timezone || 'Europe/Berlin';
+        const tz = loc(locationId)?.timezone || defaultTimezone();
         for (const job of a.manifest.entries.jobs ?? []) {
           const st = db.get<{ next_run_at: string }>('SELECT next_run_at FROM plugin_job_state WHERE plugin_id = ? AND location_id = ? AND job_id = ?', a.plugin.id, locationId, job.id);
           if (!st) {

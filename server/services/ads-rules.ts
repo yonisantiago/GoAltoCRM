@@ -2,6 +2,7 @@
  * Rules for running campaigns: "pause when the cost per lead is above X". A rule can only stop spending (pause) or
  * tell someone (notify) – never start a campaign or raise a budget. Pure evaluation here; the module runs it.
  */
+import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
 
 export const RULE_METRICS = ['cpl', 'cpc', 'ctr', 'spend', 'leads'] as const;
 export type RuleMetric = (typeof RULE_METRICS)[number];
@@ -66,9 +67,9 @@ export function evaluate(rule: Pick<Rule, 'metric' | 'op' | 'value' | 'min_spend
   return { hit: rule.op === '>' ? value > rule.value : value < rule.value, value };
 }
 
-export function describeRule(r: Pick<Rule, 'metric' | 'op' | 'value' | 'window_days' | 'min_spend_cents' | 'action'>, currency = 'EUR'): string {
-  const money = (c: number) => (c / 100).toLocaleString('de-DE', { style: 'currency', currency });
-  const v = r.metric === 'ctr' ? `${r.value.toLocaleString('de-DE')} %` : r.metric === 'leads' ? String(r.value) : money(r.value);
+export function describeRule(r: Pick<Rule, 'metric' | 'op' | 'value' | 'window_days' | 'min_spend_cents' | 'action'>, currency = DEFAULT_CURRENCY): string {
+  const money = (c: number) => (c / 100).toLocaleString(contentLocale(), { style: 'currency', currency });
+  const v = r.metric === 'ctr' ? `${r.value.toLocaleString(contentLocale())} %` : r.metric === 'leads' ? String(r.value) : money(r.value);
   const act = r.action === 'pause' ? 'pausieren' : 'benachrichtigen';
   return `${RULE_LABEL[r.metric]} ${r.op === '>' ? 'über' : 'unter'} ${v} (letzte ${r.window_days} Tage${r.min_spend_cents ? `, ab ${money(r.min_spend_cents)} Ausgaben` : ''}) → ${act}`;
 }

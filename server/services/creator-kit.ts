@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import { createHmac } from 'node:crypto';
 import type { App } from '../core/app.js';
 import { HttpError, type Ctx } from '../core/http.js';
@@ -14,17 +15,17 @@ import { StripeError, stripeRequest } from './stripe.js';
  * access on and off, audit lines for work that happens without a request, and gross/net maths that matches the invoices.
  */
 
-export const money = (cents: number, currency = 'EUR') => centsToMoney(cents, String(currency || 'EUR').toUpperCase());
+export const money = (cents: number, currency = DEFAULT_CURRENCY) => centsToMoney(cents, String(currency || DEFAULT_CURRENCY).toUpperCase());
 
 export const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 
 /** Formats an ISO timestamp as a German date in the sub-account's zone. */
-export function deDate(iso: string | number | Date | null | undefined, tz = 'Europe/Berlin'): string {
+export function deDate(iso: string | number | Date | null | undefined, tz = defaultTimezone()): string {
   if (iso === null || iso === undefined || iso === '') return '';
   const d = iso instanceof Date ? iso : new Date(typeof iso === 'number' ? iso : iso);
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
+    return new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }

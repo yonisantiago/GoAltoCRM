@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { bad } from '../core/http.js';
 import { sha256 } from '../core/util.js';
@@ -277,7 +278,7 @@ export function abResults(app: App, campaign: { id: string; location_id: string;
     cfg.phase === 'winner'
       ? `Gewinner: Variante ${cfg.winner}${cfg.decided_by === 'manual' ? ' (von dir gewählt)' : cfg.decided_by === 'fallback' ? ' (keine Daten – die Originalversion geht raus)' : ''}.`
       : cfg.phase === 'waiting'
-        ? `Testversand abgeschlossen – die Entscheidung fällt ${cfg.decide_at ? `am ${new Date(cfg.decide_at).toLocaleString('de-DE', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : 'nach der Wartezeit'}.`
+        ? `Testversand abgeschlossen – die Entscheidung fällt ${cfg.decide_at ? `am ${new Date(cfg.decide_at).toLocaleString(contentLocale(), { timeZone: app.location(campaign.location_id)?.timezone ?? defaultTimezone() })}` : 'nach der Wartezeit'}.`
         : cfg.skipped
           ? cfg.skipped
           : 'Der Test startet mit dem Versand.';

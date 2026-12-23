@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { render } from '../core/template.js';
@@ -132,7 +133,7 @@ export function dripOrigin(app: App, enrollment: { enrolled_at: string; cohort_i
   if (!enrollment.cohort_id) return enrollment.enrolled_at;
   const c = app.db.get<{ starts_at: string; location_id: string }>('SELECT starts_at, location_id FROM course_cohorts WHERE id = ?', enrollment.cohort_id);
   if (!c?.starts_at) return enrollment.enrolled_at;
-  const tz = app.location(c.location_id)?.timezone || 'Europe/Berlin';
+  const tz = app.location(c.location_id)?.timezone || defaultTimezone();
   try {
     return zonedToUtc(c.starts_at, '00:00', tz).toISOString();
   } catch {

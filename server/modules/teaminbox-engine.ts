@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, type Ctx, type RawResult } from '../core/http.js';
 import { ChatHub } from '../services/teamchat-hub.js';
@@ -99,7 +100,7 @@ export const teamInboxEngineModule: Module = {
       if (fresh.sla_state === 'breached' || !fresh.awaiting_since) return;
       db.run(`UPDATE conversations SET sla_state = 'breached' WHERE id = ? AND sla_state != 'breached'`, fresh.id);
       const kind = fresh.awaiting_kind === 'next' ? 'next' : 'first';
-      addTimeline(app, fresh, 'sla', { name: 'SLA', body: `${kind === 'first' ? 'Erste' : 'Weitere'} Antwort überfällig (fällig ${new Date(fresh.response_due_at ?? Date.now()).toLocaleString('de-DE', { timeZone: app.location(fresh.location_id)?.timezone || 'Europe/Berlin' })})`, data: { kind, due: fresh.response_due_at } });
+      addTimeline(app, fresh, 'sla', { name: 'SLA', body: `${kind === 'first' ? 'Erste' : 'Weitere'} Antwort überfällig (fällig ${new Date(fresh.response_due_at ?? Date.now()).toLocaleString(contentLocale(), { timeZone: app.location(fresh.location_id)?.timezone || defaultTimezone() })})`, data: { kind, due: fresh.response_due_at } });
       app.services.audit?.({ action: 'inbox.sla_breached', actor: 'System', locationId: fresh.location_id, entityId: fresh.id, summary: `${kind === 'first' ? 'Erste' : 'Weitere'} Antwort überfällig` });
       const next = getConv(app, fresh.location_id, fresh.id);
       app.events.emit(next.location_id, 'conversation.sla_breached', { contactId: next.contact_id, conversationId: next.id, slaKind: kind, dueAt: next.response_due_at, assigneeId: next.assignee_id, conversation: brief(app, next) });

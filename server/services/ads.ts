@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import { createHash } from 'node:crypto';
 
 /**
@@ -56,7 +57,7 @@ export function mapMetaRow(r: any): AdsDay {
     impressions: int(r.impressions),
     clicks: int(r.clicks),
     leads: metaLeads(r.actions),
-    currency: String(r.account_currency || 'EUR').toUpperCase(),
+    currency: String(r.account_currency || DEFAULT_CURRENCY).toUpperCase(),
   };
 }
 
@@ -107,7 +108,7 @@ export function mapGoogleRow(r: any): AdsDay {
     impressions: int(m.impressions),
     clicks: int(m.clicks),
     leads: int(m.conversions),
-    currency: String(r.customer?.currencyCode || 'EUR').toUpperCase(),
+    currency: String(r.customer?.currencyCode || DEFAULT_CURRENCY).toUpperCase(),
   };
 }
 
@@ -181,7 +182,7 @@ export function capiEvent(i: CapiInput) {
     action_source: 'system_generated',
     ...(i.sourceUrl ? { event_source_url: i.sourceUrl } : {}),
     user_data: user,
-    ...(i.eventName === 'Purchase' ? { custom_data: { value: Math.round((i.value ?? 0) * 100) / 100, currency: (i.currency || 'EUR').toUpperCase() } } : {}),
+    ...(i.eventName === 'Purchase' ? { custom_data: { value: Math.round((i.value ?? 0) * 100) / 100, currency: (i.currency || DEFAULT_CURRENCY).toUpperCase() } } : {}),
   };
 }
 

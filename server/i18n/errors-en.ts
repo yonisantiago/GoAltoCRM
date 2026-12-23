@@ -8,6 +8,7 @@ import { makeTranslator } from './translate.js';
  * the server's bad(), notFound(), HttpError and field-name calls; a message without an entry stays German.
  */
 export const ERRORS_EN: Record<string, string> = {
+  "Unbekannte Sprache": "Unknown language",
   // AI readiness notices
   "Die KI wird pro Sub-Account freigeschaltet: Einstellungen → KI-Assistent einschalten und unter „KI-Anbieter“ eine Verbindung hinterlegen (Anthropic, OpenAI oder jeder OpenAI-kompatible Dienst wie OpenRouter) – oder die Agentur hinterlegt eine Verbindung für alle.": "AI is enabled per sub-account: switch on Settings → AI assistant and add a connection under “AI providers” (Anthropic, OpenAI or any OpenAI-compatible service such as OpenRouter), or the agency adds a connection for everyone.",
   "Der KI-Assistent ist aus.": "The AI assistant is off.",

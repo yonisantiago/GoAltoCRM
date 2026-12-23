@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import { AdsError } from './ads.js';
 import { chunks } from './ads-hash.js';
 import type { AdSpec } from './ads-manager.js';
@@ -345,10 +346,10 @@ export async function discoverCustomers(api: GoogleApi, loginCustomerId?: string
     try {
       const rows = await queryOn(api, cid, 'SELECT customer.id, customer.descriptive_name, customer.manager, customer.currency_code, customer.time_zone, customer.test_account FROM customer');
       const c = rows[0]?.customer ?? {};
-      out.set(cid, { id: cid, name: String(c.descriptiveName ?? c.descriptive_name ?? `Konto ${cid}`), manager: !!c.manager, currency: String(c.currencyCode ?? c.currency_code ?? 'EUR'), time_zone: String(c.timeZone ?? c.time_zone ?? ''), test: !!(c.testAccount ?? c.test_account) });
+      out.set(cid, { id: cid, name: String(c.descriptiveName ?? c.descriptive_name ?? `Konto ${cid}`), manager: !!c.manager, currency: String(c.currencyCode ?? c.currency_code ?? DEFAULT_CURRENCY), time_zone: String(c.timeZone ?? c.time_zone ?? ''), test: !!(c.testAccount ?? c.test_account) });
     } catch {
       // Not reachable without the manager account's login id, or not enabled: still offered by id.
-      out.set(cid, { id: cid, name: `Konto ${cid}`, manager: false, currency: 'EUR', time_zone: '', test: false });
+      out.set(cid, { id: cid, name: `Konto ${cid}`, manager: false, currency: DEFAULT_CURRENCY, time_zone: '', test: false });
     }
   }
   if (loginCustomerId && /^\d{10}$/.test(loginCustomerId)) {
@@ -358,7 +359,7 @@ export async function discoverCustomers(api: GoogleApi, loginCustomerId?: string
         const c = r.customerClient ?? r.customer_client ?? {};
         const cid = String(c.id ?? '');
         if (!/^\d{10}$/.test(cid) || (c.manager ?? false)) continue;
-        out.set(cid, { id: cid, name: String(c.descriptiveName ?? c.descriptive_name ?? `Konto ${cid}`), manager: false, currency: String(c.currencyCode ?? c.currency_code ?? 'EUR'), time_zone: String(c.timeZone ?? c.time_zone ?? ''), test: !!(c.testAccount ?? c.test_account), via_mcc: true });
+        out.set(cid, { id: cid, name: String(c.descriptiveName ?? c.descriptive_name ?? `Konto ${cid}`), manager: false, currency: String(c.currencyCode ?? c.currency_code ?? DEFAULT_CURRENCY), time_zone: String(c.timeZone ?? c.time_zone ?? ''), test: !!(c.testAccount ?? c.test_account), via_mcc: true });
       }
     } catch {
       /* the list of accessible accounts above still works */

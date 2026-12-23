@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App, Module } from '../core/app.js';
@@ -406,7 +407,7 @@ export const callIntelModule: Module = {
         const res = await app.services.aiRun({
           locationId: r.location_id,
           purpose: 'call_intel',
-          user: analysisPrompt({ transcript, separated, today: new Intl.DateTimeFormat('de-DE', { timeZone: loc.timezone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date()) + ` (${ymdInTz(new Date(), loc.timezone)})`, contact: contactBlock(contact), kind: r.source === 'call' ? 'call' : 'meeting', language: r.language || s.language }),
+          user: analysisPrompt({ transcript, separated, today: new Intl.DateTimeFormat(contentLocale(), { timeZone: loc.timezone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date()) + ` (${ymdInTz(new Date(), loc.timezone)})`, contact: contactBlock(contact), kind: r.source === 'call' ? 'call' : 'meeting', language: r.language || s.language }),
           schema: ANALYSIS_SCHEMA,
           maxTokens: 3000,
           contactId: r.contact_id,

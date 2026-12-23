@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { zonedToUtc } from '../core/time.js';
 import { normalizeEmail, normalizePhone } from '../core/util.js';
 
@@ -123,7 +124,7 @@ const pick = (options: string[], v: string) => options.find((o) => o.toLowerCase
  * ValueError with a German message. user/file values are only shape-checked here – the module
  * checks that the user or upload belongs to the sub-account.
  */
-export function coerceValue(def: Pick<PropertyDef, 'label' | 'type' | 'options'>, raw: unknown, tz = 'Europe/Berlin'): unknown {
+export function coerceValue(def: Pick<PropertyDef, 'label' | 'type' | 'options'>, raw: unknown, tz = defaultTimezone()): unknown {
   if (isEmpty(raw)) return null;
   const L = `„${def.label}“`;
   switch (def.type) {

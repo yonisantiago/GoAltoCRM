@@ -18,11 +18,18 @@ page explains what is translated, how the language layer works, how to translate
 | Numbers, money and dates | – | follow the language (`intlLocale()`, `fmtNumber`, `fmtMoney`, `fmtDate` …) |
 | The cloud waitlist `/start`, the bank login, call summaries, spoken replies, the AI page builder | `server/services/cloud-waitlist.ts`, `server/modules/voice.ts`, `server/services/site-ai.ts` … | pick Spanish like English |
 
+## Texts customers see
+
+Public pages, booking, invoices, contracts, the portal, automatic e-mails and SMS follow the **sub-account**, not the app:
+*Settings → Sub-account → Language for your customers* (`settings.content_lang`: `en`, `es` or `de`; default
+`PGHL_DEFAULT_LANG`). The code keeps its German texts; on their way out they are looked up in
+`server/i18n/content-dict.ts` (German, English, Spanish) by `server/i18n/content.ts`. A page that shows a German text needs one more
+line there. What a business writes itself is never changed. Entries of a contact's timeline
+(`server/i18n/data/activities.ts`) follow the language of the person reading them.
+
 **Still German, on purpose:**
 
-- Texts the business sends or publishes to its customers: e-mails the server sends, server-rendered public pages
-  (booking pages, forms, funnels, invoices, the customer portal, course member pages), default subjects, bodies and
-  templates of messages, contracts and certificates. They follow the business's own texts, not the UI language.
+- The generator for legal pages (Impressum, Datenschutz): it writes texts for German law. Elsewhere, use your own.
 - Default names and starter content the server stores with new records (a new course's first module and lesson, a
   report widget's title, the content of the gallery templates – their names and descriptions are translated), and
   the demo data of demo mode.

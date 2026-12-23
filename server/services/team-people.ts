@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { addDaysYmd, isValidTz, ymdInTz, zonedToUtc } from '../core/time.js';
 import { teamUsers, userFromRow, type TeamUser } from './collab-actor.js';
@@ -60,7 +61,7 @@ export function peopleOf(app: App, locationId: string, area = 'conversations'): 
 /** Approved absences of the HR module as UTC ranges around [from, to] (whole local days in the sub-account's zone). */
 function hrAbsences(app: App, locationId: string, userId: string, from: string, to: string): Availability['away'] {
   try {
-    const tz = app.location(locationId)?.timezone || 'Europe/Berlin';
+    const tz = app.location(locationId)?.timezone || defaultTimezone();
     const a = ymdInTz(new Date(Date.parse(from) - 864e5), tz);
     const b = ymdInTz(new Date(Date.parse(to) + 864e5), tz);
     const rows = app.db.all<{ id: string; start_date: string; end_date: string; label: string; type: string; half_start: number; half_end: number }>(
@@ -100,7 +101,7 @@ export function availabilityOf(app: App, locationId: string, userId: string, fro
 /** Is this person unavailable for new work at `at`? `workingHours`: also count the weekly hours (assignments do, bookings use their own). */
 export function isAway(app: App, locationId: string, userId: string, at = new Date(), workingHours = true): boolean {
   const av = availabilityOf(app, locationId, userId, new Date(at.getTime() - 864e5).toISOString(), new Date(at.getTime() + 864e5).toISOString());
-  return isAwayAt({ paused: av.paused, away: av.away, hours: workingHours ? av.hours : null, tz: av.tz || app.location(locationId)?.timezone || 'Europe/Berlin' }, at);
+  return isAwayAt({ paused: av.paused, away: av.away, hours: workingHours ? av.hours : null, tz: av.tz || app.location(locationId)?.timezone || defaultTimezone() }, at);
 }
 
 /** The first moment after `at` the out-of-office periods covering it end (for "back on …"), or null. */

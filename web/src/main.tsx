@@ -1,3 +1,4 @@
+import { setRegion } from './region';
 import { Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -540,6 +541,7 @@ function App() {
   const load = async () => {
     try {
       const me = await api.get('/api/me');
+      setRegion(me.user.region);
       let loc = takeLocParam(me.locations) ?? currentLocation();
       if (!me.locations.some((l: any) => l.id === loc)) loc = me.locations[0]?.id ?? '';
       setLocation(loc);

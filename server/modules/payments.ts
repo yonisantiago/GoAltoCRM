@@ -1,3 +1,6 @@
+import { ct } from '../i18n/content.js';
+import { pickedDay } from '../core/time.js';
+import { DEFAULT_CURRENCY, contentLang, decimalSign, defaultTaxRate, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { cached } from '../core/cache.js';
@@ -33,7 +36,7 @@ import {
 import {
   INV_TYPES,
   TAX_MODES,
-  UNITS,
+  unitText,
   calcTotals,
   checkLeitwegId,
   checkVatId,
@@ -74,7 +77,7 @@ export function invoiceSettings(app: App, locationId: string) {
   return {
     prefix: s.prefix ?? 'RE-',
     next: Number(s.next) || 1001,
-    tax_rate: s.small_business ? 0 : Number(s.tax_rate ?? 19),
+    tax_rate: s.small_business ? 0 : Number(s.tax_rate ?? defaultTaxRate()),
     small_business: !!s.small_business,
     tax_mode: (isTaxMode(s.default_tax_mode) ? s.default_tax_mode : s.small_business ? 'small_business' : 'standard') as TaxMode,
     iban: s.iban ?? '',
@@ -105,7 +108,7 @@ export function invoiceOut(app: App, inv: Inv, extra: Record<string, unknown> = 
     doc_title: docTitle(inv as any),
     open_cents: open,
     // calendar days of the sub-account's zone; 0 on the due day and for anything that is not open
-    days_overdue: inv.kind === 'invoice' && inv.status === 'sent' && open > 0 ? daysOverdue(inv.due_at, new Date(), app.location(inv.location_id)?.timezone || 'Europe/Berlin') : 0,
+    days_overdue: inv.kind === 'invoice' && inv.status === 'sent' && open > 0 ? daysOverdue(inv.due_at, new Date(), app.location(inv.location_id)?.timezone || defaultTimezone()) : 0,
     url: `${app.baseUrl()}/i/${inv.public_token}`,
     pdf_url: `${app.baseUrl()}/i/${inv.public_token}/pdf`,
     ...extra,
@@ -143,12 +146,12 @@ function invoiceHtml(app: App, inv: Inv) {
   </div>
   <p><strong>${escapeHtml(addr[0] ?? '')}</strong>${addr.slice(1).map((a) => `<br>${escapeHtml(a)}`).join('')}${d.buyer.vat_id ? `<br><span class="muted">USt-IdNr.: ${escapeHtml(d.buyer.vat_id)}</span>` : ''}${d.buyer.leitweg_id ? `<br><span class="muted">Leitweg-ID: ${escapeHtml(d.buyer.leitweg_id)}</span>` : ''}</p>
   ${d.title ? `<h2>${escapeHtml(d.title)}</h2>` : ''}
-  <div class="inv-scroll"><table class="inv-items"><thead><tr><th>Position</th><th style="text-align:right">Menge</th><th style="text-align:right">Einzelpreis</th>${d.tax_mode === 'standard' ? '<th style="text-align:right">USt.</th>' : ''}<th style="text-align:right">Gesamt</th></tr></thead><tbody>
-  ${d.items.map((it) => `<tr><td>${escapeHtml(it.name)}${it.description ? `<br><span class="muted" style="font-size:13px">${escapeHtml(it.description)}</span>` : ''}</td><td style="text-align:right">${escapeHtml(String(it.qty).replace('.', ','))}${it.unit && UNITS[it.unit] ? ` ${escapeHtml(UNITS[it.unit])}` : ''}</td><td style="text-align:right">${money(it.price_cents)}</td>${d.tax_mode === 'standard' ? `<td style="text-align:right">${escapeHtml(String(it.tax_rate).replace('.', ','))} %</td>` : ''}<td style="text-align:right">${money(lineNet(it))}</td></tr>`).join('')}
+  <div class="inv-scroll"><table class="inv-items"><thead><tr><th>${ct('Bezeichnung')}</th><th style="text-align:right">Menge</th><th style="text-align:right">Einzelpreis</th>${d.tax_mode === 'standard' ? '<th style="text-align:right">USt.</th>' : ''}<th style="text-align:right">Gesamt</th></tr></thead><tbody>
+  ${d.items.map((it) => `<tr><td>${escapeHtml(it.name)}${it.description ? `<br><span class="muted" style="font-size:13px">${escapeHtml(it.description)}</span>` : ''}</td><td style="text-align:right">${escapeHtml(String(it.qty).replace('.', decimalSign()))}${it.unit && unitText(it.unit) ? ` ${escapeHtml(unitText(it.unit))}` : ''}</td><td style="text-align:right">${money(it.price_cents)}</td>${d.tax_mode === 'standard' ? `<td style="text-align:right">${escapeHtml(String(it.tax_rate).replace('.', decimalSign()))} %</td>` : ''}<td style="text-align:right">${money(lineNet(it))}</td></tr>`).join('')}
   </tbody></table></div>
   <table style="max-width:420px;margin-left:auto;margin-top:12px">
     <tr><td>${d.tax_mode === 'standard' ? 'Netto' : 'Summe (ohne USt.)'}</td><td style="text-align:right">${money(d.totals.subtotal_cents)}</td></tr>
-    ${d.tax_mode === 'standard' ? d.totals.groups.filter((g) => g.rate > 0 || g.tax_cents !== 0).map((g) => `<tr><td>USt. ${escapeHtml(String(g.rate).replace('.', ','))} % auf ${escapeHtml(deAmount(g.net_cents))}</td><td style="text-align:right">${money(g.tax_cents)}</td></tr>`).join('') : ''}
+    ${d.tax_mode === 'standard' ? d.totals.groups.filter((g) => g.rate > 0 || g.tax_cents !== 0).map((g) => `<tr><td>USt. ${escapeHtml(String(g.rate).replace('.', decimalSign()))} % auf ${escapeHtml(deAmount(g.net_cents))}</td><td style="text-align:right">${money(g.tax_cents)}</td></tr>`).join('') : ''}
     <tr><td><strong>Gesamt</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents)}</strong></td></tr>
     ${d.deductions.map((x) => `<tr><td>abzgl. ${escapeHtml(INV_TYPES.partial)} ${escapeHtml(x.number)} vom ${escapeHtml(deYmd(deductionYmd(x)))}</td><td style="text-align:right">${money(sign * x.total_cents)}</td></tr>`).join('')}
     ${d.deductions.length ? `<tr><td><strong>${credit ? 'Erstattungsbetrag' : 'Noch zu zahlen'}</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents + sign * d.deducted_cents)}</strong></td></tr>` : ''}
@@ -167,7 +170,7 @@ function invoiceHtml(app: App, inv: Inv) {
   </div>` : ''}
   ${isQuote && inv.status !== 'accepted' && inv.status !== 'void' ? `<p style="margin-top:20px"><button id="accept">Angebot annehmen</button></p>` : ''}
   ${d.seller.footer ? `<p class="muted" style="font-size:12px;margin-top:24px">${escapeHtml(d.seller.footer)}</p>` : ''}
-  <p class="noprint" style="margin-top:24px"><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/pdf">PDF herunterladen</a> ${!isQuote && inv.finalised_at ? `<a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/xml">XRechnung (XML)</a> ` : ''}<button class="btn secondary" onclick="print()">Drucken</button></p>
+  <p class="noprint" style="margin-top:24px"><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/pdf">PDF herunterladen</a> ${!isQuote && inv.finalised_at && contentLang() === 'de' ? `<a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/xml">XRechnung (XML)</a> ` : ''}<button class="btn secondary" onclick="print()">Drucken</button></p>
 </div></div>
 <style>.inv-scroll { overflow-x: auto; } @media (max-width: 560px) { .inv-items td, .inv-items th { padding: 8px 4px; font-size: 13px } }
 @media print { .noprint, #accept { display:none } body { background:#fff } .card { border:0; box-shadow:none } }</style>
@@ -290,7 +293,7 @@ export function createInvoice(app: App, locationId: string, input: Record<string
   if (legal.tax_note === undefined) legal.tax_note = mode === 'standard' ? '' : TAX_MODES[mode].note;
   if (legal.inv_type && legal.inv_type !== 'standard' && kind !== 'invoice') throw bad('Abschlags- und Schlussrechnungen gibt es nur bei Rechnungen');
   if ((legal.deduct_ids?.length ?? 0) && legal.inv_type !== 'final') throw bad('Abschlagsrechnungen lassen sich nur in einer Schlussrechnung abziehen');
-  const issued = input.issued_at ? new Date(input.issued_at).toISOString() : now();
+  const issued = input.issued_at ? pickedDay(input.issued_at, app.location(locationId)?.timezone || defaultTimezone()) : now();
   const t = totals(items, mode);
   const row: Record<string, any> = {
     id: id(),
@@ -300,14 +303,14 @@ export function createInvoice(app: App, locationId: string, input: Record<string
     contact_id: input.contact_id || null,
     title: str(input.title, 'Titel', { max: 300 }),
     items,
-    currency: /^[A-Z]{3}$/.test(input.currency ?? '') ? input.currency : 'EUR',
+    currency: /^[A-Z]{3}$/.test(input.currency ?? '') ? input.currency : DEFAULT_CURRENCY,
     ...t,
     status: 'draft',
     notes: str(input.notes, 'Hinweise', { max: 5000 }),
     payment_link: str(input.payment_link, 'Zahlungslink', { max: 1000 }) || null,
     public_token: token(18),
     issued_at: issued,
-    due_at: input.due_at ? new Date(input.due_at).toISOString() : new Date(new Date(issued).getTime() + s.payment_terms_days * 864e5).toISOString(),
+    due_at: input.due_at ? pickedDay(input.due_at, app.location(locationId)?.timezone || defaultTimezone()) : new Date(new Date(issued).getTime() + s.payment_terms_days * 864e5).toISOString(),
     recurring: input.recurring ? cleanRecurring(input.recurring) : null,
     parent_id: input.parent_id ?? null,
     created_at: now(),
@@ -553,12 +556,12 @@ export const paymentsModule: Module = {
       CREATE TABLE products (
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', price_cents INTEGER NOT NULL DEFAULT 0,
-        currency TEXT NOT NULL DEFAULT 'EUR', tax_rate REAL, recurring TEXT, payment_link TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
+        currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', tax_rate REAL, recurring TEXT, payment_link TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
       );
       CREATE TABLE invoices (
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         kind TEXT NOT NULL DEFAULT 'invoice', number TEXT NOT NULL, contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
-        title TEXT NOT NULL DEFAULT '', items TEXT NOT NULL DEFAULT '[]', currency TEXT NOT NULL DEFAULT 'EUR',
+        title TEXT NOT NULL DEFAULT '', items TEXT NOT NULL DEFAULT '[]', currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         subtotal_cents INTEGER NOT NULL DEFAULT 0, tax_cents INTEGER NOT NULL DEFAULT 0, total_cents INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'draft', notes TEXT NOT NULL DEFAULT '', payment_link TEXT, public_token TEXT NOT NULL UNIQUE,
         issued_at TEXT NOT NULL, due_at TEXT, sent_at TEXT, paid_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
@@ -592,7 +595,7 @@ export const paymentsModule: Module = {
         name: str(ctx.body.name, 'Name', { required: true, max: 200 }),
         description: str(ctx.body.description, 'Beschreibung', { max: 5000 }),
         price_cents: Math.round(num(ctx.body.price_cents)),
-        currency: /^[A-Z]{3}$/.test(ctx.body.currency ?? '') ? ctx.body.currency : 'EUR',
+        currency: /^[A-Z]{3}$/.test(ctx.body.currency ?? '') ? ctx.body.currency : DEFAULT_CURRENCY,
         tax_rate: ctx.body.tax_rate === undefined || ctx.body.tax_rate === '' ? null : num(ctx.body.tax_rate),
         recurring: ['month', 'year'].includes(ctx.body.recurring) ? ctx.body.recurring : null,
         payment_link: str(ctx.body.payment_link, 'Zahlungslink', { max: 1000 }) || null,
@@ -694,9 +697,9 @@ export const paymentsModule: Module = {
           patch.contact_id = next;
         }
       }
-      if (body.due_at !== undefined && inv.kind !== 'credit_note') patch.due_at = body.due_at ? new Date(body.due_at).toISOString() : null;
+      if (body.due_at !== undefined && inv.kind !== 'credit_note') patch.due_at = body.due_at ? pickedDay(body.due_at, app.location(ctx.locationId)?.timezone || defaultTimezone()) : null;
       if (body.issued_at !== undefined) {
-        const next = body.issued_at ? new Date(body.issued_at).toISOString() : null;
+        const next = body.issued_at ? pickedDay(body.issued_at, app.location(ctx.locationId)?.timezone || defaultTimezone()) : null;
         if (!next || Number.isNaN(new Date(next).getTime())) throw bad('Ungültiges Rechnungsdatum');
         if (frozen && next.slice(0, 10) !== String(inv.issued_at).slice(0, 10)) throw refuse('Rechnungsdatum');
         if (!frozen) {

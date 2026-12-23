@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { notFound } from '../core/http.js';
 import { toCsv } from '../core/csv.js';
@@ -63,7 +64,7 @@ export function buildProof(app: App, locationId: string, contactId: string): Pro
   const contact = getContact(app, locationId, contactId);
   const loc = app.location(locationId);
   if (!contact || !loc) throw notFound('Kontakt nicht gefunden');
-  const tz = loc.timezone || 'Europe/Berlin';
+  const tz = loc.timezone || defaultTimezone();
   const rows = eventsOf(app, contactId);
   const texts = new Map<string, string>();
   for (const r of rows) if (r.text_id && !texts.has(r.text_id)) texts.set(r.text_id, app.db.get<{ text: string }>('SELECT text FROM consent_texts WHERE id = ?', r.text_id)?.text ?? '');
@@ -158,8 +159,8 @@ export function proofPdf(p: Proof): Buffer {
   y += 30;
   para(`${p.location.name}${p.location.address ? ` · ${p.location.address.replace(/\s*\n\s*/g, ', ')}` : ''}`, 10, { color: '#64748b', gap: 10 });
   para(`Person: ${p.contact.name}${p.contact.email ? ` <${p.contact.email}>` : ''}${p.contact.phone ? ` · ${p.contact.phone}` : ''}`, 12, { bold: true });
-  para(`Kontakt angelegt: ${deStamp(p.contact.created_at, 'Europe/Berlin', true)} · Quelle: ${p.contact.source || '–'}`, 10, { color: '#475569' });
-  para(`Erstellt am ${deStamp(p.generated_at, 'Europe/Berlin', true)} · Versandregel: ${p.policy}`, 10, { color: '#475569', gap: 14 });
+  para(`Kontakt angelegt: ${deStamp(p.contact.created_at, defaultTimezone(), true)} · Quelle: ${p.contact.source || '–'}`, 10, { color: '#475569' });
+  para(`Erstellt am ${deStamp(p.generated_at, defaultTimezone(), true)} · Versandregel: ${p.policy}`, 10, { color: '#475569', gap: 14 });
 
   para('Aktueller Stand', 13, { bold: true, gap: 4 });
   for (const c of CHANNELS) {
@@ -167,7 +168,7 @@ export function proofPdf(p: Proof): Buffer {
     room(20);
     page.text(L, y, latin(CHANNEL_LABEL[c]), 11, { bold: true });
     page.text(L + 150, y, latin(s.label), 11, { color: s.status === 'confirmed' ? '#047857' : s.status === 'revoked' ? '#b91c1c' : s.status === 'pending' ? '#b45309' : '#475569' });
-    if (s.reason || s.since) page.text(L + 290, y, latin(`${s.reason}${s.since ? `${s.reason ? ' · ' : ''}seit ${deStamp(s.since, 'Europe/Berlin', true)}` : ''}`.slice(0, 60)), 9, { color: '#64748b' });
+    if (s.reason || s.since) page.text(L + 290, y, latin(`${s.reason}${s.since ? `${s.reason ? ' · ' : ''}seit ${deStamp(s.since, defaultTimezone(), true)}` : ''}`.slice(0, 60)), 9, { color: '#64748b' });
     y += 18;
   }
   y += 10;

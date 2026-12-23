@@ -1,3 +1,4 @@
+import { defaultTaxRate } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad } from '../core/http.js';
 import { addDaysYmd, ymdInTz } from '../core/time.js';
@@ -328,7 +329,7 @@ export async function settleRental(app: App, bookingId: string): Promise<Booking
 function paidInvoice(app: App, r: RentalRow, cal: CalendarRow, b: BookingRow, contactId: string) {
   try {
     const s = app.location(r.location_id)?.settings.invoices ?? {};
-    const rate = s.small_business ? 0 : Number(s.tax_rate ?? 19);
+    const rate = s.small_business ? 0 : Number(s.tax_rate ?? defaultTaxRate());
     const when = rangeText(r.unit, { from: b.from_date, to: b.to_date, units: b.units });
     const items = [
       ...(b.rent_cents > 0 ? itemsForGross({ name: `${cal.name}${b.qty > 1 ? ` ×${b.qty}` : ''}`, description: when }, b.rent_cents, rate) : []),

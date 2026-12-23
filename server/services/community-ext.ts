@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { bad } from '../core/http.js';
 import { ymdInTz } from '../core/time.js';
@@ -251,7 +252,7 @@ const dayTouched = new Set<string>();
 
 /** One row per member and day they used the community (daily active members in the analytics). */
 export function touchActive(app: App, g: { id: string; location_id: string }, contactId: string, at = new Date()) {
-  const tz = app.location(g.location_id)?.timezone || 'Europe/Berlin';
+  const tz = app.location(g.location_id)?.timezone || defaultTimezone();
   const day = ymdInTz(at, tz);
   const key = `${g.id}:${contactId}:${day}`;
   if (dayTouched.has(key)) return;

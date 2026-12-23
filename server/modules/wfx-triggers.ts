@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseRows } from '../core/db.js';
 import { HttpError, notFound } from '../core/http.js';
@@ -106,7 +107,7 @@ export const wfxTriggersModule: Module = {
     registerTriggers(app, NEW_TRIGGERS);
     app.services.workflowTriggerFilters = { ...(app.services.workflowTriggerFilters ?? {}), ...FILTERS };
     const clock = () => (app.services.wfxNow ? new Date(Number(app.services.wfxNow())) : new Date());
-    const tzOf = (loc: string, override?: unknown) => (typeof override === 'string' && override && isValidTz(override) ? override : app.location(loc)?.timezone || 'Europe/Berlin');
+    const tzOf = (loc: string, override?: unknown) => (typeof override === 'string' && override && isValidTz(override) ? override : app.location(loc)?.timezone || defaultTimezone());
 
     /** Starts one workflow for one contact (filters, re-entry rules and the run included). */
     const fire = async (wf: any, contactId: string, data: Record<string, unknown>): Promise<boolean> => {

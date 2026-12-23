@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import { EU_COUNTRIES, type AdSpec, type GeoTarget } from './ads-manager.js';
 import { AdsError } from './ads.js';
 import { META_SCHEMA } from './ads-hash.js';
@@ -336,7 +337,7 @@ export async function discover(api: MetaApi): Promise<MetaOptions> {
   const pages = await api.call<any>('GET', 'me/accounts?fields=id,name,access_token&limit=100').catch(() => ({ data: [] }));
   return {
     user: { id: String(me?.id ?? ''), name: String(me?.name ?? '') },
-    ad_accounts: (Array.isArray(accounts?.data) ? accounts.data : []).map((a: any) => ({ id: String(a.account_id ?? '').replace(/^act_/, ''), name: String(a.name ?? ''), currency: String(a.currency ?? 'EUR'), status: ACCOUNT_STATUS[Number(a.account_status)] ?? 'unbekannt', business: String(a.business?.name ?? '') })).filter((a: any) => a.id),
+    ad_accounts: (Array.isArray(accounts?.data) ? accounts.data : []).map((a: any) => ({ id: String(a.account_id ?? '').replace(/^act_/, ''), name: String(a.name ?? ''), currency: String(a.currency ?? DEFAULT_CURRENCY), status: ACCOUNT_STATUS[Number(a.account_status)] ?? 'unbekannt', business: String(a.business?.name ?? '') })).filter((a: any) => a.id),
     pages: (Array.isArray(pages?.data) ? pages.data : []).map((p: any) => ({ id: String(p.id), name: String(p.name ?? ''), token: String(p.access_token ?? '') })),
   };
 }

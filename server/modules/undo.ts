@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, num, type Ctx } from '../core/http.js';
 import { ymdInTz, zonedToUtc } from '../core/time.js';
@@ -102,7 +103,7 @@ export const undoModule: Module = {
 
     // The done list one click away: tasks (core and planner share the table) ticked off today, in the sub-account's day.
     router.get('/api/undo/done-today', 'location', (ctx) => {
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const since = zonedToUtc(ymdInTz(new Date(), tz), '00:00', tz).toISOString();
       return db.all(
         `SELECT t.*, c.first_name, c.last_name, c.email FROM tasks t LEFT JOIN contacts c ON c.id = t.contact_id

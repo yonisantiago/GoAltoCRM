@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { toCsv } from '../core/csv.js';
 import { bad, num, str, text, type Ctx, type RawResult } from '../core/http.js';
@@ -429,7 +430,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
 
     // --- report ------------------------------------------------------------------------------
     const rangeOf = (ctx: Ctx) => {
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const today = ymdInTz(new Date(), tz);
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || today;

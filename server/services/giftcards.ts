@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import { randomInt } from 'node:crypto';
 import type { App } from '../core/app.js';
 import { HttpError, bad } from '../core/http.js';
@@ -134,7 +135,7 @@ export interface IssueInput {
 export function issue(app: App, locationId: string, o: IssueInput): GiftCard {
   const amount = Math.round(o.amount_cents);
   if (!Number.isInteger(amount) || amount < 100 || amount > 1_000_000_00) throw bad('Betrag: 1 € bis 1.000.000 €');
-  const currency = /^[A-Z]{3}$/.test(o.currency ?? '') ? o.currency! : 'EUR';
+  const currency = /^[A-Z]{3}$/.test(o.currency ?? '') ? o.currency! : DEFAULT_CURRENCY;
   let code = o.code ? normCode(o.code) : '';
   if (code && !/^[A-Z0-9-]{6,32}$/.test(code)) throw bad('Code: 6 bis 32 Buchstaben und Ziffern');
   if (code && cardByCode(app, locationId, code)) throw bad('Diesen Code gibt es schon');
@@ -169,7 +170,7 @@ export function issue(app: App, locationId: string, o: IssueInput): GiftCard {
 /** The text of the mail with the code (buyer or recipient). */
 export function giftMailText(c: GiftCard, shop: string, from = ''): { subject: string; body: string } {
   const value = centsToMoney(c.initial_cents, c.currency);
-  const until = c.expires_at ? `\nGültig bis: ${new Date(c.expires_at).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}` : '';
+  const until = c.expires_at ? `\nGültig bis: ${new Date(c.expires_at).toLocaleDateString(contentLocale(), { timeZone: defaultTimezone() })}` : '';
   return {
     subject: `Dein Gutschein über ${value} von ${shop}`,
     body: `Hallo${c.recipient_name ? ` ${c.recipient_name}` : ''},\n\n${from ? `${from} schenkt dir einen Gutschein` : 'hier ist dein Gutschein'} über ${value} für ${shop}.${c.message ? `\n\n„${c.message}“` : ''}\n\nGutscheincode: ${c.code}${until}\n\nDu kannst ihn im Online-Shop, auf Rechnungen und bei Terminbuchungen einlösen.\n\nViele Grüße\n${shop}`,

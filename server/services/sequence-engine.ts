@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError } from '../core/http.js';
 import { parseJson } from '../core/db.js';
@@ -69,7 +70,7 @@ export const getSequence = (app: App, loc: string, sid: string): SeqRow | undefi
 };
 const enrollment = (r: any): EnrollRow => parseJson(r, ['variants']) as EnrollRow;
 
-const tzOf = (app: App, loc: string, s: SequenceSettings) => s.window.tz || app.location(loc)?.timezone || 'Europe/Berlin';
+const tzOf = (app: App, loc: string, s: SequenceSettings) => s.window.tz || app.location(loc)?.timezone || defaultTimezone();
 
 // --- limits -----------------------------------------------------------------------------------------------------------------
 
@@ -82,7 +83,7 @@ export function dailyLimit(app: App, loc: string, userId: string | null): number
 
 /** E-mails a person's sequences sent today (the sub-account's day). */
 export function sentToday(app: App, loc: string, userId: string | null, at: Date): number {
-  const tz = app.location(loc)?.timezone || 'Europe/Berlin';
+  const tz = app.location(loc)?.timezone || defaultTimezone();
   const start = zonedToUtc(ymdInTz(at, tz), '00:00', tz).toISOString();
   return Number(app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM sequence_events WHERE location_id = ? AND user_id IS ? AND kind = 'sent' AND at >= ? AND at <= ?`, loc, userId, start, at.toISOString())?.n ?? 0);
 }
@@ -417,7 +418,7 @@ async function processOne(app: App, e: EnrollRow, seq: SeqRow, at: Date): Promis
   // The daily limit of the person: what is over waits for the window of the next day.
   const limit = dailyLimit(app, loc, e.user_id);
   if (sentToday(app, loc, e.user_id, at) >= limit) {
-    const tomorrow = nextSlot(new Date(zonedToUtc(ymdInTz(at, app.location(loc)?.timezone || 'Europe/Berlin'), '23:59', app.location(loc)?.timezone || 'Europe/Berlin').getTime() + 2 * 60_000), s.window, tz, e.id);
+    const tomorrow = nextSlot(new Date(zonedToUtc(ymdInTz(at, app.location(loc)?.timezone || defaultTimezone()), '23:59', app.location(loc)?.timezone || defaultTimezone()).getTime() + 2 * 60_000), s.window, tz, e.id);
     return defer(tomorrow, `Tageslimit von ${limit} E-Mails erreicht – morgen geht es weiter`, 'limit');
   }
   const mb = senderMailbox(app, loc, e.user_id, s.shared_mailbox);

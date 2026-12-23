@@ -7,6 +7,7 @@
  * quantities, so every total of such a document is negative; the e-invoice formats get the absolute values (type 381).
  */
 
+import { DEFAULT_CURRENCY, contentLang, contentLocale, decimalSign, defaultLang, defaultTimezone } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { daysBetweenYmd, localDayStart, ymdInTz } from '../core/time.js';
 
@@ -24,6 +25,16 @@ export interface LineItem {
 
 /** Unit codes offered in the editor: UN/ECE code → label on the document. */
 export const UNITS: Record<string, string> = { C62: 'Stk.', HUR: 'Std.', DAY: 'Tag', WEE: 'Woche', MON: 'Monat', KGM: 'kg', MTR: 'm', MTK: 'm²', KMT: 'km', LTR: 'l', SET: 'Set', LS: 'pauschal' };
+/** The unit behind a quantity. Short German words ("Tag") are no entries of the dictionary: they could be anybody's text. */
+const UNIT_TEXT: Record<'en' | 'es', Record<string, string>> = {
+  en: { C62: '', HUR: 'hrs', DAY: 'days', WEE: 'weeks', MON: 'months', LS: 'flat' },
+  es: { C62: '', HUR: 'h', DAY: 'días', WEE: 'semanas', MON: 'meses', LS: 'fijo' },
+};
+export const unitText = (code = 'C62'): string => {
+  const lang = contentLang();
+  return (lang === 'de' ? undefined : UNIT_TEXT[lang][code]) ?? UNITS[code] ?? '';
+};
+
 export const unitCode = (u: unknown): string => (typeof u === 'string' && Object.hasOwn(UNITS, u) ? u : 'C62');
 
 /** Half away from zero – symmetric, so a credit note of an invoice is its exact negative. */
@@ -165,7 +176,7 @@ export function openCents(inv: { total_cents: number; deducted_cents?: number | 
  * printed "zahlbar bis" is that day), 1 from midnight after it. Counting 24-hour blocks made an invoice due yesterday at 23:00
  * "0 days" overdue at 08:00 today. Dunning levels and interest, reports, the lists and the workflow trigger all count this way.
  */
-export function daysOverdue(dueAt: string | Date | null | undefined, at: Date = new Date(), tz = 'Europe/Berlin'): number {
+export function daysOverdue(dueAt: string | Date | null | undefined, at: Date = new Date(), tz = defaultTimezone()): number {
   if (!dueAt) return 0;
   const d = calendarDaysBetween(dueAt, at, tz);
   return Number.isFinite(d) ? Math.max(0, d) : 0;
@@ -175,7 +186,7 @@ export function daysOverdue(dueAt: string | Date | null | undefined, at: Date = 
  * Calendar days from `from` to `to` in the zone `tz`: midnight to midnight, whatever the hours (23:00 on the 1st to 08:00 on the 4th
  * is 3 days, not 2). Negative when `to` is earlier, NaN for an invalid date. Days overdue and the gap between dunning notices count so.
  */
-export function calendarDaysBetween(from: string | Date, to: Date = new Date(), tz = 'Europe/Berlin'): number {
+export function calendarDaysBetween(from: string | Date, to: Date = new Date(), tz = defaultTimezone()): number {
   const a = new Date(from);
   if (!Number.isFinite(a.getTime()) || !Number.isFinite(to.getTime())) return NaN;
   return daysBetweenYmd(ymdInTz(a, tz), ymdInTz(to, tz));
@@ -202,11 +213,13 @@ export interface RangeCfg {
   start: number;
 }
 
+/** Invoice, credit note, cancellation, quote – in the installation's language. */
+const PREFIX = { de: ['RE-', 'GS-', 'ST-', 'AN-'], en: ['INV-', 'CN-', 'CX-', 'Q-'], es: ['FAC-', 'NC-', 'AN-', 'PRE-'] }[defaultLang()];
 export const RANGE_DEFAULTS: Record<RangeKey, RangeCfg> = {
-  invoice: { prefix: 'RE-', with_year: false, year_reset: false, digits: 0, start: 1001 },
-  credit: { prefix: 'GS-', with_year: false, year_reset: false, digits: 0, start: 1001 },
-  storno: { prefix: 'ST-', with_year: false, year_reset: false, digits: 0, start: 1001 },
-  estimate: { prefix: 'AN-', with_year: false, year_reset: false, digits: 0, start: 1001 },
+  invoice: { prefix: PREFIX[0], with_year: false, year_reset: false, digits: 0, start: 1001 },
+  credit: { prefix: PREFIX[1], with_year: false, year_reset: false, digits: 0, start: 1001 },
+  storno: { prefix: PREFIX[2], with_year: false, year_reset: false, digits: 0, start: 1001 },
+  estimate: { prefix: PREFIX[3], with_year: false, year_reset: false, digits: 0, start: 1001 },
 };
 
 const PREFIX_RE = /^[A-Za-z0-9_./-]{0,14}$/;
@@ -684,11 +697,14 @@ export const ymd = (iso: string, tz = 'UTC'): string => {
 /** 2026-10-05 → 05.10.2026 */
 export const deYmd = (s: string | null | undefined): string => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s ?? ''));
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+  if (!m) return '';
+  // "Dec 23, 2026" / "23 dic 2026": no guessing which number is the month
+  if (contentLang() !== 'de') return new Intl.DateTimeFormat(contentLocale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`));
+  return `${m[3]}.${m[2]}.${m[1]}`;
 };
 
 /** 1234.5 → "1.234,50" (no currency sign). */
-export const deAmount = (cents: number): string => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((cents || 0) / 100);
+export const deAmount = (cents: number): string => new Intl.NumberFormat(contentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((cents || 0) / 100);
 
 /** The line the customer reads about payment: due date, Skonto. */
 export function paymentTermsText(i: { due_ymd?: string; skonto?: Skonto | null; issued_ymd: string; total_cents: number; currency?: string }): string {
@@ -696,7 +712,7 @@ export function paymentTermsText(i: { due_ymd?: string; skonto?: Skonto | null; 
   if (i.due_ymd) parts.push(`Zahlbar ohne Abzug bis ${deYmd(i.due_ymd)}.`);
   if (i.skonto) {
     const s = skontoCents(i.total_cents, i.skonto.percent);
-    parts.push(`Bei Zahlung bis ${deYmd(skontoDeadline(i.issued_ymd, i.skonto.days))} (${i.skonto.days} Tage) ${String(i.skonto.percent).replace('.', ',')} % Skonto (${deAmount(s)} ${i.currency ?? 'EUR'}).`);
+    parts.push(`Bei Zahlung bis ${deYmd(skontoDeadline(i.issued_ymd, i.skonto.days))} (${i.skonto.days} Tage) ${String(i.skonto.percent).replace('.', decimalSign())} % Skonto (${deAmount(s)} ${i.currency ?? DEFAULT_CURRENCY}).`);
   }
   return parts.join(' ');
 }

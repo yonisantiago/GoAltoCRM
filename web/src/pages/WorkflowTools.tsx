@@ -435,7 +435,7 @@ function ContactFieldInput({ value, onChange, ctx, placeholder }: { value: strin
 
 function TzField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const t = useT('workflows');
-  const zones = useMemo(() => (typeof Intl !== 'undefined' && (Intl as any).supportedValuesOf ? ((Intl as any).supportedValuesOf('timeZone') as string[]) : ['Europe/Berlin', 'Europe/Vienna', 'Europe/Zurich', 'UTC']), []);
+  const zones = useMemo(() => (typeof Intl !== 'undefined' && (Intl as any).supportedValuesOf ? ((Intl as any).supportedValuesOf('timeZone') as string[]) : ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/Berlin', 'Europe/Vienna', 'Europe/Zurich', 'UTC']), []);
   return (
     <>
       <Input value={value} onChange={onChange} list="wt-zones" placeholder={t('leer = Zeitzone des Sub-Accounts')} />

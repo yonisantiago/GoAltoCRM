@@ -5,6 +5,7 @@
  * viewer's own API routes, pinned to the board's sub-account.
  */
 
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, type Ctx } from '../core/http.js';
 import { callRoute } from './route-call.js';
@@ -30,7 +31,7 @@ export function denial(app: App, ctx: Ctx, path: string): string | null {
 }
 
 export function widgetCtx(app: App, ctx: Ctx): WidgetCtx {
-  const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+  const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
   return {
     app,
     ctx,

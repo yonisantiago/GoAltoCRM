@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, type Ctx, type RawResult } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -52,7 +53,7 @@ export const portalAppointmentsModule: Module = {
         since(),
       );
     const hasAny = (loc: string, cid: string) => !!db.get(`SELECT 1 AS x FROM appointments WHERE location_id = ? AND contact_id = ? AND start_at >= ? AND status != 'blocked' LIMIT 1`, loc, cid, since());
-    const when = (a: any) => formatInTz(a.start_at, a.timezone || 'Europe/Berlin');
+    const when = (a: any) => formatInTz(a.start_at, a.timezone || defaultTimezone());
     const place = (a: any) => {
       let s: any = {};
       try {

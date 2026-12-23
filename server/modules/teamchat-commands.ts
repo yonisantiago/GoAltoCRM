@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { openSecret, sealSecret } from '../core/secrets.js';
@@ -112,7 +113,7 @@ export const teamchatCommandsModule: Module = {
 
     const aufgabe = async (ctx: Ctx, ch: ChannelRow, args: string, threadId: string | null) => {
       person(ctx);
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const m = resolveMentions(app, ch, args, ctx.user!.id);
       const parsed = parseTaskArgs(m.body, { today: ymdInTz(new Date(), tz), mentions: m.ids });
       if (!parsed.title) throw bad('Bitte einen Titel angeben, z. B. „/aufgabe Angebot schicken morgen @Anna“');

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { num } from '../core/http.js';
 import { ymdInTz } from '../core/time.js';
@@ -36,7 +37,7 @@ export const dashboardModule: Module = {
       const vs = part('conversations', 'v');
       const since = new Date(Date.now() - days * 864e5).toISOString();
       // "Today" and the day of a lead are the sub-account's, not UTC's: after midnight in Berlin it is already tomorrow.
-      const tz = app.location(loc)?.timezone || 'Europe/Berlin';
+      const tz = app.location(loc)?.timezone || defaultTimezone();
       const nowIso = new Date().toISOString();
       const today = ymdInTz(new Date(nowIso), tz);
       // Tasks due on a date (no time) are overdue the day after, timed ones at their time – the same rule as the app's task lists.
@@ -62,7 +63,7 @@ export const dashboardModule: Module = {
 
       // Money in different currencies is never added up (there are no exchange rates): per currency, the sub-account's main
       // currency (the one most of its invoices are in) first. `paid`/`outstanding` keep the main currency's amounts for older clients.
-      const cur = (c: unknown) => (typeof c === 'string' && /^[A-Z]{3}$/.test(c) ? c : 'EUR');
+      const cur = (c: unknown) => (typeof c === 'string' && /^[A-Z]{3}$/.test(c) ? c : DEFAULT_CURRENCY);
       const byCurrency = new Map<string, { currency: string; paid: number; outstanding: number }>();
       const add = (c: unknown, k: 'paid' | 'outstanding', v: unknown) => {
         const key = cur(c);

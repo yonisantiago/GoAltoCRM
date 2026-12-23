@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseRows } from '../core/db.js';
 import { id, now, slugify } from '../core/util.js';
@@ -44,7 +45,7 @@ const ownerFor = (app: App, locationId: string): string | null =>
   null;
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-const euro = (cents: number) => `${Math.round(cents / 100).toLocaleString('de-DE')} €`;
+const euro = (cents: number) => `${Math.round(cents / 100).toLocaleString(contentLocale())} €`;
 
 /** The "Learnings" page: what worked, by numbers – read by people and by agents (wiki is agent knowledge). */
 export function learningsMarkdown(app: App, locationId: string): string {

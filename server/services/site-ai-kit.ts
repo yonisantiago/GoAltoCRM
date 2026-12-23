@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, type Ctx } from '../core/http.js';
 import { costMicros, type SystemBlock, type Usage } from './anthropic.js';
@@ -44,7 +45,7 @@ export function budget(app: App, locationId: string): { used_usd: number; limit_
   const s = aiSettings(app, locationId);
   let used = { cost: 0, tokens: 0 };
   try {
-    const since = monthStart(app.location(locationId)?.timezone || 'Europe/Berlin');
+    const since = monthStart(app.location(locationId)?.timezone || defaultTimezone());
     used = app.db.get<{ cost: number; tokens: number }>(
       `SELECT COALESCE(SUM(cost_micros), 0) AS cost, COALESCE(SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens), 0) AS tokens FROM ai_calls WHERE location_id = ? AND created_at >= ? AND status <> 'blocked'`,
       locationId,

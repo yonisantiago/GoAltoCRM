@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
@@ -335,7 +336,7 @@ export const ticketsModule: Module = {
       const call = db.get('SELECT * FROM calls WHERE id = ? AND location_id = ?', str(ctx.body.call_id, 'Anruf', { required: true }), ctx.locationId);
       if (!call) throw notFound('Anruf nicht gefunden');
       if (!call.contact_id) throw bad('Der Anruf hat keinen Kontakt');
-      const when = new Date(call.started_at).toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' });
+      const when = new Date(call.started_at).toLocaleString(contentLocale(), { timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone() });
       const t = createTicket(
         app,
         ctx.locationId,
@@ -477,7 +478,7 @@ export const ticketsModule: Module = {
     const helpBase = (loc: string, slug: string) => `${app.baseUrl()}/help/${encodeURIComponent(slug || loc)}`;
     const settingsOut = (loc: string) => {
       const s = loadHelpdeskSettings(app, loc);
-      return { settings: s, support_hook: supportHook(loc), help_center_url: helpBase(loc, s.help_center.slug), timezone: app.location(loc)?.timezone ?? 'Europe/Berlin' };
+      return { settings: s, support_hook: supportHook(loc), help_center_url: helpBase(loc, s.help_center.slug), timezone: app.location(loc)?.timezone ?? defaultTimezone() };
     };
     router.get('/api/helpdesk/settings', 'location', (ctx) => settingsOut(ctx.locationId));
     router.put('/api/helpdesk/settings', 'location', (ctx) => {

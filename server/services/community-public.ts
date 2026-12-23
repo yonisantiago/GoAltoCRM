@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { App, LocationRow } from '../core/app.js';
 import { html, type RawResult } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -219,7 +220,7 @@ ${page.about ? `<h2>Worum es geht</h2><div class="prose">${renderMarkdown(page.a
     description: excerptOf(desc, 300),
     ...(cover ? { image: cover.startsWith('/') ? `${app.baseUrl()}${cover}` : cover } : {}),
     brand: { '@type': 'Brand', name: publicBrand(loc).name },
-    ...(offers.length ? { offers } : { offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'EUR', url: d.joinUrl } }),
+    ...(offers.length ? { offers } : { offers: { '@type': 'Offer', price: '0.00', priceCurrency: DEFAULT_CURRENCY, url: d.joinUrl } }),
   };
   return layout(app, loc, {
     title: page.seo_title || `${g.name} – ${publicBrand(loc).name}`,

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx, type User } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -404,7 +405,7 @@ export const agentCustomModule: Module = {
       ticking = true;
       try {
         for (const a of db.all(`SELECT * FROM agents WHERE schedules <> '[]'`)) {
-          const tz = app.location(a.location_id)?.timezone || 'Europe/Berlin';
+          const tz = app.location(a.location_id)?.timezone || defaultTimezone();
           const state = parse<Record<string, string>>(a.schedule_state, {});
           for (const s of parse<Schedule[]>(a.schedules, [])) {
             const due = scheduleDue(s, tz, state[s.id]);
@@ -483,7 +484,7 @@ export const agentCustomModule: Module = {
       } catch {
         /* no KI-Assistent tables */
       }
-      const tz = app.location(loc)?.timezone || 'Europe/Berlin';
+      const tz = app.location(loc)?.timezone || defaultTimezone();
       if (r.outside_hours && isOpenAt(ai.business_hours, tz)) return 'Innerhalb der Geschäftszeiten antwortet das Team.';
       if (db.get(`SELECT id FROM messages WHERE conversation_id = ? AND direction = 'out' AND user_id IS NOT NULL AND created_at > ?`, m.conversation_id, new Date(Date.now() - 2 * 3600_000).toISOString())) return 'Das Team hat hier gerade geschrieben.';
       const n = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM agent_runs WHERE location_id = ? AND source = 'inbound' AND started_at > ?`, loc, new Date(Date.now() - 3600_000).toISOString())!.n;
@@ -500,7 +501,7 @@ export const agentCustomModule: Module = {
       try {
         const contact = getContact(app, loc, m.contact_id);
         if (!contact) return;
-        const tz = app.location(loc)?.timezone || 'Europe/Berlin';
+        const tz = app.location(loc)?.timezone || defaultTimezone();
         const history = db.all<any>('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at', m.conversation_id);
         const send = r.mode === 'send' && a.mode === 'auto';
         // "Termin buchen" (and "Autonom"): the reply may book a free slot for this contact – reads and the two booking tools only.

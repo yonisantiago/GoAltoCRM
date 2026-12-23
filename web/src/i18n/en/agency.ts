@@ -637,4 +637,6 @@ export default {
   'SMS diesen Monat': 'SMS this month',
   'KI-Aufrufe diesen Monat': 'AI calls this month',
   'Alle': 'All',
+  'Sprache für die Kunden dieser Firma': 'Language for this company’s customers',
+  'Buchungsseiten, Formulare, Rechnungen und automatische Nachrichten.': 'Booking pages, forms, invoices and automatic messages.',
 } satisfies Catalog;

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { addDaysYmd, tzOffsetMinutes, ymdInTz, zonedToUtc } from '../core/time.js';
 import { sha256 } from '../core/util.js';
@@ -129,7 +130,7 @@ export interface StoPlan {
 
 /** The send time for each contact of a campaign. */
 export function planCampaign(app: App, locationId: string, contactIds: string[], opts: { at?: Date; tz?: string; windowHours?: number; defaultHour?: number } = {}): StoPlan {
-  const tz = opts.tz ?? app.location(locationId)?.timezone ?? 'Europe/Berlin';
+  const tz = opts.tz ?? app.location(locationId)?.timezone ?? defaultTimezone();
   const at = opts.at ?? new Date();
   const buckets = loadBuckets(app, locationId);
   const hours = planHours(buckets, tz, opts.defaultHour);
@@ -146,7 +147,7 @@ export function planCampaign(app: App, locationId: string, contactIds: string[],
 
 /** A contact's best hour with its source, for the contact view and the API. */
 export function hourOfContact(app: App, locationId: string, contactId: string, opts: { defaultHour?: number } = {}): { hour: number; source: 'contact' | 'account' | 'default' } {
-  const tz = app.location(locationId)?.timezone ?? 'Europe/Berlin';
+  const tz = app.location(locationId)?.timezone ?? defaultTimezone();
   const hours = planHours(loadBuckets(app, locationId), tz, opts.defaultHour);
   const mine = hours.own.get(contactId);
   return mine !== undefined ? { hour: mine, source: 'contact' } : { hour: hours.fallback, source: hours.fallback_from };

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str } from '../core/http.js';
 import { id, now } from '../core/util.js';
@@ -101,7 +102,7 @@ export const dealSmartTagsModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
     const list = (loc: string) => db.all<any>('SELECT id, name, color, rule, position FROM deal_smart_tags WHERE location_id = ? ORDER BY position, created_at', loc).map((r) => ({ ...r, rule: JSON.parse(r.rule) as Rule }));
     const one = (loc: string, tid: string) => list(loc).find((r) => r.id === tid);
-    const today = (loc: string) => new Intl.DateTimeFormat('en-CA', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin' }).format(new Date());
+    const today = (loc: string) => new Intl.DateTimeFormat('en-CA', { timeZone: app.location(loc)?.timezone || defaultTimezone() }).format(new Date());
 
     router.get('/api/deal-smart-tags', 'location', (ctx) => list(ctx.locationId));
     router.post('/api/deal-smart-tags', 'location', (ctx) => {

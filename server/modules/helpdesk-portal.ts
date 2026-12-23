@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, redirect, type Ctx, type RawResult } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -67,7 +68,7 @@ export const helpdeskPortalModule: Module = {
     const base = (p: Portal) => `${p.base}/tickets`;
     const csrf = (m: Member) => sha256(`${app.config.secret}:helpdesk-form:${m.sessionHash}`).slice(0, 32);
     const tokenInput = (m: Member) => `<input type="hidden" name="csrf" value="${csrf(m)}">`;
-    const tz = (p: Portal) => p.loc.timezone || 'Europe/Berlin';
+    const tz = (p: Portal) => p.loc.timezone || defaultTimezone();
     const when = (p: Portal, iso: string) => escapeHtml(formatInTz(iso, tz(p), { weekday: undefined }));
     const pill = (kind: string, label?: string) => `<span class="st ${escapeHtml(kind)}">${escapeHtml(label || KIND_LABEL[kind] || kind)}</span>`;
     const statusLabel = (t: any) => (t.status_kind === 'waiting' ? KIND_LABEL.waiting : t.status || KIND_LABEL[t.status_kind]);

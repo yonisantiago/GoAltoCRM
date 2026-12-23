@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, type Ctx, type RawResult } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -61,7 +62,7 @@ export const dunningInvoicesModule: Module = {
         invoice_id TEXT NOT NULL REFERENCES invoices(id) ON DELETE CASCADE, contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
         level INTEGER NOT NULL, level_key TEXT NOT NULL, label TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', source TEXT NOT NULL DEFAULT 'auto',
         principal_cents INTEGER NOT NULL, fee_cents INTEGER NOT NULL DEFAULT 0, interest_cents INTEGER NOT NULL DEFAULT 0, flat_fee_cents INTEGER NOT NULL DEFAULT 0,
-        total_cents INTEGER NOT NULL, interest_rate REAL NOT NULL DEFAULT 0, days_overdue INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR',
+        total_cents INTEGER NOT NULL, interest_rate REAL NOT NULL DEFAULT 0, days_overdue INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         deadline_at TEXT, token TEXT NOT NULL UNIQUE, subject TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', edited INTEGER NOT NULL DEFAULT 0,
         channels TEXT NOT NULL DEFAULT '[]', error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, sent_at TEXT, decided_by TEXT,
         UNIQUE(invoice_id, level)
@@ -90,7 +91,7 @@ export const dunningInvoicesModule: Module = {
     const lastSent = (invoiceId: string) => db.get<Notice>(`SELECT * FROM dunning_notices WHERE invoice_id = ? AND status = 'sent' ORDER BY level DESC LIMIT 1`, invoiceId);
     const unpaid = (inv: any) => inv && inv.kind === 'invoice' && inv.status === 'sent';
     /** Days overdue are calendar days of the sub-account's zone (services/invoice-model.ts daysOverdue). */
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
 
     // --- one notice: amounts, text, PDF ----------------------------------------------------------------------------------
     /** Fees of the notices of earlier levels that went out – still owed, so a later notice claims them again (setting `carry_fees`). */
@@ -103,7 +104,7 @@ export const dunningInvoicesModule: Module = {
       return { level, a, deadline };
     }
     function renderText(n: Pick<Notice, 'token' | 'currency' | 'deadline_at' | 'principal_cents' | 'prior_fee_cents' | 'fee_cents' | 'interest_cents' | 'flat_fee_cents' | 'total_cents'>, level: { subject: string; body: string; label: string }, inv: any, contact: any, loc: string) {
-      const tz = app.location(loc)?.timezone ?? 'Europe/Berlin';
+      const tz = app.location(loc)?.timezone ?? defaultTimezone();
       const vars = {
         contact: contactVars(contact),
         location: app.location(loc),

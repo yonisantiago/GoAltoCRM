@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Handler, type Route } from '../core/http.js';
 import { id, now, slugify } from '../core/util.js';
@@ -19,7 +20,7 @@ import { cleanEvent, cleanTypes, type TicketEventRow } from '../services/ticket-
 const SQL = `
 CREATE TABLE tix_events (
   id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
-  description TEXT NOT NULL DEFAULT '', venue TEXT NOT NULL DEFAULT '', starts_at TEXT NOT NULL, ends_at TEXT, currency TEXT NOT NULL DEFAULT 'EUR',
+  description TEXT NOT NULL DEFAULT '', venue TEXT NOT NULL DEFAULT '', starts_at TEXT NOT NULL, ends_at TEXT, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
   tax_rate REAL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE INDEX tix_events_loc ON tix_events(location_id, starts_at);
@@ -32,7 +33,7 @@ CREATE INDEX tix_types_event ON tix_types(event_id, position);
 CREATE TABLE tix_orders (
   id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, event_id TEXT NOT NULL REFERENCES tix_events(id) ON DELETE CASCADE,
   token TEXT NOT NULL UNIQUE, contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL, name TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL, total_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR', pay_session_id TEXT, invoice_id TEXT,
+  status TEXT NOT NULL, total_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', pay_session_id TEXT, invoice_id TEXT,
   expires_at TEXT NOT NULL, created_at TEXT NOT NULL, paid_at TEXT, updated_at TEXT NOT NULL
 );
 CREATE INDEX tix_orders_event ON tix_orders(event_id, status);
@@ -182,7 +183,7 @@ export const ticketEventsModule: Module = {
       const b = ctx.body ?? {};
       const fields = cleanEvent(b);
       const t0 = now();
-      const ev = { id: id(), location_id: ctx.locationId, slug: slugFor(b.slug, fields.name!), currency: 'EUR', description: '', venue: '', ends_at: null, tax_rate: null, active: 1, ...fields, created_at: t0, updated_at: t0 } as TicketEventRow;
+      const ev = { id: id(), location_id: ctx.locationId, slug: slugFor(b.slug, fields.name!), currency: DEFAULT_CURRENCY, description: '', venue: '', ends_at: null, tax_rate: null, active: 1, ...fields, created_at: t0, updated_at: t0 } as TicketEventRow;
       db.tx(() => {
         db.insert('tix_events', ev);
         if (b.types !== undefined) saveTypes(ev, b.types);

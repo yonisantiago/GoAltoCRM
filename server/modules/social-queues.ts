@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
@@ -77,7 +78,7 @@ export const socialQueuesModule: Module = {
   ],
   register(app: App) {
     const { db, router } = app;
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
     const queueOr404 = (ctx: Ctx) => {
       const q = parseJson(db.get('SELECT * FROM social_queues WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['integration_ids', 'slots']);
       if (!q) throw notFound('Kategorie nicht gefunden');

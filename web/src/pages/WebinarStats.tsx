@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useMemo, useState } from 'react';
 import { api, dt } from '../api';
 import { Badge, Empty, pressable, Select, Spinner, Stat, useLoad } from '../ui';
@@ -53,7 +54,7 @@ export function StatsTab({ form, w }: TabProps) {
   const [filter, setFilter] = useState('');
   const regs = useLoad(() => api.get(`/api/webinars/${w.id}/registrations?limit=200${session ? `&session=${encodeURIComponent(session)}` : ''}${filter === 'yes' ? '&attended=1' : filter === 'no' ? '&attended=0' : ''}`), [w.id, session, filter]);
   const questions = useLoad(() => api.get<any[]>(`/api/webinars/${w.id}/questions`), [w.id]);
-  const tz = w.tz || 'Europe/Berlin';
+  const tz = w.tz || defaultTimezone();
   const s = stats.data;
   const totals = s?.totals;
   const sessionOptions = useMemo(() => (s?.sessions ?? []).map((x: any) => [x.start, x.start === 'ondemand' ? tx('Sofort gestartet (alle)') : fmtSession(x.start, tz)] as [string, string]), [s, tz, tx]);

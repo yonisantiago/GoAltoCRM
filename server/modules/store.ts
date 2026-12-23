@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, clampLimit, notFound, num, str, type Ctx } from '../core/http.js';
@@ -53,7 +54,7 @@ CREATE TABLE store_orders (
   contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL, email TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
   address TEXT NOT NULL DEFAULT '{}', items TEXT NOT NULL DEFAULT '[]', invoice_items TEXT NOT NULL DEFAULT '[]', tax_mode TEXT NOT NULL DEFAULT 'standard',
   shipping TEXT NOT NULL DEFAULT '{}', goods_cents INTEGER NOT NULL DEFAULT 0, shipping_cents INTEGER NOT NULL DEFAULT 0, tax_cents INTEGER NOT NULL DEFAULT 0,
-  total_cents INTEGER NOT NULL DEFAULT 0, gift_cents INTEGER NOT NULL DEFAULT 0, refunded_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR',
+  total_cents INTEGER NOT NULL DEFAULT 0, gift_cents INTEGER NOT NULL DEFAULT 0, refunded_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
   status TEXT NOT NULL DEFAULT 'pending', fulfilment TEXT NOT NULL DEFAULT 'unfulfilled', carrier TEXT NOT NULL DEFAULT '', tracking_number TEXT NOT NULL DEFAULT '',
   tracking_url TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL DEFAULT '', pay_session_id TEXT, invoice_id TEXT, cart_id TEXT, note TEXT NOT NULL DEFAULT '',
   meta TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, paid_at TEXT, shipped_at TEXT, delivered_at TEXT, updated_at TEXT NOT NULL,

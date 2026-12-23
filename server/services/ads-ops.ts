@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
@@ -145,7 +146,7 @@ export function prepare(app: App, locationId: string, specIn: AdSpec): Prepared 
     if (!(e instanceof HttpError)) throw e;
     linkError.push(e.message);
   }
-  const currency = String(conn?.config.currency || 'EUR');
+  const currency = String(conn?.config.currency || DEFAULT_CURRENCY);
   const accountName = String(conn?.config[spec.platform === 'meta' ? 'ad_account_name' : 'customer_name'] || (spec.platform === 'meta' ? meta_.adAccountId : conn?.config.customer_id) || '–');
   const audiences: string[] = [];
   const excluded: string[] = [];
@@ -264,7 +265,7 @@ export async function publish(app: App, ctx: Ctx | undefined, row: CampaignRow, 
     }
     app.db.run(`UPDATE ads_campaigns SET status = 'paused', remote = ?, remote_id = ?, currency = ?, published_at = ?, updated_at = ?, last_error = NULL WHERE id = ?`, JSON.stringify(remote), remoteId, p.currency, now(), now(), row.id);
     cacheRemote(app, row.location_id, spec.platform, { id: remoteId, name: spec.name, status: 'paused', raw_status: 'PAUSED', objective: spec.goal, budget_cents: spec.budget.amount_cents, budget_type: spec.budget.type });
-    const summary = `Kampagne „${spec.name}“ bei ${PLATFORM_LABEL[spec.platform]} pausiert angelegt (${spec.budget.type === 'daily' ? 'Tagesbudget' : 'Gesamtbudget'} ${(spec.budget.amount_cents / 100).toLocaleString('de-DE', { style: 'currency', currency: p.currency })})`;
+    const summary = `Kampagne „${spec.name}“ bei ${PLATFORM_LABEL[spec.platform]} pausiert angelegt (${spec.budget.type === 'daily' ? 'Tagesbudget' : 'Gesamtbudget'} ${(spec.budget.amount_cents / 100).toLocaleString(contentLocale(), { style: 'currency', currency: p.currency })})`;
     audit(app, ctx, 'ads.campaign.publish', summary, { locationId: row.location_id, entityId: row.id, actor: o.actor });
     activity(app, row.location_id, { campaignId: row.id, platform: spec.platform, remoteId, kind: 'published', summary, actor: o.actor ?? ctx?.user?.name, via: ctx?.via });
     return getCampaign(app, row.location_id, row.id)!;
@@ -296,7 +297,7 @@ export async function refreshRemote(app: App, locationId: string, platform: Plat
     let list: meta.RemoteCampaign[];
     if (platform === 'meta') {
       const c = metaCreds(conn);
-      list = await meta.listCampaigns(meta.metaApi(fetcherOf(app), c.version, c.token), c.adAccountId, currencyDivisor(String(conn!.config.currency || 'EUR')));
+      list = await meta.listCampaigns(meta.metaApi(fetcherOf(app), c.version, c.token), c.adAccountId, currencyDivisor(String(conn!.config.currency || DEFAULT_CURRENCY)));
     } else {
       list = await google.listCampaigns(google.googleApi(fetcherOf(app), await googleAuth(app, conn)));
     }
@@ -323,7 +324,7 @@ export async function refreshRemote(app: App, locationId: string, platform: Plat
 
 // --- status & budget -----------------------------------------------------------------------------------------------
 
-const eur = (cents: number, cur = 'EUR') => (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: cur });
+const eur = (cents: number, cur = DEFAULT_CURRENCY) => (cents / 100).toLocaleString(contentLocale(), { style: 'currency', currency: cur });
 
 function managed(app: App, locationId: string, platform: Platform): Connection {
   const conn = loadConnection(app, locationId, platform);
@@ -383,7 +384,7 @@ export async function applyBudget(app: App, ctx: Ctx | undefined, o: { locationI
   const conn = managed(app, o.locationId, o.platform);
   const local = localOf(app, o.locationId, o.platform, remoteId);
   const name = nameOf(app, o.locationId, o.platform, remoteId);
-  const currency = String(conn.config.currency || 'EUR');
+  const currency = String(conn.config.currency || DEFAULT_CURRENCY);
   let from: number | null = null;
   await relay(async () => {
     if (o.platform === 'meta') {
@@ -440,7 +441,7 @@ function describe(app: App, a: SpendAction): string {
   const name = nameOf(app, a.locationId, a.platform, a.remoteId);
   const row = app.db.get<{ budget_cents: number | null; budget_type: string | null }>('SELECT budget_cents, budget_type FROM ads_remote WHERE location_id = ? AND platform = ? AND campaign_id = ?', a.locationId, a.platform, a.remoteId);
   const local = localOf(app, a.locationId, a.platform, a.remoteId);
-  const cur = String(loadConnection(app, a.locationId, a.platform)?.config.currency || 'EUR');
+  const cur = String(loadConnection(app, a.locationId, a.platform)?.config.currency || DEFAULT_CURRENCY);
   const cents = row?.budget_cents ?? local?.spec.budget?.amount_cents ?? null;
   const type = row?.budget_type ?? local?.spec.budget?.type ?? null;
   const where = PLATFORM_LABEL[a.platform];

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { bad } from '../core/http.js';
 import { hmInTz, isValidTz, weekdayKey, ymdInTz } from '../core/time.js';
 import { id as newId } from '../core/util.js';
@@ -242,7 +243,7 @@ export function cleanSettings(body: unknown, current: InboxSettings): InboxSetti
 
 /** Business-hours calendar of the inbox (own hours and holidays; the zone is the sub-account's). */
 export function calendarOf(s: InboxSettings, tz: string): WorkCalendar {
-  return { hours: s.business_hours, tz: isValidTz(tz) ? tz : 'Europe/Berlin', holidays: s.holidays };
+  return { hours: s.business_hours, tz: isValidTz(tz) ? tz : defaultTimezone(), holidays: s.holidays };
 }
 
 // --- SLA deadlines -----------------------------------------------------------------------------
@@ -376,7 +377,7 @@ export function isAwayAt(o: { paused?: boolean; away: { start_at: string; end_at
   const t = at.toISOString();
   if (o.away.some((a) => a.start_at <= t && a.end_at > t)) return true;
   if (o.hours && Object.keys(o.hours).length) {
-    const tz = isValidTz(o.tz ?? '') ? o.tz! : 'Europe/Berlin';
+    const tz = isValidTz(o.tz ?? '') ? o.tz! : defaultTimezone();
     const windows = o.hours[weekdayKey(ymdInTz(at, tz))] ?? [];
     const hm = hmInTz(at, tz);
     return !windows.some(([from, to]) => hm >= from && hm < to);

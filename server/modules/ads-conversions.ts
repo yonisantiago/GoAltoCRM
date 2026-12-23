@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
@@ -71,7 +72,7 @@ export const adsConversionsModule: Module = {
       return { enabled: !!row.enabled, config: cleanConfig({}, cfg), row };
     };
     const conn = (loc: string) => loadConnection(app, loc, 'google');
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
 
     /** Marketing consent of the contact in the ledger (channel "Tracking", purpose "Marketing"); no consent module = no consent. */
     const consentOk = (loc: string, contactId: string): boolean => {
@@ -93,7 +94,7 @@ export const adsConversionsModule: Module = {
       db.run(
         `INSERT INTO ads_gconv_queue (id, location_id, event, order_id, contact_id, conversion_action, value, currency, occurred_at, status, next_at, error, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, order_id, conversion_action) DO NOTHING`,
-        id(), loc, ev, o.orderId.slice(0, 64), o.contactId, cfg.action, o.value ?? null, (o.currency || s.config.currency || 'EUR').toUpperCase(), o.at ?? t,
+        id(), loc, ev, o.orderId.slice(0, 64), o.contactId, cfg.action, o.value ?? null, (o.currency || s.config.currency || DEFAULT_CURRENCY).toUpperCase(), o.at ?? t,
         allowed ? 'pending' : 'blocked', t, allowed ? '' : 'Keine Einwilligung (Marketing) – nicht hochgeladen', t,
       );
       if (allowed) await run(loc).catch((e) => console.warn('[ads-conversions]', loc, (e as Error).message));

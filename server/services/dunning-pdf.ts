@@ -1,3 +1,4 @@
+import { decimalSign } from '../core/region.js';
 import { money, deDate } from './creator-kit.js';
 import { A4, Page, fitLine, latin, pdfOf, sizeToFit, textW } from './creator-pdf.js';
 
@@ -75,7 +76,7 @@ export function dunningPage(i: LetterInput): Page {
   row(`Rechnung ${i.reference.number} vom ${deDate(i.reference.issued_at, i.tz)}, fällig am ${deDate(i.reference.due_at, i.tz)}`, money(a.principal_cents, i.currency));
   if (a.prior_fee_cents) row('Mahngebühren früherer Schreiben', money(a.prior_fee_cents, i.currency));
   if (a.fee_cents) row(`Mahngebühr (${i.levelLabel})`, money(a.fee_cents, i.currency));
-  if (a.interest_cents) row(`Verzugszinsen ${String(a.rate).replace('.', ',')} % p. a. für ${a.days} Tage`, money(a.interest_cents, i.currency));
+  if (a.interest_cents) row(`Verzugszinsen ${String(a.rate).replace('.', decimalSign())} % p. a. für ${a.days} Tage`, money(a.interest_cents, i.currency));
   if (a.flat_fee_cents) row('Verzugspauschale gem. § 288 Abs. 5 BGB', money(a.flat_fee_cents, i.currency));
   row('Gesamtforderung', money(a.total_cents, i.currency), { bold: true, line: true });
   y += 8;

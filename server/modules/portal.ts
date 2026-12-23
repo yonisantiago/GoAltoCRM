@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { LocationRow, Module } from '../core/app.js';
@@ -164,7 +165,7 @@ h2 { font-size: 20px; margin: 0 0 10px; }
 
 const fmtDate = (d: Date, tz: string) => {
   try {
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
+    return new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }

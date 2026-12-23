@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, notFound, type Ctx } from '../core/http.js';
@@ -117,7 +118,7 @@ export const siteA11yModule: Module = {
       const f = funnelOr404(ctx);
       const r = report(ctx, f);
       const profile = app.services.legalTexts?.profile?.(ctx.locationId) as { company: string; email: string; phone: string; street: string; zip: string; city: string; website: string } | undefined;
-      const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' }).format(new Date());
+      const date = new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone() }).format(new Date());
       const doc = statementDoc({
         company: profile?.company ?? '',
         email: profile?.email ?? '',

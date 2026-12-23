@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { cached } from '../core/cache.js';
 import { parseJson } from '../core/db.js';
@@ -123,7 +124,7 @@ function rowScope(app: App, p: Principal, locations: string[]) {
 }
 
 function tzOf(app: App, locationId: string) {
-  return app.location(locationId)?.timezone || 'Europe/Berlin';
+  return app.location(locationId)?.timezone || defaultTimezone();
 }
 
 /** Runs one report for a caller. `overrides` come from a dashboard (its range and scope). */

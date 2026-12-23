@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
@@ -113,7 +114,7 @@ export function statOf(app: App, g: { id: string; location_id: string }, contact
       return j ? Math.max(0, Math.floor((Date.now() - Date.parse(j)) / 864e5)) : 0;
     }
     case 'streak': {
-      const tz = app.location(g.location_id)?.timezone || 'Europe/Berlin';
+      const tz = app.location(g.location_id)?.timezone || defaultTimezone();
       const today = ymdInTz(new Date(), tz);
       const days = new Set(app.db.all<{ day: string }>('SELECT day FROM community_active_days WHERE group_id = ? AND contact_id = ? AND day >= ?', g.id, contactId, addDaysYmd(today, -400)).map((r) => r.day));
       let day = days.has(today) ? today : addDaysYmd(today, -1);
@@ -351,7 +352,7 @@ export function closedByRules(app: App, g: { id: string }, contactId: string): M
 
 // --- the calendar-month leaderboard ----------------------------------------------------------------------------------------
 
-const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
 
 export const monthKeyOf = (at: Date, tz: string) => ymdInTz(at, tz).slice(0, 7);
 export function shiftMonth(key: string, by: number): string {

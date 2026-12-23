@@ -1,3 +1,4 @@
+import { defaultCurrency } from '../region';
 import { intlLocale, tr } from '../i18n';
 
 /** Pure helpers of the Webinare pages (no React, no browser): fields that take minutes or mm:ss, deep edits, labels. Tested in tests/webinar-ui.test.ts. */
@@ -52,7 +53,7 @@ export function setIn<T>(obj: T, path: string, value: unknown): T {
 export const getIn = (obj: any, path: string): any => path.split('.').reduce((cur, k) => (cur === null || cur === undefined ? undefined : cur[k]), obj);
 
 export const percent = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(v * 100)} %`);
-export const euros = (cents: number) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: 'EUR' }).format((cents || 0) / 100);
+export const euros = (cents: number) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: defaultCurrency() }).format((cents || 0) / 100);
 
 /** "Mo., 9. Nov., 19:00 MEZ" – a session start in a time zone. */
 export function fmtSession(startIso: string, tz: string): string {
@@ -67,7 +68,7 @@ export function fmtSession(startIso: string, tz: string): string {
 
 /** Time zones for the picker: all the browser knows, else a short list. */
 export function zones(): string[] {
-  const fallback = ['Europe/Berlin', 'Europe/Vienna', 'Europe/Zurich', 'Europe/London', 'Europe/Paris', 'Europe/Madrid', 'Europe/Rome', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney', 'UTC'];
+  const fallback = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/Berlin', 'Europe/Vienna', 'Europe/Zurich', 'Europe/London', 'Europe/Paris', 'Europe/Madrid', 'Europe/Rome', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney', 'UTC'];
   try {
     const all = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
     return all?.length ? [...new Set([...fallback.slice(0, 5), ...all])] : fallback;

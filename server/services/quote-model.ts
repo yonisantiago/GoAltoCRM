@@ -1,3 +1,4 @@
+import { decimalSign } from '../core/region.js';
 import { addDaysYmd, ymdInTz } from '../core/time.js';
 import { centsToMoney } from '../core/util.js';
 import { deYmd, type LineItem, type TaxMode } from './invoice-model.js';
@@ -172,7 +173,7 @@ export function quoteContractText(q: {
   const option = q.doc.options.find((o) => o.id === q.selection.option_id);
   const lines = selectedItems(q.doc, q.selection).map((l) => {
     const a = lineAmounts(l);
-    const qty = String(l.qty).replace('.', ',');
+    const qty = String(l.qty).replace('.', decimalSign());
     const off = a.discount_cents ? `, Rabatt ${money(a.discount_cents)}` : '';
     return `- ${l.name}: ${qty} × ${money(l.price_cents)}${off} = ${money(a.net_cents)}`;
   });
@@ -181,7 +182,7 @@ export function quoteContractText(q: {
   if (q.intro.trim()) out.push('', q.intro.trim());
   if (option) out.push('', `## Gewählte Variante: ${option.name}`, ...(option.description ? [option.description] : []));
   out.push('', '## Positionen', ...lines, '', `Summe netto: ${money(q.totals.subtotal_cents)}`);
-  for (const g of q.totals.groups) if (g.rate > 0) out.push(`Umsatzsteuer ${String(g.rate).replace('.', ',')} %: ${money(g.tax_cents)}`);
+  for (const g of q.totals.groups) if (g.rate > 0) out.push(`Umsatzsteuer ${String(g.rate).replace('.', decimalSign())} %: ${money(g.tax_cents)}`);
   out.push(`**Gesamtbetrag: ${money(q.totals.total_cents)}**`);
   if (q.deposit) out.push('', `Bei Annahme fällig: ${q.deposit.label} – ${money(q.deposit.total_cents)}`);
   if (q.terms.trim()) out.push('', '## Bedingungen', q.terms.trim());

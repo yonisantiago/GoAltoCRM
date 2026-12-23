@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { notFound, type Ctx } from '../core/http.js';
 import { addDaysYmd, tzOffsetMinutes } from '../core/time.js';
@@ -115,7 +116,7 @@ export function summary(app: App, ctx: Ctx) {
     websites: websites(app, s('project')),
     spark_revenue_30d: series(app, pay, 30, 'invoices', 'paid_at', `COALESCE(SUM(${paidRevenueSql()}), 0)`, `status = 'paid'`),
     spark_leads_14d: series(app, contacts, 14, 'contacts', 'created_at', 'COUNT(*)', `1 = 1${narrow(app, ctx, contacts, 'contacts', 'contacts').sql}`, narrow(app, ctx, contacts, 'contacts', 'contacts').params),
-    currency: 'EUR',
+    currency: DEFAULT_CURRENCY,
     updated_at: t,
   };
   for (const [tz, g] of byTz(contacts)) {
@@ -355,7 +356,7 @@ export function dealOut(o: any, n: Map<string, string>, stages: Map<string, stri
     id: o.id,
     name: o.name,
     value_cents: Number(o.value ?? 0) * 100,
-    currency: o.currency || 'EUR',
+    currency: o.currency || DEFAULT_CURRENCY,
     expected_close_date: o.expected_close_date ?? null,
     lost_reason: o.lost_reason || null,
     status: o.status,
@@ -550,7 +551,7 @@ export function reviews(app: App, ctx: Ctx) {
 export function payments(app: App, ctx: Ctx) {
   const locs = scope(app, ctx, 'payments');
   const n = names(locs);
-  const out = { today_cents: 0, month_cents: 0, open_invoices_cents: 0, overdue_count: 0, latest: [] as any[], currency: 'EUR' };
+  const out = { today_cents: 0, month_cents: 0, open_invoices_cents: 0, overdue_count: 0, latest: [] as any[], currency: DEFAULT_CURRENCY };
   if (!locs.length) return out;
   const t = now();
   for (const [tz, g] of byTz(locs)) {
@@ -562,7 +563,7 @@ export function payments(app: App, ctx: Ctx) {
     out.overdue_count += one(app, `SELECT COUNT(*) FROM invoices WHERE location_id IN (${q}) AND kind = 'invoice' AND status = 'sent' AND total_cents - paid_cents - credited_cents - deducted_cents > 0 AND due_at IS NOT NULL AND due_at < ?`, ...ids(g), b.dayStart);
   }
   const q = marks(locs.length);
-  const dayStartOf = new Map(locs.map((l) => [l.id, bounds(l.timezone || 'Europe/Berlin').dayStart]));
+  const dayStartOf = new Map(locs.map((l) => [l.id, bounds(l.timezone || defaultTimezone()).dayStart]));
   out.open_invoices_cents = one(app, `SELECT COALESCE(SUM(MAX(0, total_cents - paid_cents - credited_cents - deducted_cents)), 0) FROM invoices WHERE location_id IN (${q}) AND kind = 'invoice' AND status = 'sent'`, ...ids(locs));
   out.latest = app.db
     .all(
@@ -579,7 +580,7 @@ export function payments(app: App, ctx: Ctx) {
       title: i.title || `${i.kind === 'estimate' ? 'Angebot' : 'Rechnung'} ${i.number}`,
       contact_name: i.contact_id ? i.company || contactName(i) : null,
       total_cents: Number(i.total_cents ?? 0),
-      currency: i.currency || 'EUR',
+      currency: i.currency || DEFAULT_CURRENCY,
       status: i.status,
       overdue: i.kind === 'invoice' && i.status === 'sent' && openCents(i as any) > 0 && !!i.due_at && i.due_at < (dayStartOf.get(i.location_id) ?? t),
       paid_at: i.paid_at ?? null,

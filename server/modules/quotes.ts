@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, html, notFound, str, type Ctx } from '../core/http.js';
 import { trimHits } from '../core/limits.js';
@@ -113,7 +114,7 @@ export const quotesModule: Module = {
         deal_id TEXT NOT NULL REFERENCES opportunities(id) ON DELETE CASCADE,
         contact_id TEXT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
         number TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft',
-        currency TEXT NOT NULL DEFAULT 'EUR', tax_mode TEXT NOT NULL DEFAULT 'standard', intro TEXT NOT NULL DEFAULT '', terms TEXT NOT NULL DEFAULT '',
+        currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', tax_mode TEXT NOT NULL DEFAULT 'standard', intro TEXT NOT NULL DEFAULT '', terms TEXT NOT NULL DEFAULT '',
         valid_until TEXT, doc TEXT NOT NULL DEFAULT '{}', payment TEXT NOT NULL DEFAULT '{}', deal_on_accept TEXT NOT NULL DEFAULT 'none',
         public_token TEXT NOT NULL UNIQUE, revision INTEGER NOT NULL DEFAULT 1, parent_id TEXT,
         sent_at TEXT, viewed_at TEXT, accepted_at TEXT, declined_at TEXT, decline_reason TEXT NOT NULL DEFAULT '',

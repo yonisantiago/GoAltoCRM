@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import type { Row } from '../core/db.js';
 import { HttpError, bad, notFound, clampLimit, type Ctx, type Route } from '../core/http.js';
@@ -177,11 +178,11 @@ export function createJournal(app: App) {
   const may = (ctx: Ctx, e: Pick<EntryRow, 'user_id' | 'actor_ref' | 'area'>) => (isAdmin(ctx) || mine(ctx, e)) && mayUseArea(ctx, e.area);
 
   // --- formatting of before → after -----------------------------------------------------------------------------
-  const tzOf = (locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+  const tzOf = (locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
   const dateFmt = (iso: string, tz: string, time: boolean) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    return new Intl.DateTimeFormat('de-DE', time ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: tz } : { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(d);
+    return new Intl.DateTimeFormat(contentLocale(), time ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: tz } : { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(d);
   };
   function show(v: unknown, fmt: Fmt | undefined, row: Row, tz: string): string {
     if (typeof fmt === 'function') return clip(fmt(v, row, app), 160);
@@ -194,7 +195,7 @@ export function createJournal(app: App) {
       case 'datetime':
         return dateFmt(String(v), tz, true);
       case 'money':
-        return new Intl.NumberFormat('de-DE', { style: 'currency', currency: String(row.currency || 'EUR') }).format(Number(v) / 100);
+        return new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: String(row.currency || DEFAULT_CURRENCY) }).format(Number(v) / 100);
       case 'tags':
       case 'json': {
         try {

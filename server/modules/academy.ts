@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -335,7 +336,7 @@ export const academyModule: Module = {
     router.post('/api/academy/sandbox', 'admin', async (ctx) => {
       const have = sandboxOf(app);
       if (have) return { ...have, created: false };
-      const loc = createLocation(db, SANDBOX_NAME, 'Europe/Berlin', { email: 'uebung@example.com', website: '' });
+      const loc = createLocation(db, SANDBOX_NAME, defaultTimezone(), { email: 'uebung@example.com', website: '' });
       db.run('INSERT INTO academy_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'sandbox', loc.id);
       const seeded = ctx.body?.demo === false ? 0 : await seedSandbox(app, loc.id);
       return { id: loc.id, name: loc.name, created: true, seeded };

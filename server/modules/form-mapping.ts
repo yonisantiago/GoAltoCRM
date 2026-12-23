@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { bad, notFound } from '../core/http.js';
@@ -240,7 +241,7 @@ export function checkSubmission(app: App, form: any, plan: Plan): void {
   const m: FormMapping | undefined = form.settings?.mapping;
   if (!m?.fields || !Object.keys(m.fields).length) return;
   const loc = form.location_id;
-  const tz = app.location(loc)?.timezone || 'Europe/Berlin';
+  const tz = app.location(loc)?.timezone || defaultTimezone();
   const out: Prepared = { objects: {}, skipped: [] };
   const reached = new Map(plan.reached.map((f) => [f.id, f]));
   for (const [fid, x] of Object.entries(m.fields)) {

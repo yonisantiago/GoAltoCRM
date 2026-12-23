@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Ctx } from '../core/http.js';
 import { HttpError, bad, notFound, str } from '../core/http.js';
 import type { Module } from '../core/app.js';
@@ -69,7 +70,7 @@ export const teamPeopleModule: Module = {
           away_now: isAway(app, ctx.locationId, p.id, new Date(), false),
           back_on: awayUntil(av),
           me: p.id === ctx.user?.id,
-          timezone: av.tz || tz || 'Europe/Berlin',
+          timezone: av.tz || tz || defaultTimezone(),
         };
       });
     });

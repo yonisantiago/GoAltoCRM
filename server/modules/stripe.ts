@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTaxRate } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, html, notFound, redirect, str, type Ctx } from '../core/http.js';
@@ -74,7 +75,7 @@ export const stripeModule: Module = {
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         kind TEXT NOT NULL, invoice_id TEXT, product_id TEXT, contact_id TEXT,
         url TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'payment',
-        amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR',
+        amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         status TEXT NOT NULL DEFAULT 'open', email TEXT NOT NULL DEFAULT '', payment_intent TEXT, subscription TEXT,
         meta TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, paid_at TEXT
       );
@@ -101,7 +102,7 @@ export const stripeModule: Module = {
     const money = (c: number, cur: string) => centsToMoney(c, cur.toUpperCase());
     const defaultTax = (locationId: string) => {
       const s = app.location(locationId)?.settings.invoices ?? {};
-      return s.small_business ? 0 : Number(s.tax_rate ?? 19);
+      return s.small_business ? 0 : Number(s.tax_rate ?? defaultTaxRate());
     };
     const push = (locationId: string, title: string, body: string, url: string) =>
       void Promise.resolve(app.services.pushNotify?.({ locationId, kind: 'payments', title, body, url, tag: `pay-${url}` })).catch(() => {});

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseRows } from '../core/db.js';
 import { bad, clampLimit, notFound, str } from '../core/http.js';
@@ -66,7 +67,7 @@ export const mkDeliverabilityModule: Module = {
   register(app) {
     const { db, router } = app;
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
     /** Real DNS lookups only on a running server (tests and offline runs check syntax and word lists only). */
     const resolver = (): DnsResolver | null => app.services.mkResolver ?? (app.config.tickMs > 0 ? defaultResolver() : null);
 

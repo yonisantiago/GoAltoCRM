@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseRows } from '../core/db.js';
 import { addDaysYmd, zonedToUtc } from '../core/time.js';
@@ -29,7 +30,7 @@ export async function runDateTriggers(app: Parameters<Module['register']>[0], at
     const field = String(c.field || 'date_of_birth');
     const loc = app.location(wf.location_id);
     if (!loc) continue;
-    const tz = loc.timezone || 'Europe/Berlin';
+    const tz = loc.timezone || defaultTimezone();
     const time = /^\d{2}:\d{2}$/.test(c.time ?? '') ? c.time : '09:00';
     const seen = app.db.get<{ at: string }>('SELECT at FROM date_trigger_seen WHERE workflow_id = ?', wf.id)?.at;
     const days = dueDays(at, tz, time, seen, wf.updated_at);

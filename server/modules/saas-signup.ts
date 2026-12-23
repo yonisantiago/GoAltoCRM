@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import { SESSION_COOKIE, type LocationRow, type Module } from '../core/app.js';
 import { HttpError, bad, html, notFound, redirect, type Ctx } from '../core/http.js';
 import { trimHits } from '../core/limits.js';
@@ -40,10 +41,10 @@ function throttled(key: string, max: number, windowMs = 60 * 60_000): boolean {
 }
 
 const euro = (cents: number, currency: string) => {
-  const s = new Intl.NumberFormat('de-DE', { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100);
+  const s = new Intl.NumberFormat(contentLocale(), { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100);
   return s;
 };
-const n = (v: number) => v.toLocaleString('de-DE');
+const n = (v: number) => v.toLocaleString(contentLocale());
 
 const SIGNUP_CSS = `<style>
 .saas { max-width: 1040px; margin: 0 auto; padding: 36px 16px 56px; }
@@ -180,7 +181,7 @@ export const saasSignupModule: Module = {
       const plan = planById(app, signup.plan_id);
       if (!plan) throw new Error('Tarif nicht gefunden');
       const s = saasSettings(app);
-      const loc = createLocation(db, signup.company, 'Europe/Berlin', { email: signup.email, phone: signup.phone });
+      const loc = createLocation(db, signup.company, defaultTimezone(), { email: signup.email, phone: signup.phone });
       const snapId = plan.snapshot_id || s.default_snapshot_id;
       const snap = snapId ? db.get('SELECT * FROM snapshots WHERE id = ?', snapId) : undefined;
       if (snap) {

@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone, isContentLang } from '../core/region.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { App, Module } from '../core/app.js';
 import { domainAlias, normalizeDomain } from '../core/domains.js';
@@ -232,8 +233,9 @@ export const agencyModule: Module = {
     router.post('/api/agency/clients', 'admin', async (ctx) => {
       const b = ctx.body ?? {};
       const name = str(b.name, 'Firmenname', { required: true, max: 120 });
-      const tz = str(b.timezone, 'Zeitzone') || 'Europe/Berlin';
+      const tz = str(b.timezone, 'Zeitzone') || defaultTimezone();
       if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
+      if (b.content_lang !== undefined && !isContentLang(b.content_lang)) throw bad('Unbekannte Sprache');
       const snap = b.snapshot_id ? db.get('SELECT * FROM snapshots WHERE id = ?', b.snapshot_id) : undefined;
       if (b.snapshot_id && !snap) throw bad('Snapshot nicht gefunden');
       const login = b.user?.email ? b.user : undefined;
@@ -244,7 +246,7 @@ export const agencyModule: Module = {
       // Hashed before anything is written: the await must not split the sub-account from its login.
       const passwordHash = login ? await hashPasswordAsync(String(login.password)) : '';
       if (login && db.get('SELECT id FROM users WHERE email = ?', String(login.email).trim().toLowerCase())) throw bad('E-Mail für den Login ist schon vergeben');
-      const loc = createLocation(db, name, tz, { email: b.email, phone: b.phone, website: b.website, address: b.address });
+      const loc = createLocation(db, name, tz, { email: b.email, phone: b.phone, website: b.website, address: b.address, ...(b.content_lang === undefined ? {} : { settings: { email: { provider: 'log' }, sms: { provider: 'log' }, content_lang: b.content_lang } }) });
       let created;
       if (snap) {
         const data = validateSnapshot(JSON.parse(snap.data));
@@ -271,7 +273,7 @@ export const agencyModule: Module = {
       const locId = str(ctx.body.location_id, 'Sub-Account', { required: true });
       const loc = app.location(locId);
       if (!loc) throw notFound('Sub-Account nicht gefunden');
-      const row = { id: id(), name: str(ctx.body.name, 'Name') || `${loc.name} (${new Date().toLocaleDateString('de-DE')})`, description: str(ctx.body.description, 'Beschreibung', { max: 2000 }), source_location_id: locId, data: JSON.stringify(ctx.body.include_knowledge ? exportSnapshot(app, locId) : withoutKnowledge(exportSnapshot(app, locId))), created_at: now() };
+      const row = { id: id(), name: str(ctx.body.name, 'Name') || `${loc.name} (${new Date().toLocaleDateString(contentLocale())})`, description: str(ctx.body.description, 'Beschreibung', { max: 2000 }), source_location_id: locId, data: JSON.stringify(ctx.body.include_knowledge ? exportSnapshot(app, locId) : withoutKnowledge(exportSnapshot(app, locId))), created_at: now() };
       db.insert('snapshots', row);
       return out(row);
     });

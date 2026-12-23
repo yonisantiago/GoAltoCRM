@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { toCsv } from '../core/csv.js';
 import { parseJson } from '../core/db.js';
@@ -48,7 +49,7 @@ export const siteAnalyticsModule: Module = {
       CREATE TABLE site_conversions (
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         funnel_id TEXT NOT NULL REFERENCES funnels(id) ON DELETE CASCADE, page_id TEXT NOT NULL,
-        kind TEXT NOT NULL, ref_id TEXT NOT NULL DEFAULT '', amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR',
+        kind TEXT NOT NULL, ref_id TEXT NOT NULL DEFAULT '', amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         day TEXT NOT NULL, created_at TEXT NOT NULL
       );
       CREATE INDEX site_conversions_funnel ON site_conversions(funnel_id, day);
@@ -57,7 +58,7 @@ export const siteAnalyticsModule: Module = {
   ],
   register(app: App) {
     const { db, router } = app;
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
     const today = (loc: string) => ymdInTz(new Date(), tzOf(loc));
 
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
@@ -145,9 +146,9 @@ export const siteAnalyticsModule: Module = {
       return page ? { funnel_id: funnel.id, page_id: page.id } : undefined;
     }
     const countable = (funnelId: string) => parseJson(db.get('SELECT settings FROM funnels WHERE id = ?', funnelId), ['settings'])?.settings?.analytics?.enabled !== false;
-    function convert(loc: string, where: { funnel_id: string; page_id: string }, kind: string, ref: string, cents = 0, currency = 'EUR') {
+    function convert(loc: string, where: { funnel_id: string; page_id: string }, kind: string, ref: string, cents = 0, currency = DEFAULT_CURRENCY) {
       if (!countable(where.funnel_id)) return;
-      db.insert('site_conversions', { id: id(), location_id: loc, funnel_id: where.funnel_id, page_id: where.page_id, kind, ref_id: String(ref ?? '').slice(0, 80), amount_cents: Math.max(0, Math.round(cents || 0)), currency: String(currency || 'EUR').toUpperCase().slice(0, 3), day: today(loc), created_at: now() });
+      db.insert('site_conversions', { id: id(), location_id: loc, funnel_id: where.funnel_id, page_id: where.page_id, kind, ref_id: String(ref ?? '').slice(0, 80), amount_cents: Math.max(0, Math.round(cents || 0)), currency: String(currency || DEFAULT_CURRENCY).toUpperCase().slice(0, 3), day: today(loc), created_at: now() });
     }
 
     app.events.on('form.submitted', (e) => {
@@ -333,7 +334,7 @@ export const siteAnalyticsModule: Module = {
     });
 
     // --- board widget -----------------------------------------------------------------------------------------------------------
-    const euro = (c: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(c / 100);
+    const euro = (c: number) => new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: DEFAULT_CURRENCY, maximumFractionDigits: 0 }).format(c / 100);
     const rate = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} %`;
     try {
       boardWidgets(app).register({

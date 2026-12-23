@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, num, str } from '../core/http.js';
@@ -37,7 +38,7 @@ export const adsModule: Module = {
       CREATE TABLE ads_daily (
         location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, platform TEXT NOT NULL, campaign_id TEXT NOT NULL,
         campaign_name TEXT NOT NULL DEFAULT '', date TEXT NOT NULL, spend_cents INTEGER NOT NULL DEFAULT 0, impressions INTEGER NOT NULL DEFAULT 0,
-        clicks INTEGER NOT NULL DEFAULT 0, leads INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR', updated_at TEXT NOT NULL,
+        clicks INTEGER NOT NULL DEFAULT 0, leads INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', updated_at TEXT NOT NULL,
         PRIMARY KEY (location_id, platform, campaign_id, date)
       );
       CREATE TABLE ads_capi_log (
@@ -138,7 +139,7 @@ export const adsModule: Module = {
     });
 
     // --- sync ----------------------------------------------------------------------------------------
-    const ymd = (locationId: string, daysAgo: number) => ymdInTz(new Date(Date.now() - daysAgo * 864e5), app.location(locationId)?.timezone || 'Europe/Berlin');
+    const ymd = (locationId: string, daysAgo: number) => ymdInTz(new Date(Date.now() - daysAgo * 864e5), app.location(locationId)?.timezone || defaultTimezone());
 
     async function pull(locationId: string, platform: Platform, since: string, until: string): Promise<AdsDay[]> {
       const a = account(locationId, platform);
@@ -210,7 +211,7 @@ export const adsModule: Module = {
     // --- report: spend × attribution ------------------------------------------------------------------
     /** Spend per campaign joined with attribution (CPL, ROAS); also used by the ads manager's campaign list. */
     const buildReport = (locationId: string, from: string, to: string, model: 'first' | 'last') => {
-      const tz = app.location(locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(locationId)?.timezone || defaultTimezone();
       const campaigns = db.all(
         `SELECT platform, campaign_id, MAX(campaign_name) AS campaign_name, SUM(spend_cents) AS spend_cents, SUM(impressions) AS impressions, SUM(clicks) AS clicks,
            SUM(leads) AS platform_leads, MAX(currency) AS currency

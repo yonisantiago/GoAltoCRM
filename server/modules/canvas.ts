@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
@@ -624,7 +625,7 @@ export const canvasModule: Module = {
     });
     router.post('/api/canvas/:id/snapshots', 'location', (ctx) => {
       const { board } = loadBoard(app, ctx, ctx.params.id, 'edit');
-      const s = createSnapshot(app, board.id, str(ctx.body?.name, 'Name', { max: 200 }) || `Version vom ${new Date().toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`, false, actorOf(app, ctx));
+      const s = createSnapshot(app, board.id, str(ctx.body?.name, 'Name', { max: 200 }) || `Version vom ${new Date().toLocaleString(contentLocale(), { timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone() })}`, false, actorOf(app, ctx));
       return { ...s, name: board.name };
     });
     router.get('/api/canvas/:id/snapshots/:sid/svg', 'location', (ctx) => {

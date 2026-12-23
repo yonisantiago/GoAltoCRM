@@ -1,3 +1,4 @@
+import { defaultTax } from '../region';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Check, Field, Input, Select, Spinner, act, confirmAsk, useLoad } from '../ui';
@@ -117,7 +118,7 @@ export function InvoiceSettings() {
         <h3 style={{ marginTop: 0, marginBottom: 8 }}>{t('Steuer und Zahlung')}</h3>
         <div className="grid2">
           <Field label={t('Standard-USt %')}>
-            <Input type="number" value={s.tax_rate ?? 19} onChange={(v) => set({ tax_rate: Number(v) })} />
+            <Input type="number" value={s.tax_rate ?? defaultTax()} onChange={(v) => set({ tax_rate: Number(v) })} />
           </Field>
           <Field label={t('Zahlungsziel (Tage)')}>
             <Input type="number" value={s.payment_terms_days ?? 14} onChange={(v) => set({ payment_terms_days: Number(v) })} />

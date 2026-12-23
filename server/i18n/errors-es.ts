@@ -8,6 +8,7 @@ import { makeTranslator } from './translate.js';
  * without an entry stays German.
  */
 export const ERRORS_ES: Record<string, string> = {
+  "Unbekannte Sprache": "Idioma desconocido",
   // AI readiness notices
   "Die KI wird pro Sub-Account freigeschaltet: Einstellungen → KI-Assistent einschalten und unter „KI-Anbieter“ eine Verbindung hinterlegen (Anthropic, OpenAI oder jeder OpenAI-kompatible Dienst wie OpenRouter) – oder die Agentur hinterlegt eine Verbindung für alle.": "La IA se activa por subcuenta: activa Configuración → Asistente de IA y registra una conexión en «Proveedores de IA» (Anthropic, OpenAI o cualquier servicio compatible con OpenAI, como OpenRouter), o la agencia registra una conexión para todos.",
   "Der KI-Assistent ist aus.": "El asistente de IA está desactivado.",

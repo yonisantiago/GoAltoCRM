@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import { addDaysYmd, isValidTz, zonedToUtc } from '../core/time.js';
 
 /** A busy period from an outside calendar. */
@@ -10,7 +11,7 @@ export interface BusyEvent {
 
 /** Outlook writes Windows zone names; map the common ones. */
 const WINDOWS_TZ: Record<string, string> = {
-  'W. Europe Standard Time': 'Europe/Berlin',
+  'W. Europe Standard Time': defaultTimezone(),
   'Central Europe Standard Time': 'Europe/Budapest',
   'Romance Standard Time': 'Europe/Paris',
   'GMT Standard Time': 'Europe/London',
@@ -61,7 +62,7 @@ const DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
  * Busy events between `from` and `to`. Handles single events, DAILY/WEEKLY/MONTHLY repeats with
  * INTERVAL, COUNT, UNTIL, BYDAY (weekly) and EXDATE; skips free (TRANSPARENT) and cancelled events.
  */
-export function parseIcsBusy(text: string, from: Date, to: Date, fallbackTz = 'Europe/Berlin'): BusyEvent[] {
+export function parseIcsBusy(text: string, from: Date, to: Date, fallbackTz = defaultTimezone()): BusyEvent[] {
   const out: BusyEvent[] = [];
   let ev: Prop[] | null = null;
   for (const line of unfold(text)) {
@@ -119,7 +120,7 @@ function expand(props: Prop[], from: Date, to: Date, tz: string): BusyEvent[] {
     return list;
   }
   // Walk occurrences in the event's wall-clock time so DST shifts keep the local hour.
-  const localHm = new Intl.DateTimeFormat('de-DE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(start.at);
+  const localHm = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(start.at);
   const localYmd = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(start.at);
   const at = (ymd: string) => (start.allDay ? zonedToUtc(ymd, '00:00', tz) : zonedToUtc(ymd, localHm, tz));
   let n = 0;

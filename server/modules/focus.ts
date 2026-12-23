@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, str, type Ctx } from '../core/http.js';
 import { now } from '../core/util.js';
@@ -138,7 +139,7 @@ export const focusModule: Module = {
       let plan: ValidTile[] = [];
       if (!note) {
         try {
-          const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+          const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
           const types = focusTypes(reg);
           const prompt = focusPrompt({ today: ymdInTz(new Date(), tz), tz, person: ctx.user?.name ?? 'Unbekannt', lang: input.lang, catalogue: types.map((d) => reg.describe(d)), context: await viewerContext(ctx), history: input.history, request: input.text });
           const system = FOCUS_SYSTEM.replace('{brand}', String(app.services.brandName?.() ?? 'HyperLevel')).replace('{lang}', input.lang === 'en' ? 'Englisch' : input.lang === 'es' ? 'Spanisch' : 'Deutsch');

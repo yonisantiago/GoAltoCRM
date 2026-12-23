@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import { createHmac } from 'node:crypto';
 import type { App, LocationRow } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -245,7 +246,7 @@ export function productInfo(app: App, locationId: string, productId: string | nu
   return {
     id: p.id,
     name: p.name,
-    currency: String(p.currency || 'EUR').toUpperCase(),
+    currency: String(p.currency || DEFAULT_CURRENCY).toUpperCase(),
     price_cents: p.price_cents,
     gross_cents: gross,
     tax,

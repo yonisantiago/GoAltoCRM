@@ -1,0 +1,18 @@
+/* Light/dark, colour themes and accent colours in the sidebar's account corner (QuickLook.tsx). */
+.quick-look-pop { position: fixed; z-index: 60; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, .25); padding: 12px; }
+.quick-look-pop h3 { margin: 14px 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.quick-look-pop button { font: inherit; cursor: pointer; }
+.quick-look-pop button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ql-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 9px; background: var(--bg); }
+.ql-modes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font-size: 13px; }
+.ql-modes button[aria-checked='true'] { background: var(--panel); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.ql-themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ql-themes button { position: relative; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(90deg, var(--ql-side) 38%, var(--ql-bg) 38%); }
+.ql-themes i { position: absolute; right: 7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--ql-acc); }
+.ql-themes button[aria-checked='true'], .ql-accents button[aria-checked='true'] { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ql-accents { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ql-accents button { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 50%; }
+.ql-accents .ql-auto { width: auto; padding: 0 10px; border-radius: 13px; background: transparent; color: var(--text); font-size: 12px; }
+.quick-look-pop .ql-more { width: 100%; min-height: 40px; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; }
+.quick-look-pop .ql-more:hover { background: var(--brand-soft); }
+@media (pointer: coarse) { .ql-modes button, .ql-themes button { min-height: 44px; } .ql-accents button { width: 36px; height: 36px; } .ql-accents .ql-auto { border-radius: 18px; } }

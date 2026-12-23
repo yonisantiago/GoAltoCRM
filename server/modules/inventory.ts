@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { bad, clampLimit, notFound, num, str, type Ctx } from '../core/http.js';
 import { addDaysYmd, zonedToUtc } from '../core/time.js';
@@ -393,7 +394,7 @@ export const inventoryModule: Module = {
       const from = ctx.query.get('from');
       const to = ctx.query.get('to');
       // days of the sub-account's calendar, not UTC days
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const ymd = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
       if (ymd(from)) (where.push('m.created_at >= ?'), params.push(zonedToUtc(from!, '00:00', tz).toISOString()));
       if (ymd(to)) (where.push('m.created_at < ?'), params.push(zonedToUtc(addDaysYmd(to!, 1), '00:00', tz).toISOString()));

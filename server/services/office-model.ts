@@ -3,6 +3,7 @@
  * commands and edit locks are checked. Pure code without Node or browser APIs – modules/office*.ts and services/office-*.ts decide
  * with it, the web app (web/src/pages/Office*.tsx) reads the same tables. Contract and limits: docs/office.md.
  */
+import { contentLocale, defaultTimezone } from '../core/region.js';
 
 export type OfficeKind = 'docx' | 'xlsx' | 'pptx' | 'pdf';
 export const OFFICE_KINDS: OfficeKind[] = ['docx', 'xlsx', 'pptx', 'pdf'];
@@ -165,7 +166,7 @@ export const lockAllows = (l: LockRow | undefined | null, userId: string | null 
   return !a || (!!userId && a.user_id === userId);
 };
 
-export const lockMessage = (l: LockRow) => `${l.user_name || 'Jemand'} bearbeitet die Datei gerade – sie ist bis ${new Date(l.expires_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })} Uhr gesperrt. Schreibgeschützt öffnen oder später erneut versuchen.`;
+export const lockMessage = (l: LockRow) => `${l.user_name || 'Jemand'} bearbeitet die Datei gerade – sie ist bis ${new Date(l.expires_at).toLocaleTimeString(contentLocale(), { hour: '2-digit', minute: '2-digit', timeZone: defaultTimezone() })} Uhr gesperrt. Schreibgeschützt öffnen oder später erneut versuchen.`;
 
 /** How a version's author shows in the history. */
 export function authorLabel(v: { author_name: string; author_kind: string }): string {

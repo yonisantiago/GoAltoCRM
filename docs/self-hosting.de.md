@@ -14,7 +14,11 @@ Alle Variablen sind optional außer `PGHL_BASE_URL`; vieles lässt sich auch in 
 | --- | --- |
 | `PGHL_BASE_URL` | Öffentliche Adresse für Links in Mails (Buchung, Rechnung, Abmelden). **Setzen.** |
 | `PGHL_DOMAIN` | Domain für das mitgelieferte Caddy (`docker compose --profile caddy`) und das Traefik-Beispiel; wird von `scripts/install.sh` gesetzt |
-| `PGHL_TIMEZONE` | Zeitzone des ersten Sub-Accounts und des nächtlichen Demo-Resets (Standard `Europe/Berlin`) |
+| `PGHL_TIMEZONE` | Zeitzone des ersten Sub-Accounts und des nächtlichen Demo-Resets (Standard `America/New_York`) |
+| `PGHL_DEFAULT_LANG` | Sprache der Texte für Kunden, wenn ein Sub-Account keine gewählt hat, und der App, wenn der Browser keine unterstützte Sprache verlangt: `en` (Standard), `es` oder `de` |
+| `PGHL_DEFAULT_CURRENCY` | Währung neuer Preise, Deals und Rechnungen (Standard `USD`) |
+| `PGHL_DEFAULT_TAX_RATE` | Umsatzsteuer neuer Preise und Positionen in Prozent (Standard `0`, mit `EUR` `19`) |
+| `PGHL_DEFAULT_COUNTRY_CODE` | Ländervorwahl für Telefonnummern ohne eine (Standard `+1`) |
 | `PGHL_DATA_DIR` | Datenbank, Uploads, Schlüssel (Standard `./data`, im Container `/data`) |
 | `PORT`, `PGHL_PORT` | Port (Standard 4700) |
 | `PGHL_HOST`, `PGHL_WEB_DIR` | Lausch-Adresse (Standard `127.0.0.1`, mit `PGHL_BEHIND_PROXY=1` `0.0.0.0`) und Ordner der gebauten Oberfläche (Standard `./dist-web`) |

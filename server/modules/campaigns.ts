@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { smartListById, type ListReader } from '../services/smart-lists.js';
 import type { Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -239,7 +240,7 @@ export const campaignsModule: Module = {
     router.get('/api/campaigns/:id/sto', 'location', (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      const tz = app.location(ctx.locationId)?.timezone ?? 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone ?? defaultTimezone();
       const contacts = audience(app, ctx.locationId, c.filter, ctx).filter((x) => reachable(x, c.channel));
       const hours = planHours(loadBuckets(app, ctx.locationId), tz, getSettings(app, ctx.locationId).sto.default_hour);
       const spread = new Array<number>(24).fill(0);

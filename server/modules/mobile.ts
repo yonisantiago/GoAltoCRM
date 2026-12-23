@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { IncomingMessage } from 'node:http';
 import type { Module } from '../core/app.js';
 import { cached } from '../core/cache.js';
@@ -378,11 +379,11 @@ export const mobileModule: Module = {
       relay(ctx);
       const loc = bodyLocation(app, ctx, ctx.body?.location_id);
       const text = str(ctx.body?.text, 'Text', { required: true, max: 4000 });
-      const tz = loc.timezone || 'Europe/Berlin';
+      const tz = loc.timezone || defaultTimezone();
       let ai: any = null;
       if (app.services.aiRun && app.services.aiReady?.(loc.id) === null) {
         try {
-          const today = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
+          const today = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
           const r = await app.services.aiRun({
             locationId: loc.id,
             purpose: 'mobile_capture',
@@ -482,7 +483,7 @@ export const mobileModule: Module = {
       const i = e.data.invoice ?? {};
       if (!i.id) return;
       const c = contactOf(e.locationId, i.contact_id);
-      feed({ locationId: e.locationId, type: 'payment', area: 'payments', title: `Zahlung erhalten: ${centsToMoney(Number(i.total_cents ?? 0), i.currency || 'EUR')}`, body: [i.number ? `Rechnung ${i.number}` : '', c ? who(c) : '', e.data.via ? `via ${e.data.via}` : ''].filter(Boolean).join(' · '), link: `/app/invoices/${i.id}`, ref: `payment:${i.id}` });
+      feed({ locationId: e.locationId, type: 'payment', area: 'payments', title: `Zahlung erhalten: ${centsToMoney(Number(i.total_cents ?? 0), i.currency || DEFAULT_CURRENCY)}`, body: [i.number ? `Rechnung ${i.number}` : '', c ? who(c) : '', e.data.via ? `via ${e.data.via}` : ''].filter(Boolean).join(' · '), link: `/app/invoices/${i.id}`, ref: `payment:${i.id}` });
     });
     const site = (down: boolean) => (e: { locationId: string; data: Record<string, any> }) => {
       const name = app.location(e.locationId)?.name ?? 'Projekt';
@@ -511,7 +512,7 @@ export const mobileModule: Module = {
       let n = 0;
       for (const t of rows) {
         const dateOnly = /T00:00:00(\.000)?Z$/.test(t.due_at);
-        const when = dateOnly ? zonedToUtc(t.due_at.slice(0, 10), '08:00', t.timezone || 'Europe/Berlin').getTime() : Date.parse(t.due_at);
+        const when = dateOnly ? zonedToUtc(t.due_at.slice(0, 10), '08:00', t.timezone || defaultTimezone()).getTime() : Date.parse(t.due_at);
         if (!(when <= at.getTime() && when > at.getTime() - 864e5)) continue;
         n += feed({ locationId: t.location_id, type: 'task_due', area: 'tasks', title: `Fällig: ${t.title}`, body: t.description ?? '', link: '/app/tasks', ref: `task_due:${t.id}:${t.due_at}`, userId: t.assigned_to || null });
       }

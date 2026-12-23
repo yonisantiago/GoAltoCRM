@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, createReadStream } from 'node:fs';
 import { extname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -568,7 +569,7 @@ export const videoRecycleModule: Module = {
       const s = ap.settings;
       const state = ap.state;
       const ctx = systemCtx(loc, ap.user_id);
-      const tz = app.location(loc)?.timezone || 'Europe/Berlin';
+      const tz = app.location(loc)?.timezone || defaultTimezone();
       const notes: string[] = [];
       const channels = await socialChannels(ctx);
       const chosen = channels.filter((c) => s.integration_ids.includes(c.id) && !c.disabled);

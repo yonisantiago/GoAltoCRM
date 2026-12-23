@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { bad, notFound, str, type Ctx } from '../core/http.js';
 import { zonedToUtc } from '../core/time.js';
@@ -80,7 +81,7 @@ export const contactFollowupModule: Module = {
     /** A day ("2026-11-20") means the start of that day in the sub-account's time zone. */
     const dueOf = (ctx: Ctx, v: unknown): string => {
       const s = str(v, 'Datum', { required: true, max: 40 });
-      const tz = app.location(ctx.locationId!)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId!)?.timezone || defaultTimezone();
       const d = DAY.test(s) ? zonedToUtc(s, '00:00', tz) : new Date(s);
       if (Number.isNaN(d.getTime())) throw bad('Datum: YYYY-MM-DD oder ISO-Zeitpunkt');
       if (d.getTime() > Date.now() + 5 * 365 * 86_400_000) throw bad('Wiedervorlage höchstens 5 Jahre im Voraus');

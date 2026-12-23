@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, num, str, type Ctx } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -164,7 +165,7 @@ export const aiAssistantModule: Module = {
       const alt = altProvider(locId);
       return alt ? !!alt.apiKey : !!keyFor(locId);
     };
-    const tzOf = (locId: string) => app.location(locId)?.timezone || 'Europe/Berlin';
+    const tzOf = (locId: string) => app.location(locId)?.timezone || defaultTimezone();
 
     // --- usage log & budget ---------------------------------------------------------------
     const usageSince = (locId: string, since: string) =>

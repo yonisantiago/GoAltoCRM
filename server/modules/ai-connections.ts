@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx, type User } from '../core/http.js';
 import { monthStart, withDefaults } from '../services/ai-context.js';
@@ -592,7 +593,7 @@ export const aiConnectionsModule: Module = {
       return ctx.user;
     };
     const usageByConnection = (locId: string, isAdmin: boolean) => {
-      const since = monthStart(app.location(locId)?.timezone || 'Europe/Berlin').slice(0, 10);
+      const since = monthStart(app.location(locId)?.timezone || defaultTimezone()).slice(0, 10);
       const rows = db.all(
         `SELECT connection_id, SUM(calls) AS calls, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(cost_micros) AS cost FROM ai_connection_usage WHERE day >= ? ${isAdmin ? '' : 'AND location_id = ?'} GROUP BY connection_id`,
         since,

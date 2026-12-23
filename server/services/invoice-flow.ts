@@ -1,3 +1,4 @@
+import { defaultTaxRate, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str } from '../core/http.js';
@@ -63,7 +64,7 @@ export type Inv = Record<string, any> & {
   snapshot: DocSnapshot | null;
 };
 
-export const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? 'Europe/Berlin';
+export const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? defaultTimezone();
 export const billingSettings = (app: App, loc: string): Record<string, any> => app.location(loc)?.settings.invoices ?? {};
 
 export function parseInv(row: any): Inv {
@@ -631,7 +632,7 @@ export function createCreditNote(app: App, loc: string, invoiceId: string, input
   } else {
     const source = input.items !== undefined ? input.items : input.copy ? orig.items : undefined;
     if (!Array.isArray(source) || !source.length) throw bad('Bitte die gutzuschreibenden Positionen angeben');
-    items = cleanItems(source, orig.items[0]?.tax_rate ?? 19, mode).map((it, i) => {
+    items = cleanItems(source, orig.items[0]?.tax_rate ?? defaultTaxRate(), mode).map((it, i) => {
       if (it.qty <= 0) throw bad(`Position ${i + 1}: die Menge muss größer als 0 sein`);
       if (it.price_cents < 0) throw bad(`Position ${i + 1}: der Preis darf nicht negativ sein (die Gutschrift macht daraus den Abzug)`);
       return it;

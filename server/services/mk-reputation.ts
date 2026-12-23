@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import type { App } from '../core/app.js';
 
 /**
@@ -54,7 +55,7 @@ export interface Issue {
   tip: string;
 }
 
-const pct = (r: number) => `${(Math.round(r * 10_000) / 100).toLocaleString('de-DE')} %`;
+const pct = (r: number) => `${(Math.round(r * 10_000) / 100).toLocaleString(contentLocale())} %`;
 
 /** The verdict for some counts: ok, warn or critical (or "few" when there is too little data to say). */
 export function judge(c: Counts): { level: Level; issues: Issue[]; rates: Rates } {

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, str, type User } from '../core/http.js';
@@ -215,7 +216,7 @@ export function fromStripeSub(app: App, sub: any, cur?: Pick<Subscription, 'stat
 }
 
 const STATUS_LABEL: Record<SubStatus, string> = { trialing: 'Testphase', active: 'aktiv', past_due: 'Zahlung offen', paused: 'pausiert', canceled: 'beendet' };
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(contentLocale(), { timeZone: defaultTimezone() }) : '');
 
 /** The banner a sub-account shows for its billing state (or null). */
 export function bannerFor(sub: Subscription, plan: Plan): { tone: 'info' | 'warn' | 'error'; text: string; action?: 'portal' | 'undo_cancel' } | null {
@@ -278,7 +279,7 @@ export const saasModule: Module = {
       '001-init',
       `
       CREATE TABLE saas_plans (
-        id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL DEFAULT 'EUR',
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         price_month_cents INTEGER NOT NULL DEFAULT 0, price_year_cents INTEGER NOT NULL DEFAULT 0, trial_days INTEGER NOT NULL DEFAULT 0,
         features TEXT NOT NULL DEFAULT '[]', limits TEXT NOT NULL DEFAULT '{}', overage TEXT NOT NULL DEFAULT '{}', markup_percent REAL,
         snapshot_id TEXT, public INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0,
@@ -301,7 +302,7 @@ export const saasModule: Module = {
       );
       CREATE TABLE saas_usage_reports (
         location_id TEXT NOT NULL, month TEXT NOT NULL, metric TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
-        amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR', stripe_id TEXT NOT NULL DEFAULT '',
+        amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', stripe_id TEXT NOT NULL DEFAULT '',
         error TEXT NOT NULL DEFAULT '', reported_at TEXT NOT NULL, PRIMARY KEY (location_id, month, metric)
       );
       CREATE TABLE saas_events (id TEXT PRIMARY KEY, location_id TEXT, type TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', at TEXT NOT NULL);
@@ -829,7 +830,7 @@ export const saasModule: Module = {
                   ...(sub.stripe_subscription && sub.status !== 'canceled' ? { subscription: sub.stripe_subscription } : {}),
                   currency: plan.currency.toLowerCase(),
                   amount: c.amount_cents,
-                  description: `Mehrverbrauch ${LIMITS[metric as LimitKey].replace(' pro Monat', '')} ${u.month}: ${c.qty.toLocaleString('de-DE')} über Inklusiv-Kontingent`,
+                  description: `Mehrverbrauch ${LIMITS[metric as LimitKey].replace(' pro Monat', '')} ${u.month}: ${c.qty.toLocaleString(contentLocale())} über Inklusiv-Kontingent`,
                   metadata: { saas_location_id: sub.location_id, month: u.month, metric, quantity: String(c.qty) },
                 },
                 { idempotencyKey: `saas-usage-${sub.location_id}-${u.month}-${metric}` },
@@ -904,10 +905,10 @@ export const saasModule: Module = {
         .slice(0, 25)
         .map((s) => {
           const p = plans.get(s.plan_id);
-          return { location_id: s.location_id, name: s.name, plan: p?.name ?? '', date: s.current_period_end, amount_cents: p ? priceOf(p, s.interval) : 0, currency: p?.currency ?? 'EUR', interval: s.interval, status: s.status, ends: !!s.cancel_at_period_end };
+          return { location_id: s.location_id, name: s.name, plan: p?.name ?? '', date: s.current_period_end, amount_cents: p ? priceOf(p, s.interval) : 0, currency: p?.currency ?? DEFAULT_CURRENCY, interval: s.interval, status: s.status, ends: !!s.cancel_at_period_end };
         });
       return {
-        currency: currency || allPlans()[0]?.currency || 'EUR',
+        currency: currency || allPlans()[0]?.currency || DEFAULT_CURRENCY,
         mrr_cents: mrr,
         arr_cents: mrr * 12,
         counts,
