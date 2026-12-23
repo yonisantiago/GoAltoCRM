@@ -11,10 +11,11 @@ import { DEFAULT_TEXTS } from './data/defaults.js';
  */
 const ROUTES =
   /^\/api\/(?:[\w/-]*\/)?(?:[\w-]*settings|accounting|focus|quotes|conversions|hr|defaults|import|books-sync|sandbox|dunning|review-sources|genmedia|umzug|templates|system-mails|checklist-templates|role-templates|meta|presets|mcp-presets|status|policy|kinds|catalog|workflow-catalog|actions|triggers|sources|access|issues|warmup|registry|referrals|flags|push|reply-settings|channels|chat|livechat|cmp|consent|dunning|helpdesk|pipelines|contact-duplicates|mailbox-push|companion|views|video-testimonials|bootstrap)(?:\/|$)/;
-export const hasReadyTexts = (path: string): boolean => ROUTES.test(path);
+/** The form templates arrive translated already; their fields are the new form's content. */
+export const hasReadyTexts = (path: string): boolean => ROUTES.test(path) && !path.startsWith('/api/forms/');
 
 /** Fields that hold ids, code, or what people typed. */
-const SKIP = /(?:^|_)(?:id|ids|key|slug|url|html|css|js|token|email|phone|created_by_name|contact|contacts|messages|body_html)$/;
+const SKIP = /(?:^|_)(?:id|ids|key|slug|url|html|css|js|token|email|phone|created_by_name|contact|contacts|messages|sample|samples|body_html)$/;
 
 export function readyTexts<T>(value: T, ui: DataLang, content: ContentLang): T {
   const labels = textsOf(DEFAULT_TEXTS, ui);
@@ -25,7 +26,7 @@ export function readyTexts<T>(value: T, ui: DataLang, content: ContentLang): T {
   };
   const walk = (v: unknown, key: string, depth: number): unknown => {
     if (typeof v === 'string') return SKIP.test(key) ? v : one(v);
-    if (!v || typeof v !== 'object' || depth > 10) return v;
+    if (!v || typeof v !== 'object' || depth > 10 || key === 'sample' || key === 'samples') return v;
     if (Array.isArray(v)) return v.map((x) => walk(x, key, depth + 1));
     if ((Object.getPrototypeOf(v) ?? Object.prototype) !== Object.prototype) return v;
     // { Deals: 2, Aktivitäten: 5 } – what hangs on a contact, counted by its label

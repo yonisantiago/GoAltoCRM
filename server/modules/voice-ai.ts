@@ -1,4 +1,4 @@
-import { withLocationLang } from '../core/region.js';
+import { locationLang, withLocationLang } from '../core/region.js';
 import { ct } from '../i18n/content.js';
 import type { LocationRow, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -784,6 +784,8 @@ export const voiceAiModule: Module = {
     // --- API -----------------------------------------------------------------------------------
     const settingsOut = (locId: string, lang: DataLang | null) => {
       const s = load(locId);
+      /** The voices of the sub-account's customer language come first. */
+      const speaks = (voice: string) => voiceLang(voice) === locationLang(app.location(locId));
       const cfg = telephonyConfig(app, locId);
       const problem: string | null = app.services.aiReady ? app.services.aiReady(locId) : 'Das Modul KI-Assistent fehlt.';
       const since = new Date(Date.now() - 30 * 864e5).toISOString();
@@ -791,7 +793,7 @@ export const voiceAiModule: Module = {
       return {
         settings: s,
         // the voices' labels in the web app's language (server/i18n/data/status.ts); ai_problem is translated in send()
-        voices: localizeData(VOICES, lang, STATUS_TEXTS, ['label']),
+        voices: localizeData([...VOICES].sort((a, b) => Number(speaks(b.id)) - Number(speaks(a.id))), lang, STATUS_TEXTS, ['label']),
         outcomes: OUTCOMES,
         calendars: db.all('SELECT id, name, active, slug FROM calendars WHERE location_id = ? ORDER BY name', locId),
         pipelines: parseRows(db.all('SELECT id, name, stages FROM pipelines WHERE location_id = ? ORDER BY name', locId), ['stages']),
