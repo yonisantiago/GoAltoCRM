@@ -1,4 +1,4 @@
-import { euroHome } from '../../../server/core/region';
+import { euroHome, homeCountry } from '../../../server/core/region';
 import { defaultTax } from '../region';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
@@ -53,7 +53,7 @@ export function InvoiceSettings() {
       <div className="card">
         <h3 style={{ marginTop: 0, marginBottom: 8 }}>{t('Absender auf Rechnungen')}</h3>
         <p className="muted small" style={{ marginTop: 0 }}>
-          {t('Das sind Pflichtangaben nach § 14 UStG – und für die XRechnung. Firmenname, E-Mail und Telefon kommen aus „Firma“.')}
+          {euroHome() ? t('Das sind Pflichtangaben nach § 14 UStG – und für die XRechnung. Firmenname, E-Mail und Telefon kommen aus „Firma“.') : t('Steht oben auf jeder Rechnung. Firmenname, E-Mail und Telefon kommen aus „Firma“.')}
         </p>
         <Field label={t('Straße und Hausnummer')}>
           <Input value={s.street} onChange={(v) => set({ street: v })} />
@@ -62,24 +62,24 @@ export function InvoiceSettings() {
           <Field label={t('PLZ')}>
             <Input value={s.postal_code} onChange={(v) => set({ postal_code: v })} />
           </Field>
-          <Field label={t('Ort')}>
+          <Field label={euroHome() ? t('Ort') : t('Ort und Bundesstaat')}>
             <Input value={s.city} onChange={(v) => set({ city: v })} />
           </Field>
-          <Field label={t('Land')} hint={t('Name oder Kürzel, z. B. DE')}>
-            <Input value={s.country} onChange={(v) => set({ country: v })} placeholder={t('DE')} />
+          <Field label={t('Land')} hint={euroHome() ? t('Name oder Kürzel, z. B. DE') : undefined}>
+            <Input value={s.country} onChange={(v) => set({ country: v })} placeholder={homeCountry()} />
           </Field>
         </div>
         <div className="grid2">
-          <Field label={t('Steuernummer')} hint={t('vom Finanzamt, z. B. 12/345/67890')}>
+          <Field label={euroHome() ? t('Steuernummer') : t('EIN (optional)')} hint={euroHome() ? t('vom Finanzamt, z. B. 12/345/67890') : undefined}>
             <Input value={s.tax_number} onChange={(v) => set({ tax_number: v })} />
           </Field>
-          <Field label={t('USt-IdNr.')} hint={t('nötig bei Reverse Charge und innergemeinschaftlichen Lieferungen')}>
+          {euroHome() && <Field label={t('USt-IdNr.')} hint={t('nötig bei Reverse Charge und innergemeinschaftlichen Lieferungen')}>
             <Input value={s.vat_id} onChange={(v) => set({ vat_id: v })} placeholder={t('DE123456789')} />
-          </Field>
+          </Field>}
         </div>
         <MoreFields id="invoice-sender" values={[s.contact_name, s.contact_email, s.contact_phone, s.footer]}>
         <div className="grid2">
-          <Field label={t('Ansprechpartner (für die XRechnung)')}>
+          <Field label={euroHome() ? t('Ansprechpartner (für die XRechnung)') : t('Ansprechpartner')}>
             <Input value={s.contact_name} onChange={(v) => set({ contact_name: v })} />
           </Field>
           <Field label={t('E-Mail des Ansprechpartners')}>
@@ -90,7 +90,7 @@ export function InvoiceSettings() {
           </Field>
         </div>
         <Field label={t('Fußzeile')}>
-          <Input value={s.footer} onChange={(v) => set({ footer: v })} placeholder={t('Geschäftsführer, Registergericht, Handelsregisternummer …')} />
+          <Input value={s.footer} onChange={(v) => set({ footer: v })} placeholder={euroHome() ? t('Geschäftsführer, Registergericht, Handelsregisternummer …') : undefined} />
         </Field>
         </MoreFields>
       </div>
@@ -136,13 +136,15 @@ export function InvoiceSettings() {
       <div className="card" style={{ marginTop: 12 }}>
         <h3 style={{ marginTop: 0, marginBottom: 8 }}>{t('Steuer und Zahlung')}</h3>
         <div className="grid2">
-          <Field label={t('Standard-USt %')}>
+          <Field label={euroHome() ? t('Standard-USt %') : t('Verkaufssteuer (Sales Tax) %')}>
             <Input type="number" value={s.tax_rate ?? defaultTax()} onChange={(v) => set({ tax_rate: Number(v) })} />
           </Field>
           <Field label={t('Zahlungsziel (Tage)')}>
             <Input type="number" value={s.payment_terms_days ?? 14} onChange={(v) => set({ payment_terms_days: Number(v) })} />
           </Field>
         </div>
+        {euroHome() && (
+          <>
         <Check checked={!!s.small_business} onChange={(v) => set({ small_business: v, ...(v ? { default_tax_mode: 'small_business' } : s.default_tax_mode === 'small_business' ? { default_tax_mode: 'standard' } : {}) })} label={t('Kleinunternehmer (§ 19 UStG) – ohne Umsatzsteuer, mit Pflichthinweis')} />
         <MoreFields id="invoice-taxmode" values={[(s.default_tax_mode ?? 'standard') !== 'standard' && s.default_tax_mode !== 'small_business']}>
           <div style={{ maxWidth: 360 }}>
@@ -151,12 +153,14 @@ export function InvoiceSettings() {
             </Field>
           </div>
         </MoreFields>
+          </>
+        )}
       </div>
 
       <div className="card" style={{ marginTop: 12 }}>
         <h3 style={{ marginTop: 0, marginBottom: 8 }}>{t('Beim Festschreiben und Senden')}</h3>
         <Check checked={s.attach_pdf !== false} onChange={(v) => set({ attach_pdf: v })} label={t('Rechnungs-PDF an die E-Mail anhängen')} />
-        <MoreFields id="invoice-einvoice" label={t('E-Rechnung und Prüfungen')} values={[s.finalise_strict, s.vies_check, s.attach_zugferd, s.attach_xrechnung, (s.einvoice_syntax ?? 'cii') !== 'cii']}>
+        {euroHome() && <MoreFields id="invoice-einvoice" label={t('E-Rechnung und Prüfungen')} values={[s.finalise_strict, s.vies_check, s.attach_zugferd, s.attach_xrechnung, (s.einvoice_syntax ?? 'cii') !== 'cii']}>
         <Check checked={!!s.finalise_strict} onChange={(v) => set({ finalise_strict: v })} label={t('Streng prüfen: ohne vollständige Absenderdaten (Anschrift, Steuernummer oder USt-IdNr.) nicht festschreiben')} />
         <Check checked={!!s.vies_check} onChange={(v) => set({ vies_check: v })} label={t('USt-IdNr. des Kunden beim EU-Dienst VIES prüfen (Reverse Charge, innergemeinschaftliche Lieferung)')} />
         <Check checked={!!s.attach_zugferd} onChange={(v) => set({ attach_zugferd: v })} label={t('ZUGFeRD-PDF statt einfachem PDF anhängen (E-Rechnung im PDF, EN 16931)')} />
@@ -169,7 +173,7 @@ export function InvoiceSettings() {
         <p className="muted small" style={{ marginBottom: 0 }}>
           {t('Festgeschriebene Rechnungen und ihre XRechnung bzw. ihr ZUGFeRD-PDF werden unveränderlich archiviert (SHA-256), Aufbewahrung 8 Jahre.')}
         </p>
-        </MoreFields>
+        </MoreFields>}
       </div>
 
       <div className="card" style={{ marginTop: 12 }} data-tour="settings-ranges">

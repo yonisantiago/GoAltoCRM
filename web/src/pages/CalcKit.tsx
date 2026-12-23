@@ -1,4 +1,4 @@
-import { ALL, decimalPoint, toDotGrouped } from '../../../server/core/region';
+import { ALL, decimalPoint, toDotGrouped, homeMoney } from '../../../server/core/region';
 import { createContext, use, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SPEC } from '../../../server/services/calc-spec';
 import type { CalcInput } from '../../../server/services/calc-engine';
@@ -137,7 +137,7 @@ export function N({ p, label, unit, hint, compact }: { p: string; label: string;
   const { input, set } = useCalc();
   const leaf = leafOf(p);
   const tip = useTip(p, hint);
-  const shownUnit = unit ?? (leaf?.unit ? cx.t(leaf.unit) : undefined);
+  const shownUnit = unit ?? (leaf?.unit ? homeMoney(cx.t(leaf.unit)) : undefined);
   const value = getAt(input, p) as number;
   const [text, setText] = useState(fmtNum(value));
   const focused = useRef(false);

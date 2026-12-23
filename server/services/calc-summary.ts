@@ -5,7 +5,7 @@
  * The full `RunResult` of a 16 × 12 matrix has thousands of numbers; an agent needs the one it asked for, the
  * focus cell and the assumptions behind them, so it can say what the answer rests on.
  */
-import { euroHome } from '../core/region.js';
+import { currencySign, euroHome } from '../core/region.js';
 import { DISCLAIMER, METRICS, cellOf, columnsOf, currentColumn, econ, eur, fixedCosts, headline, metricValue, minPrice, money, rounded, unitEcon, type CalcInput, type Detail, type MetricKey, type RunResult } from './calc-engine.js';
 
 export type Period = 'month' | 'year';
@@ -198,7 +198,7 @@ export function compactRun(input: CalcInput, r: RunResult, opts: { metric?: Metr
       metric: `${meta.label}${metric === 'margin' ? '' : period === 'year' ? ' pro Jahr' : ' pro Monat'}`,
       metric_key: metric,
       period,
-      unit: meta.unit === 'pct' ? '%' : '€',
+      unit: meta.unit === 'pct' ? '%' : currencySign(),
       customers: r.rows,
       columns: r.columns.map((c) => c.label),
       values: r.matrix.map((row) => row.map((c) => metricValue(c, metric, period))),
