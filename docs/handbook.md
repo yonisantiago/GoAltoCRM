@@ -48,7 +48,7 @@ Password, two-factor sign-in, devices, who has access – and where credentials 
 - Signing out unknown devices
 - Checking accounts, admins and keys
 
-More: [Features: security](../README.md#features)
+More: [Features: security](features.md)
 
 ---
 
@@ -74,7 +74,7 @@ Projects and clients, the project switcher, Ctrl+K and each project's Claude ses
 - Where a project's Claude sessions and documents live
 - Using cross-project lists
 
-More: [As an agency](../README.md#features)
+More: [As an agency](features.md)
 
 ---
 
@@ -105,7 +105,7 @@ The 15-minute round every morning: inbox (including WhatsApp and calls), tasks, 
 - Keeping the pipeline up to date
 - Using your own dashboard under Reports
 
-More: [Features at a glance](../README.md#features)
+More: [Features at a glance](features.md)
 
 ---
 
@@ -136,7 +136,7 @@ Contact and company profiles, custom objects and properties, project profile, we
 - Keeping the project profile up to date
 - Website monitoring, documents and Claude artefacts
 
-More: [Features: contacts & projects](../README.md#features)
+More: [Features: contacts & projects](features.md)
 
 ---
 

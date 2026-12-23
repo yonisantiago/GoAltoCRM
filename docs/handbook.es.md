@@ -48,7 +48,7 @@ Contraseña, inicio de sesión en dos pasos, dispositivos, quién tiene acceso �
 - Cerrar la sesión de dispositivos ajenos
 - Revisar accesos, admins y claves
 
-Más información: [Funciones: seguridad](../README.md#features)
+Más información: [Funciones: seguridad](features.md)
 
 ---
 
@@ -74,7 +74,7 @@ Proyectos y clientes, selector de proyectos, Ctrl+K y las sesiones de Claude de 
 - Dónde están las sesiones de Claude y los documentos de un proyecto
 - Usar las listas de todos los proyectos
 
-Más información: [Como agencia](../README.md#features)
+Más información: [Como agencia](features.md)
 
 ---
 
@@ -105,7 +105,7 @@ La ronda de 15 minutos de cada mañana: bandeja de entrada (incl. WhatsApp y lla
 - Cuidar el pipeline
 - Usar un panel propio en Informes
 
-Más información: [Resumen de funciones](../README.md#features)
+Más información: [Resumen de funciones](features.md)
 
 ---
 
@@ -136,7 +136,7 @@ Fichas de contactos y empresas, objetos y propiedades personalizados, ficha del 
 - Mantener al día la ficha del proyecto
 - Monitorización del sitio web, documentos y artefactos de Claude
 
-Más información: [Funciones: contactos y proyectos](../README.md#features)
+Más información: [Funciones: contactos y proyectos](features.md)
 
 ---
 

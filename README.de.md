@@ -25,7 +25,7 @@ demselben Protokoll und demselben Rückgängig.
 
 **Alles komplett offen und anpassbar – und offen für Beiträge:** Jedes Modul, jede Ansicht und jeder Workflow-Schritt steht unter
 der AGPL-3.0 in diesem Repository. Themes, Logos, eigene Domains, eigene Module, eigene KI – ohne Enterprise-Sperre. Mitmachen:
-[Wie du beitragen kannst](README.md#open-for-contributions) · [CONTRIBUTING.md](CONTRIBUTING.md).
+[Wie du beitragen kannst](README.md#development) · [CONTRIBUTING.md](CONTRIBUTING.md).
 
 CRM, Pipelines, Kalender mit Online-Buchung, Formulare & Umfragen, Funnels & Websites mit Blog, Kurse & Mitgliederbereich mit Community, Posteingang (E-Mail, SMS, WhatsApp, Messenger, Instagram, Telefon), Workflows, Kampagnen, Rechnungen & Angebote, Bewertungen und Sub-Accounts – in einer kleinen Node-App mit einer SQLite-Datei. Läuft auf jedem Server mit Docker (z. B. einem Hostinger-VPS) und kostet selbst gehostet nur den Server: 0 € Lizenz, alle Funktionen, keine Gebühr pro Nutzer. Eine gehostete Cloud ist geplant (voraussichtlich Solo 49,99 €, Team & Company 99,99 €, Agentur 199 € inkl. White-Label pro Monat zzgl. USt. – ebenfalls ohne Gebühr pro Nutzer), aber noch nicht offen: auf [gohyperlevel.com](https://gohyperlevel.com) gibt es dafür nur die Warteliste. Den Cloud-Modus selbst bringt die Software mit. Lizenz: AGPL-3.0.
 

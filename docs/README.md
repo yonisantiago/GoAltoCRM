@@ -2,14 +2,14 @@
 
 # HyperLevel documentation
 
-Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
-New here? Start with the [quick start](../README.md#quick-start) or try the [live demo](https://demo.gohyperlevel.com/demo).
+GoAlto CRM is a fork of HyperLevel, so many pages use that name. Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
+New here? Start with the [quick start](../README.md#install) or try the [live demo](https://demo.gohyperlevel.com/demo).
 
 Pages marked **(DE)** are only available in German for now – translations are welcome ([how to contribute](../CONTRIBUTING.md)).
 
 ## Get started
 
-- [Quick start](../README.md#quick-start) – running in five minutes with Docker
+- [Quick start](../README.md#install) – running in five minutes with Docker
 - [Deploy options](deploy/README.md) – Docker Compose, Hostinger, Coolify, Railway/Render, plain Node.js
 - [Self-hosting reference](self-hosting.md) – every setting, domains, mail, updates
 - [Demo mode](demo-mode.md) · [Hosted cloud](cloud.md) · [Landing page](landing.md)
@@ -43,7 +43,7 @@ Pages marked **(DE)** are only available in German for now – translations are 
 
 ## Selling & billing
 
-- [Invoicing](invoicing.md) · [Dunning](dunning.md) · [SEPA](sepa.md) · [ACH, United States](ach.md) · [Lead finder](prospects.md) · [Industry starter kits](industry-kits.md) · [Business listings](listings.md) · [Payment plans](payment-plans.md)
+- [Invoicing](invoicing.md) · [Dunning](dunning.md) · [SEPA](sepa.md) · [ACH, United States](ach.md) · [Lead finder](prospects.md) · [Industry starter kits](industry-kits.md) · [Business listings](listings.md) · [iPhone app](ios-app.md) · [Payment plans](payment-plans.md)
 - [Online store & gift cards](store.md) · [SaaS mode](saas.md) · [Profit calculator](gewinnrechner.md) · [Back office](backoffice.md)
 
 ## Courses, community & service
