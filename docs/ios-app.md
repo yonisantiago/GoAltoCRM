@@ -20,7 +20,21 @@ People sign in on the server's own page, so passwords, two-factor codes and Goog
 | Your CRM | online, with https |
 | [Apple Developer Program](https://developer.apple.com/programs/) | 99 USD a year. Enroll as a company if the App Store should show your company name; that needs a D-U-N-S number |
 | [Expo account](https://expo.dev/signup) | the free plan includes 15 iPhone builds a month |
-| A computer with Node.js 22 | Windows, Linux or Mac |
+| A computer with Node.js 22 | Windows, Linux or Mac. On a Mac you can start without the two accounts, see below |
+
+## Try it on a Mac first
+
+This needs no paid account. Install [Xcode](https://apps.apple.com/app/xcode/id497799835) 26.4 or newer, open it once so it finishes its setup, and install [CocoaPods](https://cocoapods.org) (`brew install cocoapods`). Then:
+
+```bash
+cd mobile
+npm ci
+npx expo run:ios
+```
+
+The first build takes a while; then the app opens in the iPhone simulator. Enter the address of your CRM and sign in. For a CRM that runs on the same Mac, enter `localhost:4700`.
+
+To run it on your own iPhone, connect it by cable and use `npx expo run:ios --device`. That needs the Apple Developer Program, because the app includes notifications and Apple doesn't allow those with a free account.
 
 ## Build it and put it on your iPhone
 
@@ -99,6 +113,6 @@ The app was written for this fork and has its own [MIT license](../mobile/LICENS
 
 ## What was checked
 
-On every change GitHub checks the types, runs the tests and compiles the app for the iPhone simulator (`.github/workflows/mobile.yml`). The screens and the sign-in were also run in a browser preview against a real server. **Not tested yet: a real iPhone**, Face ID, notifications from Apple and a TestFlight build. These need your Apple account.
+GitHub checks the types and runs the tests on every change, and compiles the app for the iPhone simulator after a merge into `main` (`.github/workflows/mobile.yml`). The screens and the sign-in were also run in a browser preview against a real server. **Not tested yet: a real iPhone**, Face ID, notifications from Apple and a TestFlight build. These need your Apple account.
 
 Not included: sharing into the app from other apps, Home Screen widgets, making calls inside the app, and saving files that the full web app offers for download.

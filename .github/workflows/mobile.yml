@@ -34,6 +34,8 @@ jobs:
   ios:
     name: Build for the iPhone simulator
     needs: check
+    # Up to 40 minutes, and GitHub does not always have a free Mac: after merging, or by hand under Actions → iPhone app.
+    if: github.event_name != 'pull_request'
     runs-on: macos-26-intel
     timeout-minutes: 60
     defaults: { run: { working-directory: mobile } }
