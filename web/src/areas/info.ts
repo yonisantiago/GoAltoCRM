@@ -58,6 +58,7 @@ export const AREA_DESC: Record<string, string> = {
   calc: 'Rechnet aus, was sich lohnt',
   profit: 'Was Projekte und Kunden wirklich einbringen',
   reviews: 'Bewertungen sammeln und beantworten',
+  listings: 'Einträge bei Google, Yelp und Co. richtig halten',
   accounting: 'Belege, Buchungen und Berichte',
   inventory: 'Lagerbestand und Einkauf',
   personal: 'Mitarbeiter, Abwesenheiten und Dokumente',

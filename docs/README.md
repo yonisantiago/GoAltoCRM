@@ -43,7 +43,7 @@ Pages marked **(DE)** are only available in German for now – translations are 
 
 ## Selling & billing
 
-- [Invoicing](invoicing.md) · [Dunning](dunning.md) · [SEPA](sepa.md) · [ACH, United States](ach.md) · [Lead finder](prospects.md) · [Industry starter kits](industry-kits.md) · [Payment plans](payment-plans.md)
+- [Invoicing](invoicing.md) · [Dunning](dunning.md) · [SEPA](sepa.md) · [ACH, United States](ach.md) · [Lead finder](prospects.md) · [Industry starter kits](industry-kits.md) · [Business listings](listings.md) · [Payment plans](payment-plans.md)
 - [Online store & gift cards](store.md) · [SaaS mode](saas.md) · [Profit calculator](gewinnrechner.md) · [Back office](backoffice.md)
 
 ## Courses, community & service

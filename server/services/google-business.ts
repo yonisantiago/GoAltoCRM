@@ -171,6 +171,17 @@ export function businessApi(fetcher: typeof fetch, token: TokenFn) {
       }
       return { reviews: reviews.slice(0, max), averageRating, totalReviewCount };
     },
+    /** The business facts Google shows (Business Information API): name, phone, address, website, hours, description. */
+    async getLocation(location: string): Promise<any> {
+      if (!isLocationName(location)) throw new BusinessError('Unternehmensprofil: Standort nicht gewählt', 400);
+      const q = new URLSearchParams({ readMask: 'name,title,phoneNumbers,storefrontAddress,websiteUri,regularHours,profile,categories,metadata' });
+      return (await req(`${INFO}/${location}?${q}`)).json;
+    },
+    /** Changes exactly the fields named in `mask`. Google may review a change before it shows it. */
+    async patchLocation(location: string, mask: string, body: Record<string, unknown>): Promise<any> {
+      if (!isLocationName(location) || !mask) throw new BusinessError('Unternehmensprofil: Standort nicht gewählt', 400);
+      return (await req(`${INFO}/${location}?${new URLSearchParams({ updateMask: mask })}`, { method: 'PATCH', body })).json;
+    },
     async reply(account: string, location: string, reviewId: string, comment: string): Promise<{ comment: string; updated_at: string | null }> {
       const { json } = await req(`${path(account, location)}/reviews/${encodeURIComponent(reviewId)}/reply`, { method: 'PUT', body: { comment } });
       return { comment: String(json.comment ?? comment), updated_at: iso(json.updateTime) };

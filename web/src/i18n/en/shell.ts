@@ -226,4 +226,5 @@ export default {
   'Alle Darstellungsoptionen': 'All appearance options',
   'Bankzahlungen (ACH)': 'Bank payments',
   'Kundensuche': 'Lead finder',
+  'Brancheneinträge': 'Business listings',
 } satisfies Catalog;

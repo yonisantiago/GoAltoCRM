@@ -151,6 +151,7 @@ import { customObjectsModule } from './custom-objects.js';
 import { formMappingModule } from './form-mapping.js';
 import { objectsAutomationModule } from './objects-automation.js';
 import { leadScoringModule } from './lead-scoring.js';
+import { listingsModule } from './listings.js';
 import { prospectsModule } from './prospects.js';
 import { objectsReportsModule } from './objects-reports.js';
 import { ticketsModule } from './tickets.js';
@@ -460,6 +461,7 @@ export const MODULES: Module[] = [
   objectsAutomationModule,
   leadScoringModule,
   prospectsModule,
+  listingsModule,
   objectsReportsModule,
   // Helpdesk (Service): tickets first – SLA, knowledge base, surveys, health score and portal build on its tables.
   ticketsModule,

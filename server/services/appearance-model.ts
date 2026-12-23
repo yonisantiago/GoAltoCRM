@@ -172,6 +172,7 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
       ['calc', 'Gewinnrechner'],
       ['profit', 'Rentabilität'],
       ['reviews', 'Bewertungen'],
+      ['listings', 'Brancheneinträge'],
     ],
   },
   {

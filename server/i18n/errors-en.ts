@@ -4822,6 +4822,14 @@ export const ERRORS_EN: Record<string, string> = {
   "Die Website lässt keine automatische Prüfung zu – bitte selbst ansehen": "This website does not allow automated checks. Please look at it yourself",
   "Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen": "The search service (OpenStreetMap) can’t be reached right now. Please try again later",
   "Der Suchdienst (OpenStreetMap) ist gerade ausgelastet – bitte in ein paar Minuten noch einmal versuchen": "The search service (OpenStreetMap) is busy. Please try again in a few minutes",
+  "Verzeichnis nicht gefunden": "Directory not found",
+  "Der Link zum Eintrag ist keine gültige Adresse": "The link to the listing is not a valid address",
+  "Trage zuerst die Firmendaten ein": "Enter the business details first",
+  "Speichere zuerst die Firmendaten": "Save the business details first",
+  "Wähle mindestens eine Angabe, die ausgefüllt ist": "Choose at least one detail that is filled in",
+  "In den Firmendaten fehlt die Website": "The business details have no website",
+  "Unternehmensprofil: Standort nicht gewählt": "Business Profile: no location chosen",
+  "Die Website ließ sich nicht öffnen: {v0}": "The website could not be opened: {v0}",
 };
 
 /** The English text of a German error message; unknown messages stay as they are. */

@@ -159,4 +159,5 @@ export default {
   'Zwei-Faktor-Login einschalten': 'Activa el inicio de sesión en dos factores',
   'Schützt dein Admin-Konto mit einem Code aus einer App.': 'Protege tu cuenta de administrador con un código de una app.',
   'Lokale Betriebe als neue Kunden finden': 'Encuentra negocios locales como nuevos clientes',
+  'Einträge bei Google, Yelp und Co. richtig halten': 'Mantén al día tus fichas en Google, Yelp y otros',
 } satisfies Catalog;

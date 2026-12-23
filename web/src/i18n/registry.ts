@@ -131,7 +131,7 @@ export const NAMESPACES = {
   // built-in templates on the agency's Snapshots tab ("Software- & SaaS-Firma (HQ)" – docs/company-playbook.md)
   templates: { complete: true, files: ['pages/SnapshotTemplates.tsx'] },
   // reviews from other platforms on the Bewertungen page (Trustpilot, Facebook, ProvenExpert, Yelp, Tripadvisor, import)
-  reviewsources: { complete: true, files: ['pages/ReviewSources.tsx'] },
+  reviewsources: { complete: true, files: ['pages/Listings.tsx', 'pages/ReviewSources.tsx'] },
   // social comments in the inbox (reply, hide, AI suggestion) and which platforms are read
   socialcomments: { complete: true, files: ['pages/SocialComments.tsx'] },
   aistudio: { complete: true, files: ['pages/AiStudio.tsx', 'pages/AiStudioPublish.tsx'] },

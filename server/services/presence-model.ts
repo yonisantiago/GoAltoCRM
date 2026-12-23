@@ -131,6 +131,7 @@ export const PRESENCE_ROUTES: Record<string, PresenceRoute> = {
   calc: { area: 'payments' },
   profit: { area: 'payments' },
   reviews: { area: 'reviews' },
+  listings: { area: 'reviews' },
   accounting: { area: 'accounting' },
   inventory: { area: 'inventory' },
   // The menu shows "Personal" to every employee (own record only); a colleague's whereabouts there only to HR staff.

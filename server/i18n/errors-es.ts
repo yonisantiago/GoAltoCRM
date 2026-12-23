@@ -4822,6 +4822,14 @@ export const ERRORS_ES: Record<string, string> = {
   "Die Website lässt keine automatische Prüfung zu – bitte selbst ansehen": "Este sitio no permite revisiones automáticas. Míralo tú mismo",
   "Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen": "El servicio de búsqueda (OpenStreetMap) no está disponible. Inténtalo más tarde",
   "Der Suchdienst (OpenStreetMap) ist gerade ausgelastet – bitte in ein paar Minuten noch einmal versuchen": "El servicio de búsqueda (OpenStreetMap) está ocupado. Inténtalo en unos minutos",
+  "Verzeichnis nicht gefunden": "Directorio no encontrado",
+  "Der Link zum Eintrag ist keine gültige Adresse": "El enlace a la ficha no es una dirección válida",
+  "Trage zuerst die Firmendaten ein": "Primero escribe los datos del negocio",
+  "Speichere zuerst die Firmendaten": "Primero guarda los datos del negocio",
+  "Wähle mindestens eine Angabe, die ausgefüllt ist": "Elige al menos un dato que esté completo",
+  "In den Firmendaten fehlt die Website": "Falta el sitio web en los datos del negocio",
+  "Unternehmensprofil: Standort nicht gewählt": "Perfil de Empresa: no se eligió la ubicación",
+  "Die Website ließ sich nicht öffnen: {v0}": "No se pudo abrir el sitio web: {v0}",
 };
 
 /** The Spanish text of a German error message; unknown messages stay as they are. */

@@ -226,4 +226,5 @@ export default {
   'Alle Darstellungsoptionen': 'Todas las opciones de apariencia',
   'Bankzahlungen (ACH)': 'Pagos bancarios',
   'Kundensuche': 'Buscar clientes',
+  'Brancheneinträge': 'Directorios',
 } satisfies Catalog;

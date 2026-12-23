@@ -89,6 +89,7 @@ export const DEPT_OF_ROUTE: Record<string, DeptId> = {
   calc: 'revenue',
   profit: 'revenue',
   reviews: 'revenue',
+  listings: 'revenue',
   accounting: 'backoffice',
   inventory: 'backoffice',
   personal: 'backoffice',
