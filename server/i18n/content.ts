@@ -1,3 +1,4 @@
+import '../core/ach-terms.js';
 import { contentLang, contentLocale, homeMoney, type ContentLang } from '../core/region.js';
 import { CONTENT } from './content-dict.js';
 import { ERRORS_EN } from './errors-en.js';

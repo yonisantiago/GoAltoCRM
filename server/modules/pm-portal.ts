@@ -1,3 +1,4 @@
+import { ymdText } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, type Ctx, type RawResult } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -91,7 +92,7 @@ export const pmPortalModule: Module = {
     };
     const day = (p: Portal, iso: string | null) => {
       const d = dayOf(iso, tzOf(app, p.locationId));
-      return d ? d.split('-').reverse().join('.') : '';
+      return d ? ymdText(d) : '';
     };
 
     // --- portal hooks -------------------------------------------------------------------------------

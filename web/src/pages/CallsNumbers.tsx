@@ -1,3 +1,4 @@
+import { homeCountry } from '../../../server/core/region';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { api } from '../api';
@@ -90,7 +91,7 @@ function NumberDialog({ n, reg, onClose, onSaved }: { n: any; reg: any; onClose:
 
 function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; onBought: () => void }) {
   const t = useT('calls');
-  const [q, setQ] = useState({ country: 'DE', type: 'local', area_code: '', contains: '' });
+  const [q, setQ] = useState({ country: homeCountry(), type: 'local', area_code: '', contains: '' });
   const [res, setRes] = useState<any>(null);
   const [price, setPrice] = useState<any>(null);
   const [pick, setPick] = useState<any>(null);

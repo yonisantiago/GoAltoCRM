@@ -1,4 +1,4 @@
-import { decimalSign } from '../core/region.js';
+import { decimalSign, placeLine } from '../core/region.js';
 import { money, deDate } from './creator-kit.js';
 import { A4, Page, fitLine, latin, pdfOf, sizeToFit, textW } from './creator-pdf.js';
 
@@ -10,7 +10,7 @@ import { A4, Page, fitLine, latin, pdfOf, sizeToFit, textW } from './creator-pdf
 export interface LetterInput {
   title: string;
   /** Sender. */
-  brand: { name: string; address?: string; email?: string; tax_id?: string; color?: string; iban?: string; bic?: string; bank?: string };
+  brand: { name: string; address?: string; email?: string; tax_id?: string; color?: string; iban?: string; bic?: string; bank?: string; us?: [string, string][] };
   recipient: { name: string; company?: string; address?: string; postal_code?: string; city?: string; country?: string };
   date: string;
   tz: string;
@@ -50,7 +50,7 @@ export function dunningPage(i: LetterInput): Page {
   const AW = W - textW(date, 11) - 24;
   const ret = fitLine(latin(`${i.brand.name}${i.brand.address ? ` · ${i.brand.address.replace(/\s*\n\s*/g, ', ')}` : ''}`), 8, AW, { min: 7 });
   p.text(L, y - 18, ret.text, ret.size, { color: '#94a3b8' });
-  const addr = [i.recipient.company, i.recipient.name, i.recipient.address, [i.recipient.postal_code, i.recipient.city].filter(Boolean).join(' '), i.recipient.country].filter((x) => x && String(x).trim());
+  const addr = [i.recipient.company, i.recipient.name, i.recipient.address, placeLine(i.recipient.postal_code, i.recipient.city), i.recipient.country].filter((x) => x && String(x).trim());
   for (const line of addr) {
     const size = sizeToFit(latin(String(line)), 12, AW, { min: 10 });
     if (size) {
@@ -87,6 +87,10 @@ export function dunningPage(i: LetterInput): Page {
       p.text(L, y, latin(line), 11);
       y += 16;
     }
+  }
+  for (const [k, v] of i.brand.us ?? []) {
+    p.text(L, y, latin(`${k}: ${v}`), 11);
+    y += 16;
   }
   y += 10;
   if (i.invoiceUrl) y += p.para(L, y, latin(`Rechnung online ansehen und bezahlen: ${i.invoiceUrl}`), W, 10, { color: '#1d4ed8' });

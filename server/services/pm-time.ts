@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLocale, ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, str } from '../core/http.js';
 import { centsToMoney, id as newId, now } from '../core/util.js';
@@ -507,7 +507,7 @@ export function submitWeek(app: App, locationId: string, userId: string, anyDay:
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, submitted_at, note) VALUES (?, ?, ?, 'submitted', ?, '') ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = 'submitted', submitted_at = excluded.submitted_at, decided_by = NULL, decided_at = NULL, note = ''`, locationId, userId, week, now());
   });
   const who = team(app, locationId).find((p) => p.id === userId)?.name ?? actor.name;
-  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Zeiten zur Freigabe: ${who}`, body: `Woche ab ${week.split('-').reverse().join('.')}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
+  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Zeiten zur Freigabe: ${who}`, body: `Woche ab ${ymdText(week)}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.submitted', { userId, week });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -533,7 +533,7 @@ export function decideWeek(app: App, locationId: string, userId: string, anyDay:
     if (inWeek.length) app.db.run(`UPDATE pm_time_entries SET approval = ?, updated_at = ? WHERE id IN (${inWeek.map(() => '?').join(',')})`, next === 'open' ? 'open' : next, now(), ...inWeek.map((e) => e.id));
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, decided_by, decided_at, note) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = excluded.status, decided_by = excluded.decided_by, decided_at = excluded.decided_at, note = excluded.note`, locationId, userId, week, next, actor.id, now(), str(note, 'Hinweis', { max: 500 }));
   });
-  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Deine Zeiten wurden freigegeben' : 'Deine Zeiten wurden abgelehnt', body: `Woche ab ${week.split('-').reverse().join('.')}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
+  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Deine Zeiten wurden freigegeben' : 'Deine Zeiten wurden abgelehnt', body: `Woche ab ${ymdText(week)}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.decided', { userId, week, status: next });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -742,7 +742,7 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
   const people = new Map(team(app, locationId).map((p) => [p.id, p.name]));
   const group = ['task', 'user', 'project', 'entry'].includes(b.group_by ?? '') ? b.group_by! : 'task';
   const lines = new Map<string, { name: string; description: string; seconds: number; rate: number; ids: string[]; days: Set<string> }>();
-  const stamp = (d: string) => d.split('-').reverse().join('.');
+  const stamp = (d: string) => ymdText(d);
   const prepared = rows.map((r) => {
     const rate = rateFor(app, locationId, r.user_id, r.project_id, r.rate_cents);
     return { r, rate, bs: billedSeconds(r.seconds, settings.round_up_minutes), day: dayOf(r.started_at, tz)! };

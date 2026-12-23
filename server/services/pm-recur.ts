@@ -1,3 +1,4 @@
+import { ymdText } from '../core/region.js';
 /**
  * Recurring tasks, pure: validation of the rule, the next date after a given day, and a German description.
  * Dates are `YYYY-MM-DD` strings; the callers keep a task's time of day (if any) themselves.
@@ -132,6 +133,6 @@ export function describeRecurrence(rule: Recurrence | null | undefined): string 
   }
   if (rule.mode === 'completion') s += ', ab Erledigung';
   if (rule.end.type === 'count') s += `, ${rule.end.count}×`;
-  if (rule.end.type === 'date') s += `, bis ${rule.end.date.split('-').reverse().join('.')}`;
+  if (rule.end.type === 'date') s += `, bis ${ymdText(rule.end.date)}`;
   return s;
 }

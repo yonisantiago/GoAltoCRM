@@ -1,6 +1,7 @@
+import { usBankLines } from '../services/einvoice-model.js';
 import { ct } from '../i18n/content.js';
 import { pickedDay } from '../core/time.js';
-import { DEFAULT_CURRENCY, contentLang, decimalSign, defaultTaxRate, defaultTimezone } from '../core/region.js';
+import { DEFAULT_CURRENCY, contentLang, decimalSign, defaultTaxRate, defaultTimezone, euroHome, placeLine } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { cached } from '../core/cache.js';
@@ -83,6 +84,7 @@ export function invoiceSettings(app: App, locationId: string) {
     iban: s.iban ?? '',
     bic: s.bic ?? '',
     bank: s.bank ?? '',
+    ...(euroHome() ? {} : { routing: s.routing ?? '', account: s.account ?? '', account_type: s.account_type ?? 'checking', pay_note: s.pay_note ?? '' }),
     tax_id: s.tax_id ?? '',
     paypal: s.paypal ?? '',
     payment_terms_days: Number(s.payment_terms_days ?? 14),
@@ -132,14 +134,15 @@ function invoiceHtml(app: App, inv: Inv) {
   // Online payment offered by another module (Stripe Checkout button), when configured.
   const online: string = !paid && !isQuote && !credit && !cancelled && open > 0 ? (app.services.invoicePayHtml?.(inv) ?? '') : '';
   const code = !isQuote && !credit && !cancelled && open > 0 ? girocodeFor({ name: d.seller.name, iban: d.bank.iban, bic: d.bank.bic, amount_cents: open, remittance: `${title} ${d.number}`.trim(), currency: d.currency }) : null;
-  const addr = [d.buyer.company || d.buyer.name, d.buyer.company ? d.buyer.name : '', d.buyer.street, [d.buyer.postal_code, d.buyer.city].filter(Boolean).join(' ')].filter(Boolean);
+  const us = open > 0 ? usBankLines(d.bank, d.seller.name, isDraftNumber(inv.number) ? '' : d.number, contentLang() === 'es') : [];
+  const addr = [d.buyer.company || d.buyer.name, d.buyer.company ? d.buyer.name : '', d.buyer.street, placeLine(d.buyer.postal_code, d.buyer.city)].filter(Boolean);
   const supply = d.supply_to ? `${deYmd(d.supply_from)} – ${deYmd(d.supply_to)}` : d.supply_auto ? 'entspricht dem Rechnungsdatum' : deYmd(d.supply_from);
   const sign = credit ? 1 : -1;
   const terms = !isQuote && !credit ? paymentTermsText({ due_ymd: d.due_ymd, skonto: d.skonto, issued_ymd: d.issued_ymd, total_cents: open, currency: d.currency }) : '';
   const body = `<div class="wrap" style="max-width:860px"><div class="card">
   <div class="row" style="align-items:flex-start">
     <div>${loc.logo_url ? `<img src="${escapeHtml(loc.logo_url)}" alt="" style="max-height:60px">` : `<h2>${escapeHtml(loc.name)}</h2>`}
-      <p class="muted" style="font-size:13px">${escapeHtml(d.seller.name)}<br>${escapeHtml(d.seller.street)}${d.seller.street ? '<br>' : ''}${escapeHtml([d.seller.postal_code, d.seller.city].filter(Boolean).join(' '))}${d.seller.email ? `<br>${escapeHtml(d.seller.email)}` : ''}${d.seller.vat_id ? `<br>USt-IdNr.: ${escapeHtml(d.seller.vat_id)}` : ''}${d.seller.tax_number ? `<br>Steuernr.: ${escapeHtml(d.seller.tax_number)}` : ''}</p></div>
+      <p class="muted" style="font-size:13px">${escapeHtml(d.seller.name)}<br>${escapeHtml(d.seller.street)}${d.seller.street ? '<br>' : ''}${escapeHtml(placeLine(d.seller.postal_code, d.seller.city))}${d.seller.email ? `<br>${escapeHtml(d.seller.email)}` : ''}${d.seller.vat_id ? `<br>USt-IdNr.: ${escapeHtml(d.seller.vat_id)}` : ''}${d.seller.tax_number ? `<br>Steuernr.: ${escapeHtml(d.seller.tax_number)}` : ''}</p></div>
     <div style="text-align:right"><h1>${escapeHtml(title)}</h1>
       <p>Nr. <strong>${escapeHtml(isDraftNumber(inv.number) ? 'Entwurf' : inv.number)}</strong><br>Datum: ${escapeHtml(deYmd(d.issued_ymd))}${!isQuote ? `<br>Leistungsdatum: ${escapeHtml(supply)}` : ''}${d.due_ymd && !isQuote && !credit ? `<br>Fällig: ${escapeHtml(deYmd(d.due_ymd))}` : ''}${d.ref ? `<br>Bezug: ${escapeHtml(d.ref.number)} vom ${escapeHtml(deYmd(d.ref.issued_ymd))}` : ''}</p>
       ${paid ? '<p class="ok" style="display:inline-block">Bezahlt ✓</p>' : cancelled ? (creditClosed(inv as any) ? '<p class="muted">Gutgeschrieben – nichts mehr offen</p>' : '<p class="error">Storniert</p>') : ''}</div>
@@ -159,11 +162,13 @@ function invoiceHtml(app: App, inv: Inv) {
   ${d.tax_mode !== 'standard' && d.tax_note ? `<p style="font-size:13px"><strong>${escapeHtml(d.tax_note)}</strong></p>` : ''}
   ${d.notes ? `<p>${escapeHtml(d.notes).replace(/\n/g, '<br>')}</p>` : ''}
   ${terms ? `<p class="muted" style="font-size:13px">${escapeHtml(terms)}</p>` : ''}
-  ${!paid && !isQuote && !credit && !cancelled && (d.bank.iban || link || online) ? `<div style="margin-top:20px;padding:16px;background:#f9fafb;border-radius:10px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
+  ${!paid && !isQuote && !credit && !cancelled && (d.bank.iban || us.length || d.bank.pay_note || link || online) ? `<div style="margin-top:20px;padding:16px;background:#f9fafb;border-radius:10px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
     <div style="flex:1 1 300px">
     <strong>Zahlung</strong>
     ${online}
     ${d.bank.iban ? `<p style="margin:6px 0">Überweisung an ${escapeHtml(d.seller.name)}<br>IBAN: ${escapeHtml(d.bank.iban)}${d.bank.bic ? ` · BIC: ${escapeHtml(d.bank.bic)}` : ''}${d.bank.bank ? `<br>${escapeHtml(d.bank.bank)}` : ''}<br>Verwendungszweck: ${escapeHtml(d.number)}${open < inv.total_cents ? `<br>Offener Betrag: ${escapeHtml(money(open))}` : ''}</p>` : ''}
+    ${us.length ? `<p style="margin:10px 0"><strong>${contentLang() === 'es' ? 'Pago por banco (ACH o transferencia)' : 'Pay by bank (ACH or wire)'}</strong>${us.map(([k, v]) => `<br>${escapeHtml(k)}: ${escapeHtml(v)}`).join('')}</p>` : ''}
+    ${d.bank.pay_note ? `<p style="margin:10px 0">${escapeHtml(d.bank.pay_note).replace(/\n/g, '<br>')}</p>` : ''}
     ${link ? `<p><a class="btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Jetzt online bezahlen</a></p>` : ''}
     </div>
     ${code ? `<div style="text-align:center" class="giro">${qrSvg(code, 150)}<div class="muted" style="font-size:12px">GiroCode – mit der Banking-App scannen</div></div>` : ''}

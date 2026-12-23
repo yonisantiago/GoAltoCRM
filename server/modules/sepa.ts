@@ -1,3 +1,4 @@
+import { achHome, bankSay } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { bad, clampLimit, type Ctx, type RawResult } from '../core/http.js';
 import { dataLang, localizeData } from '../i18n/data.js';
@@ -23,8 +24,8 @@ import {
   expireSweep,
   type MandateRow,
 } from '../services/sepa-mandates.js';
-import { DEFAULT_SETTINGS, RETURN_CODES, earliestCollection, maskIban } from '../services/sepa-model.js';
-import { cancelRun, candidateOut, candidates, createRun, createTransfer, markPaid, markReturned, markRunPaid, mustRun, payables, planRun, renotify, runOut, settleByInvoice, submitRun, type RunRow } from '../services/sepa-runs.js';
+import { defaultSettings, returnCodes, earliestCollection, maskIban } from '../services/sepa-model.js';
+import { cancelRun, candidateOut, candidates, createRun, createTransfer, markPaid, markReturned, markRunPaid, mustRun, payables, planRun, prenoteFile, renotify, runOut, settleByInvoice, submitRun, type RunRow } from '../services/sepa-runs.js';
 import { registerTriggers } from '../services/wfx-kit.js';
 import { sepaPublicModule } from './sepa-public.js';
 import { sepaToolsModule } from './sepa-tools.js';
@@ -77,7 +78,7 @@ CREATE INDEX sepa_items_contact ON sepa_items(contact_id);
 `;
 
 /** Reason of the Mahnstopp the module sets while a collection is with the bank (lifted again on return or withdrawal). */
-const HOLD_REASON = 'SEPA-Lastschrift eingereicht';
+const holdReason = () => bankSay('SEPA-Lastschrift eingereicht', 'ACH debit submitted', 'Débito ACH presentado');
 
 export const sepaModule: Module = {
   name: 'sepa',
@@ -95,9 +96,9 @@ export const sepaModule: Module = {
       if (!invoiceIds.length || !app.router.match('POST', '/api/dunning/invoices/x/hold') || !hasTable('dunning_holds')) return;
       for (const iid of invoiceIds) {
         const cur = db.get<{ reason: string }>('SELECT reason FROM dunning_holds WHERE invoice_id = ? AND location_id = ?', iid, ctx.locationId);
-        if (on ? cur : !cur?.reason.startsWith(HOLD_REASON)) continue; // never replace or lift a hold someone set by hand
+        if (on ? cur : !cur?.reason.startsWith(holdReason())) continue; // never replace or lift a hold someone set by hand
         try {
-          await callRoute(app, ctx, 'POST', `/api/dunning/invoices/${encodeURIComponent(iid)}/hold`, { on, reason: HOLD_REASON });
+          await callRoute(app, ctx, 'POST', `/api/dunning/invoices/${encodeURIComponent(iid)}/hold`, { on, reason: holdReason() });
         } catch (e) {
           console.error('[sepa] Mahnstopp', (e as Error).message);
         }
@@ -135,9 +136,15 @@ export const sepaModule: Module = {
       const L = app.location(loc)!;
       const c = db.get<{ first_name: string; email: string }>('SELECT first_name, email FROM contacts WHERE id = ? AND location_id = ?', m.contact_id, loc);
       if (!c?.email) return { sent: false, error: 'Der Kontakt hat keine E-Mail-Adresse – bitte den Link selbst weitergeben' };
-      const body = `Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\n${cr.name || L.name} bittet dich um ein SEPA-Lastschriftmandat (Mandatsreferenz ${m.reference}). Über diesen Link liest du den Mandatstext, trägst dein Konto ein und bestätigst:\n\n${captureUrl(app, m.capture_token)}\n\nDer Link gilt bis ${deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin')}.\n\nViele Grüße\n${L.name}`;
+      const until = deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin');
+      const who = cr.name || L.name;
+      const hi = c.first_name ? ` ${c.first_name}` : '';
+      const url = captureUrl(app, m.capture_token);
+      const body = bankSay(`Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\n${cr.name || L.name} bittet dich um ein SEPA-Lastschriftmandat (Mandatsreferenz ${m.reference}). Über diesen Link liest du den Mandatstext, trägst dein Konto ein und bestätigst:\n\n${captureUrl(app, m.capture_token)}\n\nDer Link gilt bis ${deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin')}.\n\nViele Grüße\n${L.name}`,
+        `Hi${hi},\n\n${who} asks for your permission to collect payments from your bank account by ACH debit (authorization ${m.reference}). With this link you read the authorization, enter your account and confirm:\n\n${url}\n\nThe link works until ${until}.\n\nThank you,\n${L.name}`,
+        `Hola${hi}:\n\n${who} te pide autorización para cobrar pagos de tu cuenta bancaria por débito ACH (autorización ${m.reference}). En este enlace lees la autorización, introduces tu cuenta y confirmas:\n\n${url}\n\nEl enlace funciona hasta el ${until}.\n\nGracias,\n${L.name}`);
       try {
-        const r = await sendToContact(app, loc, { contactId: m.contact_id, channel: 'email', subject: `Bitte SEPA-Lastschriftmandat erteilen – ${cr.name || L.name}`, body, source: 'SEPA-Mandat', ignoreDnd: true, purpose: 'transactional' });
+        const r = await sendToContact(app, loc, { contactId: m.contact_id, channel: 'email', subject: bankSay(`Bitte SEPA-Lastschriftmandat erteilen – ${who}`, `Please authorize ACH payments – ${who}`, `Autoriza los pagos ACH – ${who}`), body, source: bankSay('SEPA-Mandat', 'ACH authorization', 'Autorización ACH'), ignoreDnd: true, purpose: 'transactional' });
         return r.status === 'failed' ? { sent: false, error: String(r.error ?? 'Versand fehlgeschlagen') } : { sent: true };
       } catch (e) {
         return { sent: false, error: (e as Error).message };
@@ -171,7 +178,7 @@ export const sepaModule: Module = {
     router.get('/api/sepa/settings', 'location', (ctx) => {
       const s = settingsOf(app, ctx.locationId);
       const cr = creditorOf(app, ctx.locationId, s);
-      return shown(ctx, { settings: s, defaults: DEFAULT_SETTINGS, creditor: { name: cr.name, address: cr.address, creditor_id: cr.creditor_id, iban: cr.iban, bic: cr.bic, problems: cr.problems }, return_codes: RETURN_CODES });
+      return shown(ctx, { settings: s, defaults: defaultSettings(), creditor: { name: cr.name, address: cr.address, creditor_id: cr.creditor_id, iban: cr.iban, bic: cr.bic, problems: cr.problems }, return_codes: returnCodes(), ach: achHome() });
     });
     router.put('/api/sepa/settings', 'location', (ctx) => ({ settings: saveSettings(app, ctx.locationId, ctx.body ?? {}) }));
 
@@ -199,6 +206,10 @@ export const sepaModule: Module = {
       return shown(ctx, mandateOut(app, endMandate(app, ctx.locationId, ctx.params.id, 'revoked', reason || 'Widerrufen'), { full: true }));
     });
     router.post('/api/sepa/mandates/:id/reactivate', 'location', (ctx) => shown(ctx, mandateOut(app, reactivateMandate(app, ctx.locationId, ctx.params.id), { full: true })));
+    router.get('/api/sepa/mandates/:id/prenote', 'location', (ctx): RawResult => {
+      const m = mustMandate(app, ctx.locationId, ctx.params.id);
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/plain; charset=us-ascii', 'content-disposition': `attachment; filename="ACH-test-${m.reference.replace(/[^\w-]/g, '')}.ach"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: prenoteFile(app, ctx.locationId, m) };
+    });
     router.post('/api/sepa/mandates/:id/link', 'location', async (ctx) => {
       const m = renewLink(app, ctx.locationId, ctx.params.id);
       const mail = ctx.body?.send ? await sendLink(ctx.locationId, m) : null;
@@ -228,6 +239,7 @@ export const sepaModule: Module = {
     router.get('/api/sepa/runs/:id/xml', 'location', (ctx): RawResult => {
       const run = mustRun(app, ctx.locationId, ctx.params.id);
       if (!run.xml) throw bad('Die Datei entsteht beim Einreichen – bitte den Lauf zuerst einreichen');
+      if (!run.xml.startsWith('<')) return { __raw: true, status: 200, headers: { 'content-type': 'text/plain; charset=us-ascii', 'content-disposition': `attachment; filename="ACH-${run.kind === 'debit' ? 'debits' : 'payments'}-${run.exec_date}-${run.msg_id.slice(-6)}.ach"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: run.xml };
       const name = `SEPA-${run.kind === 'debit' ? 'Lastschrift' : 'Ueberweisung'}-${run.exec_date}-${run.msg_id.slice(-6)}.xml`;
       return { __raw: true, status: 200, headers: { 'content-type': 'application/xml; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: run.xml };
     });

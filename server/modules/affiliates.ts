@@ -1,3 +1,7 @@
+import { achHome, bankSay } from '../core/region.js';
+import { achKey } from '../services/ach.js';
+import { achFields } from '../services/ach-form.js';
+import { achPayoutFile } from '../services/sepa-runs.js';
 import { DEFAULT_CURRENCY, contentLocale, decimalPoint } from '../core/region.js';
 import type { LocationRow, Module } from '../core/app.js';
 import { bad, html, notFound, num, redirect, str, text, type Ctx, type RawResult } from '../core/http.js';
@@ -570,6 +574,12 @@ export const affiliatesModule: Module = {
     router.get('/api/affiliates/payouts/sepa.xml', 'location', (ctx) => {
       const loc = app.location(ctx.locationId)!;
       const inv = loc.settings.invoices ?? {};
+      if (achHome()) {
+        const f = achPayoutFile(app, ctx.locationId, payoutLines(ctx.locationId, idsOf(ctx)).filter((l) => l.method !== 'paypal' && validIban(l.iban)));
+        const r = text(f.text, 'text/plain; charset=us-ascii');
+        r.headers['content-disposition'] = `attachment; filename="ACH-affiliates-${f.date}.ach"`;
+        return r;
+      }
       if (!inv.iban || !validIban(inv.iban)) throw bad('Für die SEPA-Datei fehlt deine IBAN (Einstellungen → Rechnungen)');
       const lines = payoutLines(ctx.locationId, idsOf(ctx)).filter((l) => l.method !== 'paypal');
       if (!lines.some((l) => validIban(l.iban))) throw bad('Keine Auszahlung mit gültiger IBAN');
@@ -755,8 +765,8 @@ ${a.status === 'pending' ? '<div class="panel"><strong>Deine Anmeldung wird gepr
 <div class="grid2"><div class="panel scroll"><h2>Provisionen</h2>${comms.length ? `<table><thead><tr><th>Datum</th><th>Art</th><th>Betrag</th><th>Status</th></tr></thead><tbody>${comms.map((c) => `<tr><td>${new Date(c.created_at).toLocaleDateString(contentLocale())}</td><td>${kind(c.kind)}</td><td>${money(c.amount_cents, c.currency)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Noch keine Provisionen.</p>'}</div>
 <div class="panel scroll"><h2>Auszahlungen</h2>${payouts.length ? `<table><thead><tr><th>Datum</th><th>Betrag</th><th>Status</th></tr></thead><tbody>${payouts.map((o) => `<tr><td>${new Date(o.paid_at || o.created_at).toLocaleDateString(contentLocale())}</td><td>${money(o.amount_cents, o.currency)}</td><td>${pill(o.status)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Noch keine Auszahlung. Ausgezahlt wird ab ${money(p.payout_threshold_cents)} freigegebener Provision.</p>`}</div></div>
 <div class="panel"><h2>Auszahlungsdaten</h2><form method="post" action="${base(p)}/settings">
-<label>Auszahlung per</label><select name="payout_method"><option value="sepa"${a.payout_method !== 'paypal' ? ' selected' : ''}>Überweisung (SEPA)</option><option value="paypal"${a.payout_method === 'paypal' ? ' selected' : ''}>PayPal</option></select>
-<div class="grid2"><div><label for="iban">IBAN</label><input id="iban" name="iban" value="${escapeHtml(a.iban)}" autocomplete="off"></div><div><label for="bic">BIC (optional)</label><input id="bic" name="bic" value="${escapeHtml(a.bic)}"></div></div>
+<label>Auszahlung per</label><select name="payout_method"><option value="sepa"${a.payout_method !== 'paypal' ? ' selected' : ''}>${achHome() ? bankSay('', 'Bank transfer (ACH)', 'Transferencia (ACH)') : 'Überweisung (SEPA)'}</option><option value="paypal"${a.payout_method === 'paypal' ? ' selected' : ''}>PayPal</option></select>
+${achHome() ? achFields(a.iban) : `<div class="grid2"><div><label for="iban">IBAN</label><input id="iban" name="iban" value="${escapeHtml(a.iban)}" autocomplete="off"></div><div><label for="bic">BIC (optional)</label><input id="bic" name="bic" value="${escapeHtml(a.bic)}"></div></div>`}
 <label for="paypal">PayPal-E-Mail</label><input id="paypal" name="paypal_email" type="email" value="${escapeHtml(a.paypal_email)}">
 <p><button class="btn">Speichern</button></p></form></div>`,
       });
@@ -854,8 +864,8 @@ ${opts.error ? `<p class="err">${escapeHtml(opts.error)}</p>` : ''}<p><button cl
       if (!p) return unknown();
       const a = memberOf(ctx, p);
       if (!a || !sameOrigin(ctx)) return redirect(base(p), 303);
-      const iban = cleanIban(ctx.body?.iban);
-      if (iban && !validIban(iban)) return dashboard(p, a, 'Die IBAN ist ungültig – bitte prüfen.');
+      const iban = cleanIban(achHome() ? achKey(ctx.body ?? {}) : ctx.body?.iban);
+      if (iban && !validIban(iban)) return dashboard(p, a, achHome() ? bankSay('', 'That routing or account number is not valid. Please check it.', 'El número de ruta o de cuenta no es válido. Revísalo.') : 'Die IBAN ist ungültig – bitte prüfen.');
       db.update('affiliates', a.id, { payout_method: ctx.body?.payout_method === 'paypal' ? 'paypal' : 'sepa', iban, bic: String(ctx.body?.bic ?? '').trim().toUpperCase().slice(0, 11), paypal_email: normalizeEmail(ctx.body?.paypal_email).slice(0, 200), updated_at: now() });
       return dashboard(p, affiliate(a.id), 'Gespeichert.');
     });

@@ -1,4 +1,4 @@
-import { decimalPoint, defaultTaxRate, defaultTimezone } from '../core/region.js';
+import { decimalPoint, defaultTaxRate, defaultTimezone, euroHome, homeCountry, ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str } from '../core/http.js';
@@ -110,7 +110,7 @@ export function sellerOf(app: App, loc: string): { seller: SellerParty; bank: Ba
       street: clip(s.street || a.street, 150),
       postal_code: clip(s.postal_code || a.postal_code, 20),
       city: clip(s.city || a.city, 80),
-      country: clip(s.country, 40) || 'DE',
+      country: clip(s.country, 40) || homeCountry(),
       email: clip(s.contact_email || L.email, 150),
       phone: clip(s.contact_phone || L.phone, 40),
       contact_name: clip(s.contact_name, 100),
@@ -118,7 +118,7 @@ export function sellerOf(app: App, loc: string): { seller: SellerParty; bank: Ba
       tax_number: clip(s.tax_number || (legacy && !legacyIsVat ? legacy : ''), 40),
       footer: clip(s.footer, 400),
     },
-    bank: { iban: String(s.iban ?? '').replace(/\s+/g, '').toUpperCase(), bic: String(s.bic ?? '').replace(/\s+/g, '').toUpperCase(), bank: clip(s.bank, 100) },
+    bank: { iban: String(s.iban ?? '').replace(/\s+/g, '').toUpperCase(), bic: String(s.bic ?? '').replace(/\s+/g, '').toUpperCase(), bank: clip(s.bank, 100), ...(euroHome() ? {} : { routing: String(s.routing ?? '').replace(/\D/g, '').slice(0, 9), account: String(s.account ?? '').replace(/[^\d]/g, '').slice(0, 17), account_type: s.account_type === 'savings' ? ('savings' as const) : ('checking' as const), pay_note: String(s.pay_note ?? '').trim().slice(0, 400) }) },
   };
 }
 
@@ -735,7 +735,7 @@ export function recordPayment(app: App, loc: string, invoiceId: string, input: P
       const base = inv.total_cents - (inv.deducted_cents ?? 0);
       const allowed = skontoCents(base, Number(inv.skonto_percent));
       const until = skontoDeadline(ymd(inv.issued_at, tzOf(app, loc)), Number(inv.skonto_days));
-      if (ymd(paid_at, tzOf(app, loc)) > until) throw bad(`Die Skonto-Frist ist am ${until.split('-').reverse().join('.')} abgelaufen`);
+      if (ymd(paid_at, tzOf(app, loc)) > until) throw bad(`Die Skonto-Frist ist am ${ymdText(until)} abgelaufen`);
       skonto = Math.max(0, open - amount);
       if (skonto > allowed) throw bad('Der Abzug ist höher als das vereinbarte Skonto');
       if (skonto === 0) throw bad('Es wurde nichts abgezogen – ohne Skonto einfach den vollen Betrag erfassen');

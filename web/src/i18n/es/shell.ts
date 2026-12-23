@@ -224,4 +224,5 @@ export default {
   'Akzentfarbe': 'Color de acento',
   'Automatisch': 'Automático',
   'Alle Darstellungsoptionen': 'Todas las opciones de apariencia',
+  'Bankzahlungen (ACH)': 'Pagos bancarios',
 } satisfies Catalog;

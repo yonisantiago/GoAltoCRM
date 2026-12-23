@@ -1,25 +1,26 @@
-import { decimalPoint } from '../../../server/core/region';
+import { achHome, decimalPoint, ymdText } from '../../../server/core/region';
 import { useEffect, useMemo, useState } from 'react';
 import { api, dt, money } from '../api';
 import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
 import { Callout, Facts, Item, Panel, euroText, openAuthed, parseEuro } from './CreatorKit';
-import { useT } from '../i18n';
+import { useBankT } from '../i18n/ach';
+import { AchFields } from './AchFields';
 
 /**
  * The run builder (open invoices → preview with groups and totals → draft run with pre-notification), the history with
  * submit / download / paid / return, and the transfer files (supplier invoices of the accounting, manual payout list).
  */
 
-export const ymdDe = (s?: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '–');
-export const SeqBadge = ({ seq, label }: { seq?: string | null; label?: string }) => (seq ? <Badge tone={seq === 'FRST' ? 'blue' : seq === 'FNAL' ? 'purple' : 'gray'}>{label ? `${seq} · ${label}` : seq}</Badge> : null);
+export const ymdDe = (s?: string | null) => (s ? ymdText(s.slice(0, 10)) : '–');
+export const SeqBadge = ({ seq, label }: { seq?: string | null; label?: string }) => (seq && !achHome() ? <Badge tone={seq === 'FRST' ? 'blue' : seq === 'FNAL' ? 'purple' : 'gray'}>{label ? `${seq} · ${label}` : seq}</Badge> : null);
 const RUN_TONE: Record<string, 'gray' | 'green' | 'red' | 'blue' | 'yellow'> = { draft: 'yellow', submitted: 'blue', closed: 'green', cancelled: 'gray' };
 const ITEM_TONE: Record<string, 'gray' | 'green' | 'red' | 'blue' | 'yellow'> = { draft: 'yellow', submitted: 'blue', paid: 'green', returned: 'red', dropped: 'gray' };
-const download = (run: any) => openAuthed(`/api/sepa/runs/${run.id}/xml`, `SEPA-${run.kind === 'debit' ? 'Lastschrift' : 'Ueberweisung'}-${run.exec_date}.xml`);
+const download = (run: any) => openAuthed(`/api/sepa/runs/${run.id}/xml`, achHome() ? `ACH-${run.kind === 'debit' ? 'debits' : 'payments'}-${run.exec_date}.ach` : `SEPA-${run.kind === 'debit' ? 'Lastschrift' : 'Ueberweisung'}-${run.exec_date}.xml`);
 
 // --- run builder -------------------------------------------------------------------------------------------------------------
 
 export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const { data } = useLoad(() => api.get('/api/sepa/candidates'), []);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [date, setDate] = useState('');
@@ -106,7 +107,7 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
                 {preview.groups.map((g: any) => (
                   <tr key={`${g.scheme}${g.seq}`}>
                     <td>
-                      {g.scheme} · <SeqBadge seq={g.seq} label={g.seq_label} />
+                      {achHome() ? (g.scheme === 'B2B' ? tx('Firmenlastschrift (B2B)') : tx('Basislastschrift (CORE)')) : `${g.scheme} · `}<SeqBadge seq={g.seq} label={g.seq_label} />
                     </td>
                     <td className="num">{g.count}</td>
                     <td className="num">{money(g.total_cents)}</td>
@@ -138,9 +139,9 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
 // --- history and run detail ------------------------------------------------------------------------------------------------------
 
 function ReturnDialog({ item, onClose, onDone }: { item: any; onClose: () => void; onDone: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const { data } = useLoad(() => api.get('/api/sepa/settings'), []);
-  const [code, setCode] = useState('AM04');
+  const [code, setCode] = useState(achHome() ? 'R01' : 'AM04');
   const [fee, setFee] = useState('');
   const [feeInvoice, setFeeInvoice] = useState(true);
   const [note, setNote] = useState('');
@@ -183,7 +184,7 @@ function ReturnDialog({ item, onClose, onDone }: { item: any; onClose: () => voi
 }
 
 function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const { data: r, reload } = useLoad(() => api.get(`/api/sepa/runs/${id}`), [id]);
   const [ret, setRet] = useState<any>(null);
   if (!r)
@@ -256,7 +257,7 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
           [tx('Posten'), `${r.tx_count} · ${money(r.total_cents)}`],
           [tx('Nachricht (MsgId)'), r.msg_id],
           [tx('Eingereicht'), r.submitted_at ? dt(r.submitted_at) : tx('noch nicht')],
-          [tx('Datei'), r.xml_sha256 ? `${debit ? 'pain.008.001.08' : 'pain.001.001.09'} · SHA-256 ${r.xml_sha256.slice(0, 16)}…` : ''],
+          [tx('Datei'), r.xml_sha256 ? `${achHome() ? 'NACHA' : debit ? 'pain.008.001.08' : 'pain.001.001.09'} · SHA-256 ${r.xml_sha256.slice(0, 16)}…` : ''],
           [tx('Notiz'), r.note],
         ]}
       />
@@ -267,7 +268,7 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
             <tr>
               <th>{debit ? tx('Rechnung') : tx('Empfänger')}</th>
               <th className="num">{tx('Betrag')}</th>
-              {debit && <th>{tx('Sequenz')}</th>}
+              {debit && !achHome() && <th>{tx('Sequenz')}</th>}
               <th>{tx('Status')}</th>
               <th />
             </tr>
@@ -286,7 +287,7 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
                   </div>
                 </td>
                 <td className="num">{money(x.amount_cents)}</td>
-                {debit && <td>{x.seq}</td>}
+                {debit && !achHome() && <td>{x.seq}</td>}
                 <td>
                   <Badge tone={ITEM_TONE[x.status] ?? 'gray'}>{x.status_label}</Badge>
                 </td>
@@ -314,7 +315,7 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
 }
 
 export function RunsTab({ open, setOpen, onChanged }: { open: string; setOpen: (id: string) => void; onChanged: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const [kind, setKind] = useState('');
   const list = useLoad(() => api.get(`/api/sepa/runs${kind ? `?kind=${kind}` : ''}`), [kind]);
   return (
@@ -332,7 +333,7 @@ export function RunsTab({ open, setOpen, onChanged }: { open: string; setOpen: (
               </strong>{' '}
               <span className="muted small">{r.tx_count} {tx('Posten')}</span>
               <div className="cr-sub">
-                angelegt {dt(r.created_at)}
+                {tx('angelegt {v0}', { v0: dt(r.created_at) })}
                 {r.submitted_at && (' ' + tx('· eingereicht {v0}', { v0: dt(r.submitted_at) }))}
                 {r.note && ` · ${r.note}`}
               </div>
@@ -347,15 +348,15 @@ export function RunsTab({ open, setOpen, onChanged }: { open: string; setOpen: (
 
 // --- transfers ---------------------------------------------------------------------------------------------------------------------
 
-type Line = { name: string; iban: string; bic: string; amount: string; reference: string };
-const emptyLine = (): Line => ({ name: '', iban: '', bic: '', amount: '', reference: '' });
+type Line = { name: string; iban: string; bic: string; amount: string; reference: string; routing: string; account: string; account_type: string; scheme: string };
+const emptyLine = (): Line => ({ name: '', iban: '', bic: '', amount: '', reference: '', routing: '', account: '', account_type: 'checking', scheme: 'B2B' });
 
 export function TransfersTab() {
-  const tx = useT('billing');
+  const tx = useBankT();
   const { data, reload } = useLoad(() => api.get('/api/sepa/payables'), []);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [lines, setLines] = useState<Line[]>([]);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(achHome() ? '' : new Date().toISOString().slice(0, 10));
   if (!data) return <Spinner />;
   const items: any[] = data.items;
   const fromBills = items.filter((p) => picked.has(p.receipt_id)).reduce((n, p) => n + p.amount_cents, 0);
@@ -364,7 +365,7 @@ export function TransfersTab() {
   const create = async () => {
     const bad = lines.findIndex((l) => parseEuro(l.amount) === null);
     if (bad >= 0) return act(() => Promise.reject(new Error(tx('Zeile {v0}: bitte einen Betrag wie 120,00 eingeben', { v0: bad + 1 }))));
-    const r = await act(() => api.post('/api/sepa/transfers', { execution_date: date, receipt_ids: [...picked], lines: lines.map((l) => ({ name: l.name, iban: l.iban, bic: l.bic, amount_cents: parseEuro(l.amount), reference: l.reference })) }), tx('Überweisungsdatei erzeugt'));
+    const r = await act(() => api.post('/api/sepa/transfers', { execution_date: date || undefined, receipt_ids: [...picked], lines: lines.map((l) => ({ name: l.name, ...(achHome() ? { routing: l.routing, account: l.account, account_type: l.account_type, scheme: l.scheme } : { iban: l.iban, bic: l.bic }), amount_cents: parseEuro(l.amount), reference: l.reference })) }), tx('Überweisungsdatei erzeugt'));
     if (r) {
       void download(r);
       setPicked(new Set());
@@ -410,14 +411,23 @@ export function TransfersTab() {
                 <Input value={l.amount} onChange={setLine(i, 'amount')} inputMode="decimal" placeholder={`0${decimalPoint()}00`} />
               </Field>
             </div>
-            <div className="row">
-              <Field label="IBAN">
-                <Input value={l.iban} onChange={setLine(i, 'iban')} spellCheck={false} />
-              </Field>
-              <Field label={tx('BIC (optional)')}>
-                <Input value={l.bic} onChange={setLine(i, 'bic')} spellCheck={false} maxLength={11} />
-              </Field>
-            </div>
+            {achHome() ? (
+              <>
+                <AchFields value={l} onChange={(v) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, ...v } : x)))} />
+                <Field label={tx('Empfänger ist')}>
+                  <Select value={l.scheme} onChange={setLine(i, 'scheme')} options={[['B2B', tx('eine Firma')], ['CORE', tx('eine Privatperson')]]} />
+                </Field>
+              </>
+            ) : (
+              <div className="row">
+                <Field label="IBAN">
+                  <Input value={l.iban} onChange={setLine(i, 'iban')} spellCheck={false} />
+                </Field>
+                <Field label={tx('BIC (optional)')}>
+                  <Input value={l.bic} onChange={setLine(i, 'bic')} spellCheck={false} maxLength={11} />
+                </Field>
+              </div>
+            )}
             <Field label={tx('Verwendungszweck')}>
               <Input value={l.reference} onChange={setLine(i, 'reference')} maxLength={140} />
             </Field>
@@ -428,7 +438,7 @@ export function TransfersTab() {
         ))}
       </Panel>
       <Panel title={tx('Datei erzeugen')} sub={tx('pain.001.001.09 von deinem eigenen Konto (SEPA → Einstellungen).')}>
-        <Field label={tx('Ausführungsdatum')}>
+        <Field label={tx('Ausführungsdatum')} hint={achHome() ? tx('Leer: nächster Bankarbeitstag') : undefined}>
           <Input type="date" value={date} onChange={setDate} />
         </Field>
         <Facts

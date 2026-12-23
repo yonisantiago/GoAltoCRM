@@ -639,4 +639,5 @@ export default {
   'Alle': 'Todos',
   'Sprache für die Kunden dieser Firma': 'Idioma para los clientes de esta empresa',
   'Buchungsseiten, Formulare, Rechnungen und automatische Nachrichten.': 'Páginas de reserva, formularios, facturas y mensajes automáticos.',
+  'Bankleitzahl / Kontonummer': 'Número de ruta / de cuenta',
 } satisfies Catalog;

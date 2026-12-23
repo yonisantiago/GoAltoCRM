@@ -1,4 +1,4 @@
-import { ALL, decimalPoint, toDot } from '../../../server/core/region';
+import { ALL, decimalPoint, toDot, ymdText } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, money } from '../api';
 import { LineChart } from '../charts/LineChart';
@@ -121,7 +121,7 @@ interface Burn {
   };
 }
 
-const dayLabel = (d: string) => d.split('-').reverse().join('.');
+const dayLabel = (d: string) => ymdText(d);
 
 /** Remaining budget per day plus the straight plan line to the due day – one axis, one unit. */
 export function burnShape(b: NonNullable<Burn['hours']>, format: 'number' | 'money'): Shaped {

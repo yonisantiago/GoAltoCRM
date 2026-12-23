@@ -1,3 +1,4 @@
+import { homeCountry } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, str } from '../core/http.js';
 import { id, normalizePhone, now } from '../core/util.js';
@@ -221,7 +222,7 @@ export const telephonyNumbersModule: Module = {
       return t;
     };
     const asCountry = (v: string | null) => {
-      const c = String(v || 'DE').toUpperCase();
+      const c = String(v || homeCountry()).toUpperCase();
       if (!COUNTRY.test(c)) throw bad('Land als Zwei-Buchstaben-Kürzel (z. B. DE)');
       return c;
     };

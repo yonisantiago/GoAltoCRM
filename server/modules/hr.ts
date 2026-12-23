@@ -1,3 +1,5 @@
+import { achHome, ymdText } from '../core/region.js';
+import { achAccount } from '../services/ach.js';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -102,8 +104,10 @@ export function cleanSensitive(b: any): Sensitive {
     out.salary_period = b.salary_period;
   }
   if (b.iban !== undefined && b.iban !== '') {
-    const iban = String(b.iban).replace(/\s+/g, '').toUpperCase();
-    if (!IBAN_RE.test(iban) || !ibanChecksumOk(iban)) throw bad('IBAN ungültig');
+    const ach = achHome() ? achAccount(b.iban) : null;
+    if (ach && !ach.ok) throw bad(ach.reason!);
+    const iban = ach ? ach.key : String(b.iban).replace(/\s+/g, '').toUpperCase();
+    if (!ach && (!IBAN_RE.test(iban) || !ibanChecksumOk(iban))) throw bad('IBAN ungültig');
     out.iban = iban;
   }
   if (b.tax_id !== undefined && b.tax_id !== '') {
@@ -737,7 +741,7 @@ export const hrModule: Module = {
       const used = new Map<string, number>();
       for (const other of db.all<AbsenceRow>(`SELECT * FROM hr_absences WHERE employee_id = ? AND status IN ('requested', 'approved') AND id != ? AND end_date >= ? AND start_date <= ?`, e.id, o.excludeId ?? '', start, end))
         for (const d of absenceDays(other, profile)) used.set(d.date, (used.get(d.date) ?? 0) + d.value);
-      for (const d of list) if ((used.get(d.date) ?? 0) + d.value > 1) throw bad(`Am ${d.date.split('-').reverse().join('.')} gibt es schon eine Abwesenheit`);
+      for (const d of list) if ((used.get(d.date) ?? 0) + d.value > 1) throw bad(`Am ${ymdText(d.date)} gibt es schon eine Abwesenheit`);
 
       if (type === 'vacation' && !(o.hr && o.force)) {
         const perYear = new Map<number, number>();

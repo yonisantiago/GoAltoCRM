@@ -1,3 +1,4 @@
+import { placeLine } from '../core/region.js';
 import type { BuyerParty, DocSnapshot } from './einvoice-model.js';
 import type { TaxGroup, TaxMode } from './invoice-model.js';
 
@@ -235,7 +236,7 @@ export interface SevDocInput {
   unityId: string;
 }
 
-const sevAddress = (b: BuyerParty) => [b.company || b.name, b.company && b.name !== b.company ? b.name : '', b.street, [b.postal_code, b.city].filter(Boolean).join(' '), b.country].filter((x) => x && String(x).trim()).join('\n');
+const sevAddress = (b: BuyerParty) => [b.company || b.name, b.company && b.name !== b.company ? b.name : '', b.street, placeLine(b.postal_code, b.city), b.country].filter((x) => x && String(x).trim()).join('\n');
 
 /** Positions: the document's lines (positive quantities for credit notes) plus one negative line per deducted partial invoice. */
 function sevPositions(doc: DocSnapshot, unityId: string, kind: 'InvoicePos' | 'CreditNotePos') {

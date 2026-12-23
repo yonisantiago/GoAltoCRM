@@ -104,5 +104,34 @@ export const toDot = (s: string): string => (euroHome() ? s.replace(',', '.') : 
 export const toDotGrouped = (s: string): string => (euroHome() ? s.replace(/\./g, '').replace(',', '.') : pointAmount(s));
 
 /** A translated text that names euros as an example or unit ("Price (€)", "€5,000", "5000 €") in the installation's currency. */
-export const homeMoney = (s: string): string =>
+export const homeMoney = (s: string): string => homeTerms(dollarSigns(s));
+const dollarSigns = (s: string): string =>
   euroHome() || !s.includes('€') ? s : s.replace(/(\{\w+\}|\d[\d.,]*(?:[–-]\d[\d.,]*)?)[ \u00a0]?€/g, (_, n: string) => `${currencySign()}${n}`).replace(/€/g, () => currencySign());
+
+/** Bank payments run over ACH (United States) instead of SEPA. */
+export const achHome = (): boolean => homeCurrency() === 'USD';
+
+/** Swaps SEPA words for ACH words in translated texts; server/core/ach-terms.ts registers it (the web app loads it with the catalogs). */
+let homeTerms = (t: string): string => t;
+export const setHomeTerms = (fn: (t: string) => string): void => void (homeTerms = fn);
+
+// --- addresses and bank accounts -------------------------------------------------------------------------------------------
+
+/** "10115 Berlin" or "Miami, FL 33101". */
+export const placeLine = (postal: unknown, city: unknown): string => (euroHome() ? [postal, city] : [city, postal]).map((x) => String(x ?? '').trim()).filter(Boolean).join(' ');
+export const homeCountry = (): string => (euroHome() ? 'DE' : 'US');
+
+/** ABA routing number: nine digits with a check digit (3-7-1 weights). */
+export const routingOk = (raw: unknown): boolean => {
+  const d = String(raw ?? '').replace(/\D/g, '');
+  return d.length === 9 && d !== '000000000' && [...d].reduce((n, c, i) => n + Number(c) * [3, 7, 1][i % 3], 0) % 10 === 0;
+};
+
+/** Texts the server stores or mails about bank payments: German at the euro home market, else English or Spanish. */
+export const bankSay = (de: string, en: string, es: string): string => (!achHome() ? de : contentLang() === 'es' ? es : en);
+
+/** "2026-12-23" the way people write it here: 23.12.2026, or 12/23/2026 in the United States. */
+export const ymdText = (ymd: string): string => {
+  const [y, m, d] = ymd.slice(0, 10).split('-');
+  return achHome() ? `${m}/${d}/${y}` : `${d}.${m}.${y}`;
+};

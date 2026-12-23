@@ -7,7 +7,7 @@
  * quantities, so every total of such a document is negative; the e-invoice formats get the absolute values (type 381).
  */
 
-import { ALL, DEFAULT_CURRENCY, contentLang, contentLocale, decimalSign, defaultLang, defaultTimezone, toDot } from '../core/region.js';
+import { ALL, DEFAULT_CURRENCY, contentLang, contentLocale, decimalSign, defaultLang, defaultTimezone, homeCountry, toDot } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { daysBetweenYmd, localDayStart, ymdInTz } from '../core/time.js';
 
@@ -664,11 +664,14 @@ export function countryCode(v: unknown): string {
   const s = String(v ?? '').trim();
   if (!s) return 'DE';
   if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
-  return COUNTRIES[s.toLowerCase()] ?? 'DE';
+  return COUNTRIES[s.toLowerCase()] ?? homeCountry();
 }
 
 /** Splits a free-text address ("Musterstr. 1\n12345 Berlin") into street, postal code and city. */
 export function parseAddress(text: string): { street: string; postal_code: string; city: string } {
+  // "100 Main St, Miami, FL 33101" → the state stays with the city
+  const us = /^(.+?),\s*([^,]+,\s*[A-Z]{2})\s+(\d{5}(?:-\d{4})?)(?:,\s*(?:USA?|United States))?$/i.exec(String(text ?? '').trim().replace(/\s*\r?\n\s*/g, ', '));
+  if (us) return { street: us[1], postal_code: us[3], city: us[2] };
   const lines = String(text ?? '').split(/\r?\n|,\s*(?=\d{4,5}\s)/).map((l) => l.trim()).filter(Boolean);
   let postal = '';
   let city = '';

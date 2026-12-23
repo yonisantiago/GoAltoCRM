@@ -1,3 +1,4 @@
+import { homeCountry } from '../../../server/core/region';
 import { useEffect, useMemo, useState } from 'react';
 import { api, money } from '../api';
 import { Icon } from '../icons';
@@ -167,7 +168,7 @@ export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
 
 function ConnectDialog({ preset, onClose }: { preset: { bank?: string; country?: string; psu_type?: string }; onClose: () => void }) {
   const t = useT('accounting');
-  const [country, setCountry] = useState(preset.country || 'DE');
+  const [country, setCountry] = useState(preset.country || homeCountry());
   const [q, setQ] = useState(preset.bank ?? '');
   const [bank, setBank] = useState(preset.bank ?? '');
   const [psuType, setPsuType] = useState(preset.psu_type || 'business');

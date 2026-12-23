@@ -1,7 +1,8 @@
+import { euroHome } from '../../../server/core/region';
 import { defaultTax } from '../region';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { Check, Field, Input, Select, Spinner, act, confirmAsk, useLoad } from '../ui';
+import { Check, Field, Input, Select, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
 import { MoreFields, SimpleOnly } from '../areas/fields';
 import { useT } from '../i18n';
 
@@ -100,13 +101,31 @@ export function InvoiceSettings() {
           <Field label={t('Bank')}>
             <Input value={s.bank} onChange={(v) => set({ bank: v })} />
           </Field>
-          <Field label="IBAN" tour="settings-iban" hint={t('steht auf der Rechnung und im GiroCode (QR zum Überweisen)')}>
+          {!euroHome() && (
+            <>
+              <Field label={t('Bankleitzahl (Routing Number)')} tour="settings-iban" hint={t('neun Ziffern; steht auf der Rechnung, damit Kunden per ACH oder Wire zahlen können')}>
+                <Input value={s.routing} onChange={(v) => set({ routing: v })} maxLength={11} inputMode="numeric" />
+              </Field>
+              <Field label={t('Kontonummer')}>
+                <Input value={s.account} onChange={(v) => set({ account: v })} maxLength={20} inputMode="numeric" />
+              </Field>
+              <Field label={t('Kontoart')}>
+                <Select value={s.account_type ?? 'checking'} onChange={(v) => set({ account_type: v })} options={[['checking', t('Girokonto (Checking)')], ['savings', t('Sparkonto (Savings)')]]} />
+              </Field>
+            </>
+          )}
+          {euroHome() && <><Field label="IBAN" tour="settings-iban" hint={t('steht auf der Rechnung und im GiroCode (QR zum Überweisen)')}>
             <Input value={s.iban} onChange={(v) => set({ iban: v })} />
           </Field>
           <Field label="BIC">
             <Input value={s.bic} onChange={(v) => set({ bic: v })} />
-          </Field>
+          </Field></>}
         </div>
+        {!euroHome() && (
+          <Field label={t('Andere Zahlungswege (optional)')} hint={t('z. B. Zelle oder wohin ein Scheck geht – steht auf der Rechnung')}>
+            <Textarea value={s.pay_note} onChange={(v) => set({ pay_note: v })} rows={3} maxLength={400} />
+          </Field>
+        )}
         <MoreFields id="invoice-bank" values={[s.paypal]}>
           <Field label={t('PayPal.me-Name (optional)')}>
             <Input value={s.paypal} onChange={(v) => set({ paypal: v })} />

@@ -1,6 +1,7 @@
+import { usBankLines } from './einvoice-model.js';
 import { centsToMoney } from '../core/util.js';
 import { ct } from '../i18n/content.js';
-import { contentLang, decimalSign } from '../core/region.js';
+import { contentLang, decimalSign, homeCountry, placeLine } from '../core/region.js';
 import type { PdfImage } from './canvas-pdf.js';
 import { layoutText } from './canvas-text.js';
 import { A4, Page, fitLine, latin, pdfImageOf, pdfOf, sizeToFit, textW } from './creator-pdf.js';
@@ -79,7 +80,7 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
     lay.lines.forEach((line, i) => p.text(L, 44 + i * lay.lineHeight, line, size, { bold: true, color: ACCENT }));
     leftW = lay.width;
   }
-  const head = [s.name, s.street, [s.postal_code, s.city].filter(Boolean).join(' '), s.phone ? `Tel. ${s.phone}` : '', s.email].filter(Boolean);
+  const head = [s.name, s.street, placeLine(s.postal_code, s.city), s.phone ? `Tel. ${s.phone}` : '', s.email].filter(Boolean);
   head.forEach((line, i) => {
     const f = fitLine(t(line), i === 0 ? 12 : 11, CW - leftW - 24, { bold: i === 0, min: 8 });
     p.text(R, 40 + i * 15, f.text, f.size, { anchor: 'end', color: i === 0 ? INK : MUTED, bold: i === 0 });
@@ -87,10 +88,10 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
 
   // --- address window (DIN 5008 form B: 20 mm from the left, 45 mm from the top, 85 × 45 mm) ----------------------------
   const WIN = mm(85) - 4;
-  const ret = fitLine(t([s.name, s.street, [s.postal_code, s.city].filter(Boolean).join(' ')].filter(Boolean).join(' · ')), 8.5, WIN, { min: 7 });
+  const ret = fitLine(t([s.name, s.street, placeLine(s.postal_code, s.city)].filter(Boolean).join(' · ')), 8.5, WIN, { min: 7 });
   p.text(mm(20), mm(46), ret.text, ret.size, { color: MUTED });
   p.line(mm(20), mm(50), mm(20) + Math.min(mm(85), textW(ret.text, ret.size) + 4), mm(50), { stroke: '#cbd5e1', sw: 0.6 });
-  const addr = [b.company, b.name && b.name !== b.company ? b.name : '', b.street, [b.postal_code, b.city].filter(Boolean).join(' '), b.country && b.country.toUpperCase() !== 'DE' && b.country.toLowerCase() !== 'deutschland' ? b.country : ''].filter((x) => x && String(x).trim());
+  const addr = [b.company, b.name && b.name !== b.company ? b.name : '', b.street, placeLine(b.postal_code, b.city), b.country && b.country.toUpperCase() !== homeCountry() && b.country.toLowerCase() !== 'deutschland' ? b.country : ''].filter((x) => x && String(x).trim());
   // Each line stays inside the window: smaller first, then wrapped (a name is never cut short on an invoice).
   let ay = mm(51.5);
   const asize = Math.min(14.5, ...addr.map((line, i) => sizeToFit(t(line), 14.5, WIN, { bold: i === 0 && !!b.company, min: 11 }) || 11));
@@ -261,6 +262,25 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
       }
       y += h + 12;
     }
+    const us = open > 0 ? usBankLines(d.bank, s.name, draft ? '' : d.number, contentLang() === 'es') : [];
+    if (us.length || (d.bank.pay_note && open > 0)) {
+      const es = contentLang() === 'es';
+      const note = d.bank.pay_note ? d.bank.pay_note.split(/\n+/).slice(0, 4) : [];
+      const h = 40 + us.length * 19 + (note.length ? note.length * 15 + 8 : 0);
+      if (y + h > BOTTOM) nextPage();
+      p.rect(L, y, CW, h, { fill: '#f8fafc', stroke: '#e2e8f0', sw: 1 });
+      p.text(L + 14, y + 12, us.length ? (es ? 'Pago por banco (ACH o transferencia)' : 'Pay by bank (ACH or wire)') : es ? 'Cómo pagar' : 'How to pay', 13, { bold: true, color: ACCENT });
+      us.forEach(([k, v], i) => {
+        p.text(L + 14, y + 36 + i * 19, k, 11.5, { color: MUTED });
+        const f = fitLine(v, 12.5, R - 14 - (L + 150), { min: 9 });
+        p.text(L + 150, y + 36 + i * 19, f.text, f.size, {});
+      });
+      note.forEach((n, i) => {
+        const f = fitLine(n, 11.5, CW - 28, { min: 8 });
+        p.text(L + 14, y + 38 + us.length * 19 + i * 15, f.text, f.size, {});
+      });
+      y += h + 12;
+    }
     if (o.url) block(`Rechnung online ansehen${d.bank.iban ? '' : ' und bezahlen'}: ${o.url}`, 11, { color: '#1d4ed8' });
   } else if (credit) {
     block(d.credit_type === 'storno' ? 'Diese Stornorechnung hebt die genannte Rechnung vollständig auf. Bereits gezahlte Beträge erstatten wir bzw. verrechnen wir mit offenen Forderungen.' : 'Der Gutschriftsbetrag wird erstattet bzw. mit offenen Forderungen verrechnet.', 12.5);
@@ -281,7 +301,7 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
         pg.text(x, fy + 8 + k * 12.5, f.text, f.size, { color: MUTED });
       });
     };
-    col(L, 180, [s.name, s.street, [s.postal_code, s.city].filter(Boolean).join(' ')]);
+    col(L, 180, [s.name, s.street, placeLine(s.postal_code, s.city)]);
     col(L + 190, 210, [s.phone ? `Tel. ${s.phone}` : '', s.email]);
     col(L + 410, R - L - 410, [s.tax_number ? `Steuernr. ${s.tax_number}` : '', s.vat_id ? `USt-IdNr. ${s.vat_id}` : '', d.bank.iban ? `IBAN ${formatIban(d.bank.iban)}` : '', d.bank.bic ? `BIC ${d.bank.bic}` : '']);
     if (s.footer) pg.para(L, fy + 10 + rowsUsed * 12.5, t(s.footer), CW - 80, 9, { color: MUTED, maxLines: 2 });

@@ -1,3 +1,4 @@
+import { euroHome } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { parseCsv } from '../core/csv.js';
 import { allAt, at, deepAll, parseXml, textAt, type XNode } from './xml-lite.js';
@@ -62,6 +63,7 @@ export function parseBankDate(raw: string): string {
     m = /^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})/.exec(s);
     if (!m) return '';
     [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (!euroHome() && s[m[1].length] === '/') [d, mo] = [mo, d]; // 12/31/2025
     if (y < 100) y += 2000;
   }
   const iso = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -69,11 +71,11 @@ export function parseBankDate(raw: string): string {
 }
 
 const HEAD: Record<string, string[]> = {
-  date: ['buchungstag', 'buchungsdatum', 'buchung', 'datum', 'date', 'bookingdate', 'bookingdatetime', 'buchungsdatumuhrzeit'],
+  date: ['buchungstag', 'buchungsdatum', 'buchung', 'datum', 'date', 'postingdate', 'postdate', 'posteddate', 'transactiondate', 'bookingdate', 'bookingdatetime', 'buchungsdatumuhrzeit'],
   value: ['valuta', 'valutadatum', 'wertstellung', 'valuedate', 'wertstellungsdatum'],
   amount: ['betrag', 'betrageur', 'umsatz', 'amount', 'amounteur', 'betragineur', 'umsatzeur'],
-  debit: ['soll', 'belastung', 'ausgang', 'debit'],
-  credit: ['haben', 'gutschrift', 'eingang', 'credit'],
+  debit: ['soll', 'belastung', 'ausgang', 'debit', 'debitamount', 'withdrawals', 'withdrawal'],
+  credit: ['haben', 'gutschrift', 'eingang', 'credit', 'creditamount', 'deposits', 'deposit'],
   counterparty: ['beguenstigterzahlungspflichtiger', 'auftraggeberempfaenger', 'empfaengerauftraggeber', 'nameauftraggeberempfaenger', 'nameempfaenger', 'name', 'zahlungspflichtiger', 'beguenstigter', 'payee', 'auftraggeber', 'empfaenger', 'kontoinhaber', 'namezahlungsbeteiligter', 'zahlungsbeteiligter'],
   iban: ['kontonummeriban', 'iban', 'ibanzahlungsbeteiligter', 'ibankontonummer', 'ibanempfaenger', 'ibanauftraggeber', 'accountnumber', 'kontonummer'],
   purpose: ['verwendungszweck', 'zahlungsreferenz', 'paymentreference', 'purpose', 'beschreibung', 'description', 'mitteilung', 'buchungstext', 'text'],

@@ -29,10 +29,11 @@ line there. What a business writes itself is never changed. Entries of a contact
 
 **Still German, on purpose:**
 
-- The generator for legal pages (Impressum, Datenschutz): it writes texts for German law. Elsewhere, use your own.
-- Default names and starter content the server stores with new records (a new course's first module and lesson, a
-  report widget's title, the content of the gallery templates – their names and descriptions are translated), and
-  the demo data of demo mode.
+- Legal pages, templates and starter content follow the sub-account's customer language: English and Spanish have US legal
+  drafts (`server/services/legal-us.ts`) and their own starter texts (`server/i18n/starter-dict.ts`, `starter-dict-web.ts`);
+  the generators for German law run for German sub-accounts only. The demo data of demo mode is German.
+- With the dollar as currency, SEPA texts become ACH texts: `homeMoney` in `server/core/region.ts` swaps the terms and
+  `web/src/i18n/ach.ts` holds the ones that say something else.
 - The German standard chart of accounts (SKR03/SKR04) and the DATEV export, which follow German tax law.
 - The marketing landing page (`/`, `/de`) is German and English.
 - The server's answers to other clients (API keys, MCP, scripts, the AI workflow builder) stay German – the

@@ -152,7 +152,7 @@ The *Meaning* column is the German text the page shows as a tooltip on each fiel
 | `costs.fixed.other` | Zahl | €/Monat | `100` | Sonstige Fixkosten (Buchhaltung, Büro …) |
 | `costs.fixed.one_time` | Zahl | € | `0` | Einmalige Anfangsinvestition (nur Prognose; wird im ersten Monat abgezogen) |
 | `costs.cac` | Zahl | € | `150` | Kosten je Neukunde (CAC: Werbung, Vertrieb, Onboarding) |
-| `tax.legal_form` | einzelunternehmen \| kapitalgesellschaft \| keine |  | `einzelunternehmen` | Rechtsform: Einzelunternehmen (ESt), GmbH/UG (KSt) oder keine Steuern (Ergebnis vor Steuern) |
+| `tax.legal_form` | einzelunternehmen \| kapitalgesellschaft \| us_sole \| us_corp \| keine |  | `einzelunternehmen` | Rechtsform: Einzelunternehmen (ESt), GmbH/UG (KSt), USA: us_sole (Sole Proprietor/LLC) oder us_corp (C Corp), oder keine Steuern (Ergebnis vor Steuern) |
 | `tax.est.year` | Zahl (ganz) |  | `2026` | Veranlagungsjahr der Tarifwerte (nur Beschriftung; 2024–2026 sind eingebaut, „year“ allein lädt die Werte) |
 | `tax.est.grundfreibetrag` | Zahl | € | `12348` | Grundfreibetrag: bis hierhin keine Steuer |
 | `tax.est.zone2_end` | Zahl | € | `17799` | Ende der ersten Progressionszone |
@@ -186,6 +186,10 @@ The *Meaning* column is the German text the page shows as a tooltip on each fiel
 | `tax.kst.soli_rate` | Zahl | % | `5.5` | Solidaritätszuschlag auf die Körperschaftsteuer |
 | `tax.kst.distribution_pct` | Zahl | % | `0` | Anteil des Gewinns nach Steuern, der an den Inhaber ausgeschüttet wird |
 | `tax.kst.dividend_rate` | Zahl | % | `25` | Abgeltungsteuer auf Ausschüttungen (zuzüglich Soli darauf) |
+| `tax.us.state_rate` | Zahl | % | `0` | Steuersatz des Bundesstaats (pauschal; 0 in Staaten ohne Einkommensteuer, z. B. Florida oder Texas) |
+| `tax.us.qbi` | ja/nein |  | `true` | Abzug von 20 % für qualifizierte Betriebseinkünfte (QBI); bei hohem Einkommen gelten Grenzen – dann ausschalten |
+| `tax.us.distribution_pct` | Zahl | % | `0` | C Corp: Anteil des Gewinns nach Steuern, der als Dividende ausgezahlt wird |
+| `tax.us.dividend_rate` | Zahl | % | `15` | C Corp: Steuer auf Dividenden beim Inhaber |
 | `matrix.customers` | Liste |  | `[10,25,50,100,250,500,1000,5000]` | Zeilen: Kundenzahlen |
 | `matrix.columns` | price \| factor \| plan |  | `price` | Spalten: price = Grundpreis des Tarifs „plan_index“, factor = alle Preise mit einem Faktor, plan = ein Tarif pro Spalte |
 | `matrix.prices` | Liste | €/Monat | `[29,49,79,99,149]` | Spalten bei columns=price: Grundpreise pro Monat |

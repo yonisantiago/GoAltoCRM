@@ -1,3 +1,4 @@
+import { ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { id, now, slugify } from '../core/util.js';
 import { cleanProofUrl } from './consent.js';
@@ -44,7 +45,7 @@ const REASON: Record<string, string> = { unsubscribed: 'hat sich abgemeldet', bo
 
 const proofList = (rec: RContact): ConsentProof[] => (rec.proof ? (Array.isArray(rec.proof) ? rec.proof : [rec.proof]) : []);
 
-const day = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '');
+const day = (iso?: string) => (iso ? ymdText(iso.slice(0, 10)) : '');
 
 export class ExtraWriter {
   private readonly app: App;

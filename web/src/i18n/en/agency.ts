@@ -639,4 +639,5 @@ export default {
   'Alle': 'All',
   'Sprache für die Kunden dieser Firma': 'Language for this company’s customers',
   'Buchungsseiten, Formulare, Rechnungen und automatische Nachrichten.': 'Booking pages, forms, invoices and automatic messages.',
+  'Bankleitzahl / Kontonummer': 'Routing / account number',
 } satisfies Catalog;

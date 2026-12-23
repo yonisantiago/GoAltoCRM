@@ -1,3 +1,4 @@
+import { homeCountry, placeLine } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { bad, notFound, num } from '../core/http.js';
 import { formatInTz } from '../core/time.js';
@@ -38,7 +39,7 @@ export function packingSlipPdf(app: App, locationId: string, orders: any[]): Buf
     page.text(A4.w - 60, y + 44, latin(formatInTz(o.created_at, loc.timezone, { weekday: undefined, hour: undefined, minute: undefined })), 10, { color: '#64748b', anchor: 'end' });
     y = 140;
     const a = parse(o.address, {});
-    const shipTo = [a.name || o.name, a.company, a.street, [a.postal_code, a.city].filter(Boolean).join(' '), a.country && a.country !== 'DE' ? COUNTRY[a.country] || a.country : ''].filter(Boolean).join('\n');
+    const shipTo = [a.name || o.name, a.company, a.street, placeLine(a.postal_code, a.city), a.country && a.country !== homeCountry() ? COUNTRY[a.country] || a.country : ''].filter(Boolean).join('\n');
     page.text(L, y, latin('Lieferadresse'), 9, { bold: true, color: '#475569' });
     y += 16;
     y += page.para(L, y, latin(shipTo || o.name || o.email || '–'), W / 2, 11) + 6;

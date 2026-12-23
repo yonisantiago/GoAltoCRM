@@ -1,4 +1,4 @@
-import { ALL, decimalPoint, toDot, toDotGrouped } from '../../../server/core/region';
+import { ALL, achHome, decimalPoint, toDot, toDotGrouped } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, currentLocation, d as day, money } from '../api';
 import { Icon } from '../icons';
@@ -236,7 +236,7 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
           </Field>
         ) : (
           <>
-            <Field label="IBAN">
+            <Field label={achHome() ? tx('Bankleitzahl / Kontonummer') : 'IBAN'} hint={achHome() ? '021000021 / 123456789' : undefined}>
               <Input value={f.iban} onChange={(v) => set('iban', v)} />
             </Field>
             <Field label={tx('BIC (optional)')}>

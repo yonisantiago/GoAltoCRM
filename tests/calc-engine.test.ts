@@ -657,7 +657,7 @@ describe('input: defaults, JSON schema, validation', () => {
     expect(msg({ customers: { count: 'viele' } })).toContain('customers.count: Zahl erwartet');
     expect(msg({ customers: { churn: 140 } })).toContain('zwischen 0 und 100');
     expect(msg({ customers: { count: 1.5 } })).toContain('ganze Zahl');
-    expect(msg({ tax: { legal_form: 'ag' } })).toContain('einzelunternehmen, kapitalgesellschaft, keine');
+    expect(msg({ tax: { legal_form: 'ag' } })).toMatch(/einzelunternehmen, kapitalgesellschaft, .*keine/);
     expect(msg({ pricing: { plans: [] } })).toContain('mindestens 1');
     expect(msg({ pricing: { plans: [{ name: 'x', preis: 3 }] } })).toContain('pricing.plans[0].preis');
     expect(msg({ vat: { kleinunternehmer: 'vielleicht' } })).toContain('ja/nein');

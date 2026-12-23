@@ -1,4 +1,4 @@
-import { decimalPoint } from '../core/region.js';
+import { decimalPoint, ymdText } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, str, type Ctx } from '../core/http.js';
 import { openSecret, sealSecret } from '../core/secrets.js';
@@ -514,7 +514,7 @@ export const booksSyncModule: Module = {
       );
       for (const r of rows) enqueue(ctx.locationId, r.id, s.provider);
       if (rows.length) {
-        log(ctx.locationId, s.provider, 'info', 'backfill', `${rows.length} ältere Belege ab ${since.split('-').reverse().join('.')} in die Warteschlange gestellt`);
+        log(ctx.locationId, s.provider, 'info', 'backfill', `${rows.length} ältere Belege ab ${ymdText(since)} in die Warteschlange gestellt`);
         kick(ctx.locationId);
       }
       return { queued: rows.length };

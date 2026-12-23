@@ -1,3 +1,4 @@
+import '../core/ach-terms.js';
 import { homeMoney } from '../core/region.js';
 
 /**

@@ -1,4 +1,5 @@
-import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
+import { usBankLines } from '../services/einvoice-model.js';
+import { DEFAULT_CURRENCY, contentLang, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, type Ctx, type RawResult } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -140,7 +141,7 @@ export const dunningInvoicesModule: Module = {
         .trim();
       return dunningPdf({
         title: n.label,
-        brand: { name: brand.name || loc.name, address: loc.address ?? '', email: loc.email ?? '', tax_id: inf.tax_id ?? '', color: brand.color, iban: inf.iban ?? '', bic: inf.bic ?? '', bank: inf.bank ?? '' },
+        brand: { name: brand.name || loc.name, address: loc.address ?? '', email: loc.email ?? '', tax_id: inf.tax_id ?? '', color: brand.color, iban: inf.iban ?? '', bic: inf.bic ?? '', bank: inf.bank ?? '', us: usBankLines({ iban: '', bic: '', bank: inf.bank ?? '', routing: inf.routing, account: inf.account, account_type: inf.account_type }, brand.name || loc.name, '', contentLang() === 'es') },
         recipient: { name: contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : '', company: contact?.company ?? '', address: contact?.address ?? '', postal_code: contact?.postal_code ?? '', city: contact?.city ?? '', country: contact?.country ?? '' },
         date: n.sent_at ?? n.created_at,
         tz: loc.timezone,

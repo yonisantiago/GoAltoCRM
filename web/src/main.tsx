@@ -1,3 +1,4 @@
+import { achHome } from '../../server/core/region';
 import { setRegion } from './region';
 import { Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -234,7 +235,7 @@ function navFor(session: Pick<Session, 'user' | 'saas' | 'hr'>) {
 
 /** The menu in the UI language: labels and headings through the shell catalog. */
 function translateNav<T extends (['group', string] | NavItem)[]>(t: TFn, entries: T): T {
-  return entries.map((n) => (n[0] === 'group' ? ['group', n[1] ? t(n[1]) : ''] : [n[0], n[1], t(n[2] as string), n[3]])) as T;
+  return entries.map((n) => (n[0] === 'group' ? ['group', n[1] ? t(n[1]) : ''] : [n[0], n[1], n[0] === 'sepa' && achHome() ? t('Bankzahlungen (ACH)') : t(n[2] as string), n[3]])) as T;
 }
 
 /** Whether the login is HR staff, an employee or a manager in this sub-account – decides if "Personal" shows in the menu. */

@@ -256,4 +256,5 @@ export default {
   'Personalbüro': 'HR office',
   'Mitarbeiter/in': 'Employee',
   'IT / Technik': 'IT / technical',
+  'Bankleitzahl / Kontonummer': 'Routing / account number',
 } satisfies Catalog;

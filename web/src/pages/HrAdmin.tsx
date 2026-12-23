@@ -1,4 +1,4 @@
-import { ALL, decimalPoint, toDot } from '../../../server/core/region';
+import { ALL, achHome, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, d } from '../api';
 import { Icon } from '../icons';
@@ -369,7 +369,7 @@ function EmployeeSensitive({ employee, canSensitive, onDeleted }: { employee: an
         <Field label={tx('Geburtsdatum')}>
           <Input type="date" value={f.birth_date} onChange={set('birth_date')} />
         </Field>
-        <Field label="IBAN">
+        <Field label={achHome() ? tx('Bankleitzahl / Kontonummer') : 'IBAN'} hint={achHome() ? '021000021 / 123456789' : undefined}>
           <Input value={f.iban} onChange={set('iban')} />
         </Field>
         <Field label={tx('Steuer-ID (11 Ziffern)')}>

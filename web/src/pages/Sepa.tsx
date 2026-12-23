@@ -1,12 +1,14 @@
-import { decimalPoint } from '../../../server/core/region';
+import { achHome, decimalPoint, placeLine } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, dt, money } from '../api';
 import { Badge, Check, Copy, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, Stat, Tabs, Textarea, act, useLoad } from '../ui';
-import { Callout, Facts, Fold, Item, Panel, euroText, parseEuro } from './CreatorKit';
+import { Callout, Facts, Fold, Item, Panel, euroText, openAuthed, parseEuro } from './CreatorKit';
 import { CollectTab, RunsTab, SeqBadge, TransfersTab, ymdDe } from './SepaRuns';
 import './sepa.css';
 import { SortableGrid } from '../sortable/Sortable';
-import { useT } from '../i18n';
+import { Icon } from '../icons';
+import { useBankT } from '../i18n/ach';
+import { AchFields, achValue } from './AchFields';
 
 /**
  * SEPA without a payment provider (docs/sepa.md): mandates per contact (paper or online with proof), collection runs with
@@ -19,7 +21,7 @@ const MandateBadge = ({ m }: { m: { status: string; status_label: string } }) =>
 // --- contact picker ---------------------------------------------------------------------------------------------------------
 
 function ContactPicker({ value, onChange }: { value: { id: string; name: string } | null; onChange: (c: { id: string; name: string } | null) => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<any[]>([]);
   useEffect(() => {
@@ -56,7 +58,7 @@ function ContactPicker({ value, onChange }: { value: { id: string; name: string 
 // --- dialogs ------------------------------------------------------------------------------------------------------------------
 
 function PaperDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (id: string) => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const [c, setC] = useState<{ id: string; name: string } | null>(null);
   const [f, setF] = useState<Record<string, string>>({ scheme: 'CORE', kind: 'RCUR', signed_at: new Date().toISOString().slice(0, 10), country: '' });
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -81,14 +83,18 @@ function PaperDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (id: 
           <Field label={tx('Kontoinhaber')}>
             <Input value={f.holder} onChange={set('holder')} maxLength={70} />
           </Field>
-          <div className="row">
-            <Field label="IBAN">
-              <Input value={f.iban} onChange={set('iban')} placeholder={tx('DE89 3704 0044 0532 0130 00')} spellCheck={false} />
-            </Field>
-            <Field label={tx('BIC (optional)')} hint={tx('Pflicht außerhalb des EWR (z. B. CH, GB)')}>
-              <Input value={f.bic} onChange={set('bic')} maxLength={11} spellCheck={false} />
-            </Field>
-          </div>
+          {achHome() ? (
+            <AchFields value={f} onChange={(v) => setF((x) => ({ ...x, ...(v as Record<string, string>) }))} />
+          ) : (
+            <div className="row">
+              <Field label="IBAN">
+                <Input value={f.iban} onChange={set('iban')} placeholder={tx('DE89 3704 0044 0532 0130 00')} spellCheck={false} />
+              </Field>
+              <Field label={tx('BIC (optional)')} hint={tx('Pflicht außerhalb des EWR (z. B. CH, GB)')}>
+                <Input value={f.bic} onChange={set('bic')} maxLength={11} spellCheck={false} />
+              </Field>
+            </div>
+          )}
           <div className="row">
             <Field label={tx('Unterschrieben am')}>
               <Input type="date" value={f.signed_at} onChange={set('signed_at')} />
@@ -131,7 +137,7 @@ function PaperDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (id: 
 }
 
 function RequestDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const [c, setC] = useState<{ id: string; name: string } | null>(null);
   const [scheme, setScheme] = useState('CORE');
   const [kind, setKind] = useState('RCUR');
@@ -192,7 +198,7 @@ function RequestDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
 }
 
 function MandateDialog({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const { data: m, reload } = useLoad(() => api.get(`/api/sepa/mandates/${id}`), [id]);
   if (!m)
     return (
@@ -221,7 +227,12 @@ function MandateDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
               {tx('Wieder freigeben')}
             </button>
           )}
-          {m.status === 'active' && m.kind === 'RCUR' && m.next_seq !== 'FRST' && (
+          {achHome() && m.status === 'active' && (
+            <button className="btn secondary" onClick={() => void openAuthed(`/api/sepa/mandates/${id}/prenote`, `ACH-test-${m.reference}.ach`)}>
+              <Icon name="download" /> {tx('Testdatei über $0')}
+            </button>
+          )}
+          {!achHome() && m.status === 'active' && m.kind === 'RCUR' && m.next_seq !== 'FRST' && (
             <button className="btn secondary" onClick={() => run(() => api.patch(`/api/sepa/mandates/${id}`, { final_next: !m.final_next }), m.final_next ? tx('Wieder normale Folgelastschrift') : tx('Nächster Einzug ist der letzte'))}>
               {m.final_next ? tx('Doch nicht der letzte Einzug') : tx('Nächster Einzug ist der letzte')}
             </button>
@@ -238,13 +249,13 @@ function MandateDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
         rows={[
           [tx('Kontakt'), m.contact ? <Link to={`contacts/${m.contact_id}`}>{m.contact.name}</Link> : tx('nicht (mehr) zugeordnet')],
           [tx('Status'), <MandateBadge key="s" m={m} />],
-          [tx('Nächste Lastschrift'), m.next_seq ? <SeqBadge key="q" seq={m.next_seq} label={m.next_seq_label} /> : ''],
+          [tx('Nächste Lastschrift'), m.next_seq && !achHome() ? <SeqBadge key="q" seq={m.next_seq} label={m.next_seq_label} /> : ''],
           [tx('Lastschriftart'), m.scheme_label],
           [tx('Mandat für'), m.kind === 'OOFF' ? tx('eine einmalige Zahlung') : tx('wiederkehrende Zahlungen')],
           [tx('Kontoinhaber'), m.holder],
-          ['IBAN', m.iban],
+          ...(achHome() ? ([[tx('Bankleitzahl (Routing Number)'), achValue(m.iban).routing], [tx('Kontonummer'), achValue(m.iban).account], [tx('Kontoart'), m.iban ? (achValue(m.iban).account_type === 'savings' ? tx('Sparkonto (Savings)') : tx('Girokonto (Checking)')) : '']] as [string, string][]) : ([['IBAN', m.iban]] as [string, string][])),
           ['BIC', m.bic],
-          [tx('Anschrift'), [m.street, [m.postal_code, m.city].filter(Boolean).join(' '), m.country].filter(Boolean).join(', ')],
+          [tx('Anschrift'), m.street || m.city ? [m.street, placeLine(m.postal_code, m.city), m.country].filter(Boolean).join(', ') : ''],
           [tx('Unterschrieben'), m.signed_at ? (m.signed_place ? tx('{date} in {place}', { date: ymdDe(m.signed_at), place: String(m.signed_place) }) : ymdDe(m.signed_at)) : ''],
           [tx('Erfasst'), m.source === 'online' ? tx('online über den Mandats-Link') : m.source === 'import' ? tx('importiert') : tx('Papier-Mandat')],
           [tx('Erste / letzte Lastschrift'), m.first_used_at ? `${ymdDe(m.first_used_at)} / ${ymdDe(m.last_used_at)}` : ''],
@@ -252,6 +263,7 @@ function MandateDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
           [tx('Beendet'), m.ended_at ? `${dt(m.ended_at)}${m.end_reason ? ` – ${m.end_reason}` : ''}` : ''],
         ]}
       />
+      {achHome() && m.status === 'active' && !m.first_used_at && <Callout>{tx('Prüft das Konto: Lade die Datei bei der Bank hoch. Kommt innerhalb von drei Bankarbeitstagen nichts zurück, ist das Konto gültig. Für online eingegebene Konten verlangt Nacha eine Prüfung vor der ersten Belastung.')}</Callout>}
       {m.status === 'pending' && (
         <Panel title={tx('Link zum Mandat')} sub={m.capture_url ? tx('Gültig bis {v0}', { v0: dt(m.capture_expires_at) }) : tx('Der Link ist abgelaufen.')}>
           {m.capture_url && (
@@ -291,7 +303,7 @@ function MandateDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
       <div className="cr-list">
         {m.collections.map((x: any) => (
           <Item key={x.id} side={<Badge tone={x.status === 'paid' ? 'green' : x.status === 'returned' ? 'red' : x.status === 'dropped' ? 'gray' : 'yellow'}>{x.status === 'paid' ? tx('bezahlt') : x.status === 'returned' ? tx('zurück {return_code}', { return_code: String(x.return_code) }) : x.status === 'dropped' ? tx('entfernt') : x.status === 'draft' ? tx('angekündigt') : tx('eingereicht')}</Badge>}>
-            <strong>{x.invoice_number || tx('Rechnung')}</strong> · {money(x.amount_cents)} · {x.seq} <span className="muted small">{tx('fällig {v0}', { v0: ymdDe(x.exec_date) })}</span>
+            <strong>{x.invoice_number || tx('Rechnung')}</strong> · {money(x.amount_cents)}{achHome() ? '' : ` · ${x.seq}`} <span className="muted small">{tx('fällig {v0}', { v0: ymdDe(x.exec_date) })}</span>
           </Item>
         ))}
         {!m.collections.length && <p className="muted">{tx('Noch keine Lastschrift mit diesem Mandat.')}</p>}
@@ -303,7 +315,7 @@ function MandateDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
 // --- tabs ------------------------------------------------------------------------------------------------------------------------
 
 function MandatesTab({ reloadOverview }: { reloadOverview: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [dialog, setDialog] = useState<'' | 'paper' | 'online'>('');
@@ -345,7 +357,7 @@ function MandatesTab({ reloadOverview }: { reloadOverview: () => void }) {
             <Item key={m.id} onClick={() => setOpen(m.id)} side={<>{m.next_seq && <SeqBadge seq={m.next_seq} />} <MandateBadge m={m} /></>}>
               <strong>{m.contact?.name ?? m.holder ?? tx('Kontakt')}</strong> <span className="muted small">{m.reference}</span>
               <div className="cr-sub">
-                {m.scheme} · {m.kind === 'OOFF' ? tx('einmalig') : tx('wiederkehrend')}
+                {achHome() ? m.scheme_label : m.scheme} · {m.kind === 'OOFF' ? tx('einmalig') : tx('wiederkehrend')}
                 {m.iban && ` · ${m.iban}`}
                 {m.signed_at && (' ' + tx('· unterschrieben {v0}', { v0: ymdDe(m.signed_at) }))}
                 {m.status === 'pending' && !m.capture_url && (' ' + tx('· Link abgelaufen'))}
@@ -362,12 +374,12 @@ function MandatesTab({ reloadOverview }: { reloadOverview: () => void }) {
 }
 
 function SettingsTab({ onSaved }: { onSaved: () => void }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const { data, reload } = useLoad(() => api.get('/api/sepa/settings'), []);
   const [f, setF] = useState<any>(null);
   const [fee, setFee] = useState('');
   useEffect(() => {
-    if (data) (setF(data.settings), setFee(euroText(data.settings.return_fee_cents)));
+    if (data) (setF({ ...data.settings, ...(achHome() ? achValue(data.settings.iban) : {}) }), setFee(euroText(data.settings.return_fee_cents)));
   }, [data]);
   if (!data || !f) return <Spinner />;
   const set = (k: string) => (v: unknown) => setF((x: any) => ({ ...x, [k]: v }));
@@ -386,14 +398,32 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
         <Field label={tx('Name des Zahlungsempfängers')} hint={tx('Leer: {v0}', { v0: String(cr.name || tx('Name aus den Rechnungs-Einstellungen')) })}>
           <Input value={f.creditor_name} onChange={set('creditor_name')} maxLength={70} />
         </Field>
-        <div className="row">
+        {achHome() && (
+          <>
+            <AchFields value={f} onChange={(v) => setF((x: any) => ({ ...x, ...v }))} hint={cr.iban && !f.account ? tx('Leer: Konto •••• {account} aus den Rechnungs-Einstellungen', { account: achValue(cr.iban).account.slice(-4) }) : undefined} />
+            <Field label={tx('Name der Bank')}>
+              <Input value={f.ach_bank_name} onChange={set('ach_bank_name')} maxLength={23} />
+            </Field>
+            <Fold title={tx('Angaben für die Datei')}>
+              <div className="row">
+                <Field label={tx('Bank, die die Datei bekommt (Immediate Destination)')} hint={tx('Leer: Bankleitzahl deines Kontos')}>
+                  <Input value={f.ach_destination} onChange={set('ach_destination')} maxLength={9} inputMode="numeric" />
+                </Field>
+                <Field label={tx('Absender-Kennung (Immediate Origin)')} hint={tx('Leer: deine Firmen-ID')}>
+                  <Input value={f.ach_origin} onChange={set('ach_origin')} maxLength={10} />
+                </Field>
+              </div>
+            </Fold>
+          </>
+        )}
+        {!achHome() && <div className="row">
           <Field label={tx('Eigene IBAN')} hint={cr.iban && !f.iban ? tx('Leer: {iban} (Rechnungs-Einstellungen)', { iban: String(cr.iban) }) : tx('Das Konto, auf dem die Lastschriften eingehen und von dem Überweisungen abgehen')}>
             <Input value={f.iban} onChange={set('iban')} spellCheck={false} />
           </Field>
           <Field label={tx('Eigene BIC (optional)')}>
             <Input value={f.bic} onChange={set('bic')} spellCheck={false} maxLength={11} />
           </Field>
-        </div>
+        </div>}
         <Field label={tx('Standard-Lastschriftart')}>
           <Select value={f.default_scheme} onChange={set('default_scheme')} options={[['CORE', tx('Basislastschrift (CORE) – Verbraucher und Firmen')], ['B2B', tx('Firmenlastschrift (B2B) – nur Firmen, kein Widerspruch')]]} />
         </Field>
@@ -434,7 +464,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
 }
 
 export function Sepa({ tab: tabParam }: { tab?: string }) {
-  const tx = useT('billing');
+  const tx = useBankT();
   const TABS: [string, string][] = [
     ['mandates', tx('Mandate')],
     ['collect', tx('Einzug')],
@@ -448,7 +478,7 @@ export function Sepa({ tab: tabParam }: { tab?: string }) {
   const o = overview.data;
   return (
     <div className="cr sepa">
-      <PageHead title="SEPA" sub={tx('Lastschriften mit eigenem Mandat einziehen und Überweisungsdateien erzeugen – ohne Zahlungsanbieter. Die Dateien lädst du im Online-Banking hoch.')} />
+      <PageHead title={achHome() ? tx('Bankzahlungen (ACH)') : 'SEPA'} sub={tx('Lastschriften mit eigenem Mandat einziehen und Überweisungsdateien erzeugen – ohne Zahlungsanbieter. Die Dateien lädst du im Online-Banking hoch.')} />
       {o && (
         <SortableGrid id="sepa-stats" className="sepa-stats" data-tour="sepa-stats">
           <Stat label={tx('Aktive Mandate')} value={o.mandates.active} sub={o.mandates.pending ? tx('{pending} warten auf Unterschrift', { pending: String(o.mandates.pending) }) : undefined} />

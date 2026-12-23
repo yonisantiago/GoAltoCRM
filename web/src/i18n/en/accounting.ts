@@ -570,4 +570,11 @@ export default {
   'Finnland': 'Finland',
   'Geschäftskonto': 'Business account',
   'Privatkonto': 'Personal account',
+  'Bankleitzahl (Routing Number)': 'Routing number',
+  'Kontonummer': 'Account number',
+  'Girokonto (Checking)': 'Checking',
+  'Sparkonto (Savings)': 'Savings',
+  'neun Ziffern; steht auf der Rechnung, damit Kunden per ACH oder Wire zahlen können': 'nine digits; shown on invoices so customers can pay by ACH or wire',
+  'Andere Zahlungswege (optional)': 'Other ways to pay (optional)',
+  'z. B. Zelle oder wohin ein Scheck geht – steht auf der Rechnung': 'e.g. Zelle, or where to mail a check; shown on invoices',
 } satisfies Catalog;

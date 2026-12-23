@@ -158,7 +158,7 @@ export function LegalWizard() {
           <Field label={t('Firma / Name')}><Input value={p.company} onChange={(v) => set({ company: v })} /></Field>
           <Field label={registered ? t('Vertretungsberechtigt (Geschäftsführung / Vorstand)') : t('Inhaber/in')}><Input value={p.owner} onChange={(v) => set({ owner: v })} /></Field>
           <Field label={t('Straße und Hausnummer')}><Input value={p.street} onChange={(v) => set({ street: v })} /></Field>
-          {us && <Field label={t('Bundesstaat (z. B. FL)')}><Input value={p.state ?? ''} onChange={(v) => set({ state: v })} placeholder="FL" /></Field>}
+          {us && <Field label={t('Bundesstaat (z. B. FL)')}><Input value={p.state ?? ''} onChange={(v) => set({ state: v })} placeholder={'FL' /* i18n-ignore (code) */} /></Field>}
           <Field label={us ? t('ZIP-Code') : t('PLZ')}><Input value={p.zip} onChange={(v) => set({ zip: v })} /></Field>
           <Field label={t('Ort')}><Input value={p.city} onChange={(v) => set({ city: v })} /></Field>
           <Field label={t('Land')}><Input value={p.country} onChange={(v) => set({ country: v })} /></Field>
@@ -182,7 +182,7 @@ export function LegalWizard() {
         <div className="grid2">
           <Field label={us ? t('Ansprechperson für Datenschutz (Name)') : t('Datenschutzbeauftragte/r (Name)')} hint={us ? undefined : t('Nur wenn benannt.')}><Input value={p.dpo_name} onChange={(v) => set({ dpo_name: v })} /></Field>
           <Field label={t('Kontakt Datenschutz (E-Mail)')}><Input value={p.dpo_email} onChange={(v) => set({ dpo_email: v })} /></Field>
-          <Field label={t('Hosting / Serverstandort')}><Input value={p.hosting} onChange={(v) => set({ hosting: v })} placeholder={us ? 'Hostinger, DigitalOcean …' : t('z. B. Hosting-Anbieter, Rechenzentrum in Deutschland')} /></Field>
+          <Field label={t('Hosting / Serverstandort')}><Input value={p.hosting} onChange={(v) => set({ hosting: v })} placeholder={us ? 'hostinger.com' : t('z. B. Hosting-Anbieter, Rechenzentrum in Deutschland')} /></Field>
           {!us && <Field label={t('Zuständige Aufsichtsbehörde')}><Input value={p.supervisory} onChange={(v) => set({ supervisory: v })} placeholder={t('z. B. Landesbeauftragte/r für Datenschutz …')} /></Field>}
         </div>
         {!us && (

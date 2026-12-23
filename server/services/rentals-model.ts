@@ -1,3 +1,4 @@
+import { ymdText } from '../core/region.js';
 import { addDaysYmd, zonedToUtc } from '../core/time.js';
 
 /**
@@ -125,7 +126,7 @@ export function stayTimes(r: Pick<RentalRules, 'unit' | 'checkin_time' | 'checko
 
 /** "12.06.2027 – 15.06.2027 · 3 Nächte" */
 export function rangeText(unit: Unit, range: Pick<Range, 'from' | 'to' | 'units'>): string {
-  const de = (ymd: string) => ymd.split('-').reverse().join('.');
+  const de = (ymd: string) => ymdText(ymd);
   const last = unit === 'night' ? range.to : addDaysYmd(range.to, -1);
   const word = unit === 'night' ? (range.units === 1 ? 'Nacht' : 'Nächte') : range.units === 1 ? 'Tag' : 'Tage';
   return `${de(range.from)}${last !== range.from ? ` – ${de(last)}` : ''} · ${range.units} ${word}`;

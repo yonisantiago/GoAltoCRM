@@ -42,6 +42,23 @@ export interface BankInfo {
   iban: string;
   bic: string;
   bank: string;
+  /** United States: account for ACH and wire transfers, and other ways to pay (check, Zelle). */
+  routing?: string;
+  account?: string;
+  account_type?: 'checking' | 'savings';
+  pay_note?: string;
+}
+
+/** The lines of the US bank details on an invoice, a PDF or a reminder; empty without a complete account. */
+export function usBankLines(bank: BankInfo, name: string, reference: string, es: boolean): [string, string][] {
+  if (!bank.routing || !bank.account) return [];
+  return [
+    [es ? 'Beneficiario' : 'Pay to', name],
+    ...(bank.bank ? ([[es ? 'Banco' : 'Bank', bank.bank]] as [string, string][]) : []),
+    [es ? 'N.º de ruta (routing)' : 'Routing number', bank.routing],
+    [es ? 'N.º de cuenta' : 'Account number', `${bank.account} (${bank.account_type === 'savings' ? (es ? 'ahorros' : 'savings') : es ? 'cheques' : 'checking'})`],
+    ...(reference ? ([[es ? 'Referencia' : 'Reference', reference]] as [string, string][]) : []),
+  ];
 }
 
 /** Everything that is frozen when an invoice is finalised (plus the two fields that stay editable: notes and due date). */
