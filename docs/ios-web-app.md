@@ -2,7 +2,8 @@
 
 # iPhone, iPad and foldables: the installable web app
 
-There is no native iOS app, on purpose: HyperLevel runs on iPhone and iPad as a **web app from the Home Screen** – its own window
+There are two ways to use the CRM on an iPhone: the [native app](ios-app.md), which you build with your own Apple account, and
+the one described here, which needs neither an account nor a build. HyperLevel runs on iPhone and iPad as a **web app from the Home Screen** – its own window
 without browser bars, an icon with your agency's name and logo, push notifications, a number on the icon, and layouts made for
 the phone, the iPad (portrait, landscape, Split View, Stage Manager) and foldables such as the iPhone Duo. No App Store, no review,
 no build step: an update is a deploy.

@@ -13,9 +13,10 @@ Two ways to put HyperLevel on phones and desktops:
 ## Status in this release
 
 Built and tested (`tests/apps.test.ts`): the server side – discovery document, cloud directory, push relay, native push to the
-apps (relay or own keys), share endpoint and desktop updates. **Not built yet:** the first-run flow in the Android app, the
-`ios/` app shell, the `desktop/` Tauri shell and the CI workflows for them and for own-brand builds. Until then the Android
-app works as described in [android-app.md](android-app.md) (fixed server, feed polling).
+apps (relay or own keys), share endpoint and desktop updates. The [iPhone app](ios-app.md) (`mobile/`, React Native) finds a server by
+e-mail or address, signs in and receives native push with its own Apple key (`PGHL_PUSH_MODE=own`). **Not built yet:** the QR code
+and the first-run flow in the Android app, the iOS share extension, and the `desktop/` Tauri shell. The Android app works as
+described in [android-app.md](android-app.md) (fixed server, feed polling).
 
 ## Discovery
 

@@ -3,7 +3,7 @@
 <a id="iphone-ipad-and-foldables-the-installable-web-app"></a>
 # iPhone, iPad y plegables: la app web instalable
 
-No hay una app nativa para iOS, y es a propósito: HyperLevel funciona en iPhone y iPad como una **app web desde la pantalla de inicio**: su propia ventana sin barras del navegador, un icono con el nombre y el logotipo de tu agencia, notificaciones push, un número en el icono y diseños pensados para el teléfono, el iPad (vertical, horizontal, Split View, Stage Manager) y dispositivos plegables como el iPhone Duo. Sin App Store, sin revisión, sin paso de compilación: una actualización es un despliegue.
+Hay dos formas de usar el CRM en un iPhone: la [app nativa](ios-app.md), que compilas con tu propia cuenta de Apple, y la que se describe aquí, que no necesita ni cuenta ni compilación. HyperLevel funciona en iPhone y iPad como una **app web desde la pantalla de inicio**: su propia ventana sin barras del navegador, un icono con el nombre y el logotipo de tu agencia, notificaciones push, un número en el icono y diseños pensados para el teléfono, el iPad (vertical, horizontal, Split View, Stage Manager) y dispositivos plegables como el iPhone Duo. Sin App Store, sin revisión, sin paso de compilación: una actualización es un despliegue.
 
 | Parte | Qué es | Dónde |
 | --- | --- | --- |
