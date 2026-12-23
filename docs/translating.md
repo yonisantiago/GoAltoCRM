@@ -31,6 +31,12 @@ Public pages, booking, invoices, contracts, the portal, automatic e-mails and SM
 line there. What a business writes itself is never changed. Entries of a contact's timeline
 (`server/i18n/data/activities.ts`) follow the language of the person reading them.
 
+Texts callers hear on the phone are in `server/i18n/content-dict-spoken.ts`; the voice decides the language an AI phone agent
+speaks and understands (`VOICES` in `server/services/voice-ai.ts`). Defaults and labels inside the answers of settings and
+template routes go through `server/i18n/ready-texts.ts`: labels in the language of the app (`server/i18n/data/defaults.ts`), texts
+for customers in theirs. The AI's instructions are German; `server/services/ai-language.ts` tells it which language to write.
+Messages in the terminal are English.
+
 **Still German, on purpose:**
 
 - Legal pages, templates and starter content follow the sub-account's customer language: English and Spanish have US legal

@@ -10,7 +10,7 @@ import { DEFAULT_TEXTS } from './data/defaults.js';
  * itself stays – and only on these routes, never in lists of contacts, messages or documents.
  */
 const ROUTES =
-  /^\/api\/(?:[\w/-]*\/)?(?:[\w-]*settings|accounting|quotes|conversions|hr|defaults|import|books-sync|sandbox|dunning|review-sources|genmedia|umzug|templates|system-mails|checklist-templates|role-templates|meta|presets|mcp-presets|status|policy|kinds|catalog|workflow-catalog|actions|triggers|sources|access|issues|warmup|registry|referrals|flags|push|reply-settings|channels|chat|livechat|cmp|consent|dunning|helpdesk|pipelines|contact-duplicates|mailbox-push|companion|views|video-testimonials|bootstrap)(?:\/|$)/;
+  /^\/api\/(?:[\w/-]*\/)?(?:[\w-]*settings|accounting|focus|quotes|conversions|hr|defaults|import|books-sync|sandbox|dunning|review-sources|genmedia|umzug|templates|system-mails|checklist-templates|role-templates|meta|presets|mcp-presets|status|policy|kinds|catalog|workflow-catalog|actions|triggers|sources|access|issues|warmup|registry|referrals|flags|push|reply-settings|channels|chat|livechat|cmp|consent|dunning|helpdesk|pipelines|contact-duplicates|mailbox-push|companion|views|video-testimonials|bootstrap)(?:\/|$)/;
 export const hasReadyTexts = (path: string): boolean => ROUTES.test(path);
 
 /** Fields that hold ids, code, or what people typed. */

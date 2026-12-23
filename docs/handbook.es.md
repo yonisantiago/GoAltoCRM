@@ -515,7 +515,7 @@ Además de la guía completa, cada área tiene una guía breve (5–15 pasos). L
 - **Proveedores de IA (BYOK)** (8 pasos, unos 4 min.) – Cualquier modelo con tu propia clave: OpenAI, Anthropic, Gemini, OpenRouter, Groq, modelos locales, fal.ai, kie.ai y más.
 - **AI Studio: crear apps en el chat (beta)** (5 pasos, unos 3 min.) – Con tu propia clave de Claude, OpenAI u OpenRouter, crea pequeñas apps y sitios web en el chat, revísalos en la vista previa y publícalos en su propia dirección.
 - **Estudio de IA: imágenes, videos y voz** (12 pasos, unos 5 min.) – Genera imágenes, videos, música y voz con tu propio proveedor de IA (fal.ai, kie.ai, Replicate, OpenAI, Gemini, ElevenLabs …), con cualquier modelo.
-- **Werkstatt: haz que se construyan tus deseos** (15 pasos, unos 6 min.) – De un deseo sale un plan y, tras tu confirmación, una configuración o un plugin propio, al principio solo para ti.
+- **Taller: haz que se construyan tus deseos** (15 pasos, unos 6 min.) – De un deseo sale un plan y, tras tu confirmación, una configuración o un plugin propio, al principio solo para ti.
 - **Marketplace: descubrir e instalar plugins** (8 pasos, unos 4 min.) – Plugins con categorías, búsqueda, vista previa en vivo y valoraciones, que se instalan con una lista clara de permisos.
 - **Voz y reconocimiento de voz** (10 pasos, unos 6 min.) – Voz propia para el agente telefónico y el agente de IA, botón de micrófono y buzón de voz como texto, con tu proveedor (ElevenLabs, OpenAI, Deepgram, local …).
 - **Crear automatizaciones con IA** (8 pasos, unos 5 min.) – Describe un proceso con tus propias palabras, revisa la propuesta y guárdala como borrador.

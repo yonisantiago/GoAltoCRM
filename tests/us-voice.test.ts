@@ -16,6 +16,7 @@ const NO_ARGS = { calendar_id: '', date: '', time: '', first_name: '', last_name
 let t: Awaited<ReturnType<typeof startTestApp>>;
 let loc = '';
 let prompt = '';
+let system = '';
 let n = 0;
 
 async function hook(name: string, params: Record<string, string>, query = '') {
@@ -36,7 +37,8 @@ beforeAll(async () => {
   loc = t.api.location;
   t.app.services.twilioFetch = (async () => new Response('{"sid":"X"}', { status: 200, headers: { 'content-type': 'application/json' } })) as any;
   t.app.services.aiFetch = (async (_u: string, init: any) => {
-    prompt = JSON.parse(init.body).messages[0].content;
+    system = JSON.stringify(JSON.parse(init.body).system);
+    prompt += JSON.parse(init.body).messages[0].content;
     return new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text: JSON.stringify({ say: '', action: 'end_call', args: NO_ARGS }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { 'content-type': 'application/json' } });
   }) as any;
   await t.api.put('/api/telephony/settings', { account_sid: `AC${'0'.repeat(31)}1`, auth_token: TOKEN, numbers: NUMBER, forward_to: '+13055550111', hours_mode: 'never' });
@@ -81,6 +83,9 @@ describe('the AI phone agent', () => {
     const bye = await hook('voice-ai', { CallSid: c.CallSid, SpeechResult: 'That is all, thanks', Confidence: '0.9' }, '?t=0');
     expect(bye).toContain('Thank you for calling. Goodbye!');
     expect(prompt).toContain('Alles in "say" ist Englisch (USA)');
+    // every AI call of an English account is told to write English
+    expect(system).toContain('SPRACHE: Schreibe alle Texte auf Englisch (USA)');
+    expect(system).not.toContain('Antworte auf Deutsch');
   });
 
   it('asks again in the language of the voice', async () => {

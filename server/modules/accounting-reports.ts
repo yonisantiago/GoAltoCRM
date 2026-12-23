@@ -1,3 +1,4 @@
+import { say } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { bad, type Ctx } from '../core/http.js';
 import { moneyDe, semicolonCsv } from '../services/bo-common.js';
@@ -92,9 +93,13 @@ export const reportsModule: Module = {
         `SELECT COUNT(DISTINCT e.period) AS n FROM acc_entries e WHERE e.location_id = ? AND e.date >= ? AND e.date <= ? AND NOT EXISTS (SELECT 1 FROM acc_periods p WHERE p.location_id = e.location_id AND p.period = e.period AND p.locked_at IS NOT NULL)`,
         loc, from, to,
       )?.n ?? 0;
-      if (unlocked) warnings.push(unlocked === 1 ? '1 Monat im Zeitraum ist noch nicht festgeschrieben.' : `${unlocked} Monate im Zeitraum sind noch nicht festgeschrieben.`);
+      if (unlocked) warnings.push(unlocked === 1
+        ? say('1 Monat im Zeitraum ist noch nicht festgeschrieben.', '1 month of the period is not locked yet.', '1 mes del periodo aún no está cerrado.')
+        : say(`${unlocked} Monate im Zeitraum sind noch nicht festgeschrieben.`, `${unlocked} months of the period are not locked yet.`, `${unlocked} meses del periodo aún no están cerrados.`));
       const inbox = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM acc_receipts WHERE location_id = ? AND status IN ('inbox', 'review')`, loc)?.n ?? 0;
-      if (inbox) warnings.push(inbox === 1 ? '1 Beleg im Eingang ist noch nicht gebucht.' : `${inbox} Belege im Eingang sind noch nicht gebucht.`);
+      if (inbox) warnings.push(inbox === 1
+        ? say('1 Beleg im Eingang ist noch nicht gebucht.', '1 receipt in the inbox is not booked yet.', '1 recibo de la bandeja aún no está registrado.')
+        : say(`${inbox} Belege im Eingang sind noch nicht gebucht.`, `${inbox} receipts in the inbox are not booked yet.`, `${inbox} recibos de la bandeja aún no están registrados.`));
       const bank = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM acc_bank_txns WHERE location_id = ? AND status IN ('open', 'matched') AND booking_date >= ? AND booking_date <= ?`, loc, from, to)?.n ?? 0;
       if (bank) warnings.push(bank === 1 ? '1 Bankumsatz im Zeitraum ist noch nicht gebucht.' : `${bank} Bankumsätze im Zeitraum sind noch nicht gebucht.`);
       return { settings: s, warnings };

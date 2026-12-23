@@ -1,4 +1,4 @@
-import { contentLang, contentLocale, type ContentLang } from '../core/region.js';
+import { CONTENT_LANGS, contentLang, contentLocale, type ContentLang } from '../core/region.js';
 import { ct } from '../i18n/content.js';
 import { bad, num, str } from '../core/http.js';
 import { hmInTz } from '../core/time.js';
@@ -95,14 +95,17 @@ export function defaultVoiceSettings(): VoiceAiSettings {
   };
 }
 
+/** The suggested text in the voice's language, also when it was saved in another one; anything else stays as written. */
+const ours = (text: string, suggested: string, lang: ContentLang) => (CONTENT_LANGS.some((l) => ct(suggested, l) === text) ? ct(suggested, lang) : text);
+
 /** Stored settings over the defaults (unknown keys dropped). */
 export function withVoiceDefaults(stored: Partial<VoiceAiSettings> | null | undefined): VoiceAiSettings {
   const d = defaultVoiceSettings();
   const s = { ...d, ...(stored ?? {}) } as Record<string, unknown>;
   s.language = voiceLocale(String(s.voice));
   // The texts we suggest follow the voice until somebody writes their own.
-  s.greeting = ct(String(s.greeting ?? ''), voiceLang(String(s.voice)));
-  s.goodbye = ct(String(s.goodbye ?? ''), voiceLang(String(s.voice)));
+  s.greeting = ours(String(s.greeting ?? ''), DEFAULT_GREETING, voiceLang(String(s.voice)));
+  s.goodbye = ours(String(s.goodbye ?? ''), DEFAULT_GOODBYE, voiceLang(String(s.voice)));
   return Object.fromEntries(Object.keys(d).map((k) => [k, s[k]])) as unknown as VoiceAiSettings;
 }
 
