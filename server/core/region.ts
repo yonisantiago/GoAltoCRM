@@ -135,3 +135,6 @@ export const ymdText = (ymd: string): string => {
   const [y, m, d] = ymd.slice(0, 10).split('-');
   return achHome() ? `${m}/${d}/${y}` : `${d}.${m}.${y}`;
 };
+
+/** One of three texts by the account's language (without an account: the installation's). For short texts next to their code. */
+export const say = (de: string, en: string, es: string): string => (contentLang() === 'es' ? es : contentLang() === 'en' ? en : de);

@@ -1,4 +1,4 @@
-import { contentLocale, defaultTimezone } from '../core/region.js';
+import { contentLocale, defaultTimezone, say } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { bad, notFound, str, text, type Ctx } from '../core/http.js';
@@ -222,8 +222,8 @@ export const pushModule: Module = {
         lastConv.set(conv, Date.now());
         if (lastConv.size > 5000) lastConv.clear();
       }
-      const who = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt';
-      const label = m.channel === 'email' ? 'Neue E-Mail' : m.channel === 'sms' ? 'Neue SMS' : m.channel === 'chat' ? 'Neue Chat-Nachricht' : 'Neue Nachricht';
+      const who = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || say('Unbekannt', 'Unknown', 'Desconocido');
+      const label = m.channel === 'email' ? say('Neue E-Mail', 'New email', 'Correo nuevo') : m.channel === 'sms' ? say('Neue SMS', 'New text', 'SMS nuevo') : m.channel === 'chat' ? say('Neue Chat-Nachricht', 'New chat message', 'Mensaje de chat nuevo') : say('Neue Nachricht', 'New message', 'Mensaje nuevo');
       // Assigned contacts notify their owner only; everyone else's go to the team.
       // A conversation with an assignee (Team-Posteingang) tells only them; otherwise the contact's owner, otherwise the team.
       const owner = (conv ? (app.services.inboxAudience?.(e.locationId, conv) as string[] | undefined) : undefined) ?? (c.assigned_to && mayAccess(c.assigned_to, e.locationId) ? [c.assigned_to as string] : undefined);
@@ -231,7 +231,7 @@ export const pushModule: Module = {
         locationId: e.locationId,
         userIds: owner,
         kind: 'messages',
-        title: `${label} von ${who}${projectSuffix(e.locationId)}`,
+        title: `${label} ${say('von', 'from', 'de')} ${who}${projectSuffix(e.locationId)}`,
         body: [m.subject, preview(m.body)].filter(Boolean).join(' – '),
         url: conv ? `/app/conversations/${conv}` : '/app/conversations',
         tag: conv ? `conv-${conv}` : undefined,
@@ -239,12 +239,12 @@ export const pushModule: Module = {
     });
 
     const uptime = (down: boolean) => (e: { locationId: string; data: Record<string, any> }) => {
-      const name = app.location(e.locationId)?.name ?? 'Projekt';
+      const name = app.location(e.locationId)?.name ?? say('Projekt', 'Project', 'Proyecto');
       return fire({
         locationId: e.locationId,
         kind: 'uptime',
-        title: down ? `⚠️ ${name} ist nicht erreichbar` : `✅ ${name} ist wieder online`,
-        body: `${e.data.website ?? ''} – Status ${e.data.status || 'keine Antwort'}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
+        title: down ? `⚠️ ${name} ${say('ist nicht erreichbar', 'is down', 'no responde')}` : `✅ ${name} ${say('ist wieder online', 'is back online', 'está en línea de nuevo')}`,
+        body: `${e.data.website ?? ''} – Status ${e.data.status || say('keine Antwort', 'no answer', 'sin respuesta')}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
         url: '/app/project',
         tag: `uptime-${e.locationId}`,
         urgency: down ? 'high' : 'normal',
@@ -264,8 +264,8 @@ export const pushModule: Module = {
         locationId,
         userIds: [task.assigned_to],
         kind: 'tasks',
-        title: `Neue Aufgabe für dich${projectSuffix(locationId)}`,
-        body: `${task.title}${task.due_at ? ` · fällig ${due(task.due_at)}` : ''}`,
+        title: `${say('Neue Aufgabe für dich', 'New task for you', 'Tarea nueva para ti')}${projectSuffix(locationId)}`,
+        body: `${task.title}${task.due_at ? ` · ${say('fällig', 'due', 'vence')} ${due(task.due_at)}` : ''}`,
         url: '/app/tasks',
         tag: `task-${task.id}`,
       });
@@ -299,7 +299,7 @@ export const pushModule: Module = {
             locationId: loc.id,
             userIds: [userId],
             kind: 'tasks',
-            title: list.length === 1 ? `Heute fällig: ${list[0].title}` : `${list.length} Aufgaben heute fällig${projectSuffix(loc.id)}`,
+            title: list.length === 1 ? `${say('Heute fällig', 'Due today', 'Vence hoy')}: ${list[0].title}` : `${list.length} ${say('Aufgaben heute fällig', 'tasks due today', 'tareas vencen hoy')}${projectSuffix(loc.id)}`,
             body: list.length === 1 ? (list[0].description || app.location(loc.id)?.name || '') : list.map((t) => t.title).join(' · '),
             url: '/app/tasks',
             tag: `due-${loc.id}-${today}`,
