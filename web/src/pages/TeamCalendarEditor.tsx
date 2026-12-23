@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDotGrouped } from '../../../server/core/region';
 import { useEffect, useState, type MutableRefObject } from 'react';
 import './teamtools.css';
 import { Icon } from '../icons';
@@ -23,9 +24,9 @@ const DAYS: [string, string][] = [['mon', 'Montag'], ['tue', 'Dienstag'], ['wed'
 
 export const TEAM_TABS: [string, string][] = [['team', 'Typ & Team'], ['questions', 'Fragen'], ['payment', 'Zahlung'], ['video', 'Video & Regeln']];
 
-const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
+const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', decimalPoint()) : '');
 const toCents = (t: string) => {
-  const n = Number(t.replace(/\./g, '').replace(',', '.'));
+  const n = Number(t.replace(ALL, toDotGrouped));
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 };
 
@@ -33,7 +34,7 @@ function Money({ cents, onChange, label, hint }: { cents: number; onChange: (c: 
   const [text, setText] = useState(centsText(cents));
   return (
     <Field label={label} hint={hint}>
-      <input inputMode="decimal" value={text} placeholder="0,00" onChange={(e) => (setText(e.target.value), onChange(toCents(e.target.value)))} onBlur={() => setText(centsText(toCents(text)))} />
+      <input inputMode="decimal" value={text} placeholder={`0${decimalPoint()}00`} onChange={(e) => (setText(e.target.value), onChange(toCents(e.target.value)))} onBlur={() => setText(centsText(toCents(text)))} />
     </Field>
   );
 }
@@ -180,7 +181,7 @@ export function TeamEditor({ cal, tab, saveRef }: { cal: { id: string; name: str
                 <Money label={tx('Preis (brutto)')} cents={c.payment.amount_cents} onChange={(v) => setPay({ amount_cents: v })} hint={tx('Was der Kunde für den ganzen Termin zahlt')} />
                 {c.payment.mode === 'deposit' && <Money label={tx('Anzahlung (brutto)')} cents={c.payment.deposit_cents} onChange={(v) => setPay({ deposit_cents: v })} hint={tx('Wird bei der Buchung bezahlt')} />}
                 <Field label={tx('Währung')}>
-                  <Select value={c.payment.currency} onChange={(v) => setPay({ currency: v })} options={['EUR', 'CHF', 'USD', 'GBP']} />
+                  <Select value={c.payment.currency} onChange={(v) => setPay({ currency: v })} options={['USD', 'EUR', 'CHF', 'GBP']} />
                 </Field>
                 <Field label={tx('Steuersatz (%)')} hint={tx('Leer = Standard aus den Rechnungs-Einstellungen')}>
                   <Input type="number" min={0} max={100} value={c.payment.tax_rate ?? ''} placeholder={tx('Standard')} onChange={(v) => setPay({ tax_rate: v === '' ? null : Number(v) })} />

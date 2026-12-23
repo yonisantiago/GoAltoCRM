@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useState } from 'react';
 import { api } from '../api';
 import { ColumnChart } from '../charts/BarChart';
@@ -22,7 +23,7 @@ const shaped = (rows: { day: string }[], series: { key: string; label: string; v
   measures: [0],
   integer: true,
 });
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${String(v).replace('.', ',')} %`);
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${String(v).replace('.', decimalPoint())} %`);
 
 export function StatsTab({ group }: { group: any }) {
   const tx = useT('community');
@@ -47,13 +48,13 @@ export function StatsTab({ group }: { group: any }) {
         <>
           <SortableGrid id="community-stats" className="cma-kpis" data-tour="community-stats">
             <Kpi label={tx('Mitglieder')} value={a.totals.members} note={tx('{new_in_range} neu · {left_in_range} gegangen', { new_in_range: String(a.totals.new_in_range), left_in_range: String(a.totals.left_in_range) })} />
-            <Kpi label={tx('Aktiv heute')} value={a.totals.dau_today} note={tx('Ø {n} pro Tag', { n: String(a.totals.dau_avg).replace('.', ',') })} />
+            <Kpi label={tx('Aktiv heute')} value={a.totals.dau_today} note={tx('Ø {n} pro Tag', { n: String(a.totals.dau_avg).replace('.', decimalPoint()) })} />
             <Kpi label={tx('Engagement')} value={pct(a.totals.engagement_rate)} note={tx('{mau} von {members} in 30 Tagen aktiv', { mau: String(a.totals.mau), members: String(a.totals.members) })} />
             <Kpi label={tx('MRR (netto)')} value={euro(a.revenue.mrr_cents, a.revenue.currency)} note={tx('{v0} im Jahr', { v0: euro(a.revenue.arr_cents, a.revenue.currency) })} />
             <Kpi label={tx('Zahlende')} value={a.revenue.paying} note={tx('{trialing} in der Testphase{v0}', { trialing: String(a.revenue.trialing), v0: a.revenue.past_due ? ` · ${tx('{n} Zahlung offen', { n: String(a.revenue.past_due) })}` : '' })} />
             <Kpi label={tx('Abwanderung')} value={pct(a.churn.paying_rate)} note={tx('Zahlende · alle Mitglieder {v0}', { v0: pct(a.churn.members_rate) })} tone={a.churn.paying_rate > 10 ? 'red' : undefined} />
             <Kpi label={tx('Testphase → Abo')} value={pct(a.trials.conversion_rate)} note={tx('{started} gestartet · {converted} umgewandelt · {lost} verloren', { started: String(a.trials.started), converted: String(a.trials.converted), lost: String(a.trials.lost) })} />
-            <Kpi label={tx('Beiträge pro Tag')} value={String(a.totals.posts_per_day).replace('.', ',')} note={tx('{n} Kommentare pro Tag', { n: a.totals.comments_per_day.toString().replace('.', ',') })} />
+            <Kpi label={tx('Beiträge pro Tag')} value={String(a.totals.posts_per_day).replace('.', decimalPoint())} note={tx('{n} Kommentare pro Tag', { n: a.totals.comments_per_day.toString().replace('.', decimalPoint()) })} />
           </SortableGrid>
           {a.requests.pending > 0 && (
             <div className="cma-note">

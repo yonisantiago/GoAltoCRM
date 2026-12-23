@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, type User } from '../core/http.js';
@@ -213,7 +214,7 @@ export const calendarConnectModule: Module = {
         return;
       }
       db.run('UPDATE appointments SET start_at = ?, end_at = ?, reminder_sent = 0 WHERE id = ?', ev.start, ev.end, a.id);
-      const tz = db.get('SELECT timezone FROM calendars WHERE id = ?', a.calendar_id)?.timezone ?? 'Europe/Berlin';
+      const tz = db.get('SELECT timezone FROM calendars WHERE id = ?', a.calendar_id)?.timezone ?? defaultTimezone();
       if (a.contact_id) logActivity(app, loc, a.contact_id, 'appointment.rescheduled', `Termin in ${label(c)} verschoben: ${formatInTz(ev.start, tz)}`);
       saveMap(c.id, a.id, { synced_hash: hashOf({ ...a, start_at: ev.start, end_at: ev.end }), ext_start: ev.start, ext_end: ev.end, ext_updated: ev.updated || now(), etag: ev.etag || m?.etag || '', attempts: 0, next_attempt_at: null, last_error: null, synced_at: now() });
       log(c.id, 'info', `„${a.title}“ in ${label(c)} verschoben auf ${formatInTz(ev.start, tz)}`);

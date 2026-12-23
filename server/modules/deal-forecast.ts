@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { clampLimit } from '../core/http.js';
 import { resolve, scopeClause } from '../services/record-access.js';
@@ -56,7 +57,7 @@ export const dealForecastModule: Module = {
     router.get('/api/deal-forecast', 'location', (ctx) => {
       const pid = ctx.query.get('pipeline_id');
       const months = clampLimit(ctx.query.get('months'), 6, 24);
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
       const staleBefore = new Date(Date.now() - 14 * 864e5).toISOString();
       const access = resolve(app, ctx);

@@ -2,7 +2,7 @@ import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
 import { id, now, slugify } from '../core/util.js';
 import { CalcInputError, csvDe, detailOf, exportRows, headline, inputSchema, resolveInput, rounded, run, type CalcInput, type RunOptions } from '../services/calc-engine.js';
-import { PRESETS, presetByKey, presetInput } from '../services/calc-presets.js';
+import { presetByKey, presetInput, presets } from '../services/calc-presets.js';
 import { METRIC_KEYS, breakevenReport, compactRun, compare, kpisOf, type Kpis } from '../services/calc-summary.js';
 import { dataLang, dataText, localizeData, type DataLang } from '../i18n/data.js';
 import { CALC_TEXTS } from '../i18n/data/calc.js';
@@ -146,7 +146,7 @@ export const calcModule: Module = {
         base = storedInput(row);
       } else if (b.preset) {
         base = presetInput(String(b.preset)) ?? undefined;
-        if (!base) throw bad(`Vorlage „${String(b.preset).slice(0, 40)}“ gibt es nicht (gültig: ${PRESETS.map((p) => p.key).join(', ')})`);
+        if (!base) throw bad(`Vorlage „${String(b.preset).slice(0, 40)}“ gibt es nicht (gültig: ${presets().map((p) => p.key).join(', ')})`);
       }
       const patch = b.input ?? b.overrides;
       if (patch !== undefined && patch !== null && !isObj(patch)) throw bad('input: Objekt erwartet');
@@ -168,7 +168,7 @@ export const calcModule: Module = {
 
     // --- reference data ---------------------------------------------------------------------------------------------
     router.get('/api/calc/schema', 'location', (ctx) => localizeData(inputSchema(), dataLang(ctx.req), CALC_TEXTS, ['description', 'title']));
-    router.get('/api/calc/presets', 'location', (ctx) => localizeData(PRESETS.map((p) => ({ key: p.key, name: p.name, description: p.description })), dataLang(ctx.req), CALC_TEXTS, ['name', 'description']));
+    router.get('/api/calc/presets', 'location', (ctx) => localizeData(presets().map((p) => ({ key: p.key, name: p.name, description: p.description })), dataLang(ctx.req), CALC_TEXTS, ['name', 'description']));
     router.get('/api/calc/presets/:key', 'location', (ctx) => {
       const p = presetByKey(ctx.params.key);
       if (!p) throw notFound('Vorlage nicht gefunden');

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, type Ctx } from '../core/http.js';
 import { contactName } from '../services/contacts.js';
@@ -201,7 +202,7 @@ export const teamInboxModule: Module = {
     // --- lookups --------------------------------------------------------------------------------------------------
     router.get('/api/inbox/meta', 'location', (ctx) => {
       const s = settingsOf(app, ctx.locationId);
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const people = agentsOf(app, ctx.locationId).map((a) => {
         const av = availabilityOf(app, ctx.locationId, a.id);
         return { ...a, away: isAway(app, ctx.locationId, a.id, new Date(), true), paused: av.paused, back_on: awayUntil(av), me: a.id === ctx.user?.id };

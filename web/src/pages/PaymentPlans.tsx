@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { api, d, dt, money } from '../api';
@@ -96,7 +97,7 @@ function PlanDialog({ plan, products, productId, onClose, onSaved }: { plan?: an
           <Input type="number" min={2} max={60} value={f.installments} onChange={(v) => set({ installments: v })} />
         </Field>
         <Field label={t('Betrag je Rate (brutto) *')}>
-          <Input inputMode="decimal" value={f.amount} onChange={(v) => set({ amount: v })} placeholder="99,00" />
+          <Input inputMode="decimal" value={f.amount} onChange={(v) => set({ amount: v })} placeholder={`99${decimalPoint()}00`} />
         </Field>
       </div>
       <div className="cr-form-row">
@@ -108,7 +109,7 @@ function PlanDialog({ plan, products, productId, onClose, onSaved }: { plan?: an
         </Field>
       </div>
       <Field label={t('Erste Rate abweichend (optional)')} hint={t('Zum Beispiel eine höhere Anzahlung. Leer = alle Raten gleich.')}>
-        <Input inputMode="decimal" value={f.first} onChange={(v) => set({ first: v })} placeholder="150,00" />
+        <Input inputMode="decimal" value={f.first} onChange={(v) => set({ first: v })} placeholder={`150${decimalPoint()}00`} />
       </Field>
       <Field label={t('Wenn eine Rate nicht eingezogen werden kann')}>
         <Select value={f.on_default} onChange={(v) => set({ on_default: v })} options={ON_DEFAULT.map(([v, l]) => [v, t(l)] as [string, string])} />
@@ -333,7 +334,7 @@ export function PaymentPlans({ tab: tabParam }: { tab?: string }) {
             <Panel
               key={product.id}
               title={product.name}
-              sub={t('Einmalpreis {v0}{v1}', { v0: money(product.price_cents, product.currency), v1: product.tax_rate ? (' ' + t('+ {v0} % USt.', { v0: String(product.tax_rate).replace('.', ',') })) : '' })}
+              sub={t('Einmalpreis {v0}{v1}', { v0: money(product.price_cents, product.currency), v1: product.tax_rate ? (' ' + t('+ {v0} % USt.', { v0: String(product.tax_rate).replace('.', decimalPoint()) })) : '' })}
               actions={
                 <button className="btn small secondary" onClick={() => setEditing({ productId: product.id })}>
                   {t('+ Plan')}

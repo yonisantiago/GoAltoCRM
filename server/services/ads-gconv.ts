@@ -1,3 +1,4 @@
+import { ALL, DEFAULT_CURRENCY, defaultTimezone, toDot } from '../core/region.js';
 import { googleEmail, googlePhone, sha256 } from './ads-hash.js';
 import type { GoogleApi } from './ads-google.js';
 import type { TouchRow } from './attribution.js';
@@ -36,7 +37,7 @@ export interface GConvConfig {
 }
 
 const blankEvent = (): EventCfg => ({ enabled: false, action: '', value: 0, form_ids: [] });
-export const DEFAULT_GCONV: GConvConfig = { events: { deal_won: blankEvent(), form_submitted: blankEvent(), booking: blankEvent(), invoice_paid: blankEvent() }, enhanced_leads: true, currency: 'EUR' };
+export const DEFAULT_GCONV: GConvConfig = { events: { deal_won: blankEvent(), form_submitted: blankEvent(), booking: blankEvent(), invoice_paid: blankEvent() }, enhanced_leads: true, currency: DEFAULT_CURRENCY };
 
 export const ACTION_RE = /^customers\/(\d{10})\/conversionActions\/(\d{1,20})$/;
 
@@ -57,7 +58,7 @@ export function cleanConfig(input: Record<string, any> | undefined, cur: Partial
   const b = input ?? {};
   if (b.enhanced_leads !== undefined) base.enhanced_leads = !!b.enhanced_leads;
   if (b.currency !== undefined) {
-    const c = String(b.currency ?? '').trim().toUpperCase() || 'EUR';
+    const c = String(b.currency ?? '').trim().toUpperCase() || DEFAULT_CURRENCY;
     if (!/^[A-Z]{3}$/.test(c)) throw new Error('Währung: dreistelliger Code wie EUR');
     base.currency = c;
   }
@@ -68,7 +69,7 @@ export function cleanConfig(input: Record<string, any> | undefined, cur: Partial
     if (e.enabled !== undefined) next.enabled = !!e.enabled;
     if (e.action !== undefined) next.action = actionName(e.action, customerId);
     if (e.value !== undefined) {
-      const v = Number(String(e.value).replace(',', '.'));
+      const v = Number(String(e.value).replace(ALL, toDot));
       if (!Number.isFinite(v) || v < 0 || v > 1e9) throw new Error(`${G_EVENT_LABEL[ev]}: Wert muss eine Zahl ≥ 0 sein`);
       next.value = Math.round(v * 100) / 100;
     }
@@ -117,7 +118,7 @@ export function userIdentifiers(c: { email?: string | null; phone?: string | nul
 }
 
 /** "yyyy-mm-dd hh:mm:ss+hh:mm" in the account's time zone (what ClickConversion.conversion_date_time expects). */
-export function googleDateTime(d: Date, timeZone = 'Europe/Berlin'): string {
+export function googleDateTime(d: Date, timeZone = defaultTimezone()): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'longOffset' }).formatToParts(d).map((p) => [p.type, p.value]));
   const off = String(parts.timeZoneName ?? 'GMT').replace('GMT', '') || '+00:00';
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}${/^[+-]\d\d:\d\d$/.test(off) ? off : '+00:00'}`;
@@ -144,7 +145,7 @@ export function clickConversion(i: ConversionInput): Record<string, any> {
     conversionAction: i.action,
     conversionDateTime: googleDateTime(i.at, i.timeZone),
     ...(i.click ? { [i.click.kind]: i.click.value } : {}),
-    ...(i.value !== undefined && i.value > 0 ? { conversionValue: Math.round(i.value * 100) / 100, currencyCode: (i.currency || 'EUR').toUpperCase() } : {}),
+    ...(i.value !== undefined && i.value > 0 ? { conversionValue: Math.round(i.value * 100) / 100, currencyCode: (i.currency || DEFAULT_CURRENCY).toUpperCase() } : {}),
     orderId: i.orderId.slice(0, 64),
     ...(!braid && i.identifiers.length ? { userIdentifiers: i.identifiers } : {}),
     consent: { adUserData: 'GRANTED' },

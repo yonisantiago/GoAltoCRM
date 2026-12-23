@@ -1,3 +1,5 @@
+import { dataLang, dataText } from '../i18n/data.js';
+import { ACTIVITY_TEXTS } from '../i18n/data/activities.js';
 import type { App, Module } from '../core/app.js';
 import { parseCsv, toCsv } from '../core/csv.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -664,7 +666,7 @@ export const companiesModule: Module = {
       const notes = S.notes(loc, 'company', c.id);
       const timeline = [
         ...own.map((a) => ({ id: a.id, at: a.created_at, kind: 'company', type: a.type, summary: a.summary, by: a.user_name ?? null })),
-        ...contactActs.map((a) => ({ id: a.id, at: a.created_at, kind: 'contact', type: a.type, summary: a.summary, contact_id: a.contact_id, contact_name: contactName(a) })),
+        ...contactActs.map((a) => ({ id: a.id, at: a.created_at, kind: 'contact', type: a.type, summary: dataText(a.summary, dataLang(ctx.req), ACTIVITY_TEXTS), contact_id: a.contact_id, contact_name: contactName(a) })),
         ...notes.map((n) => ({ id: n.id, at: n.created_at, kind: 'note', type: 'note', summary: n.body.slice(0, 200), by: n.user_name ?? null })),
       ]
         .sort((x, y) => (x.at < y.at ? 1 : -1))

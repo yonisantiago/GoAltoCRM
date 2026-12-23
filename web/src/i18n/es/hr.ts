@@ -256,4 +256,5 @@ export default {
   'Personalbüro': 'Departamento de personal',
   'Mitarbeiter/in': 'Empleado/a',
   'IT / Technik': 'TI / técnica',
+  'Bankleitzahl / Kontonummer': 'Número de ruta / de cuenta',
 } satisfies Catalog;

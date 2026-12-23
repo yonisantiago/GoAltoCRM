@@ -1,3 +1,4 @@
+import { contentLang } from '../core/region.js';
 import type { Block } from './site-blocks.js';
 import { blockText, walkBlocks } from './site-layout.js';
 import { TEMPLATES } from './site-templates.js';
@@ -56,7 +57,7 @@ export function cleanBrief(b: any): Brief {
     audience: clipText(b?.audience, LIMITS.audience),
     tone: pick(b?.tone, TONES, 'freundlich'),
     address: b?.address === 'sie' ? 'sie' : 'du',
-    language: pick(b?.language, LANGS, 'de'),
+    language: pick(b?.language, LANGS, contentLang()),
     page_type,
     goal: pick(b?.goal, GOALS, page_type === 'website' ? 'info' : 'leads'),
     pages: (Array.isArray(b?.pages) ? b.pages : typeof b?.pages === 'string' ? b.pages.split(/[,\n]/) : []).map((x: unknown) => clipText(x, 60)).filter(Boolean).slice(0, 8),

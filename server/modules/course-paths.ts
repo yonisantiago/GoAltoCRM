@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str } from '../core/http.js';
@@ -377,7 +378,7 @@ export const courseCohortModule: Module = {
       if (!c) throw notFound('Cohort nicht gefunden');
       return c;
     };
-    const todayIn = (loc: string) => ymdInTz(new Date(), app.location(loc)?.timezone || 'Europe/Berlin');
+    const todayIn = (loc: string) => ymdInTz(new Date(), app.location(loc)?.timezone || defaultTimezone());
     const countOf = (cohortId: string) => db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM course_enrollments WHERE cohort_id = ? AND status = 'active'`, cohortId)!.n;
     /** Group and channel of the community, as a link for the member (checked when saved). */
     const communityLink = (loc: string, groupId: unknown, channelId: unknown): { group_id: string | null; channel_id: string | null } => {

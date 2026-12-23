@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { bad, num, str } from '../core/http.js';
 import { hmInTz, weekdayKey, ymdInTz, zonedToUtc, type DayKey } from '../core/time.js';
 import { DEFAULT_MODEL, MODELS, type SystemBlock } from './anthropic.js';
@@ -448,7 +449,7 @@ const plain = (s: string) =>
 export function transcript(messages: MsgLike[], tz: string, max = 20): string {
   const real = messages.filter((m) => m.status !== 'draft').slice(-max);
   if (!real.length) return '<verlauf>\n(noch keine Nachrichten)\n</verlauf>';
-  const fmt = new Intl.DateTimeFormat('de-DE', { timeZone: tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const fmt = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const lines = real.map((m) => {
     const who = m.direction === 'in' ? 'Kunde' : isBotSource(m.source) ? 'Assistent (KI)' : 'Team';
     const subject = m.subject ? `Betreff: ${m.subject}\n` : '';
@@ -458,7 +459,7 @@ export function transcript(messages: MsgLike[], tz: string, max = 20): string {
 }
 
 export function nowLine(tz: string, open: boolean, at = new Date()): string {
-  const s = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
+  const s = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
   return `Jetzt: ${s} (${tz}). Das Team ist gerade ${open ? 'erreichbar (Geschäftszeit)' : 'nicht erreichbar (außerhalb der Geschäftszeiten)'}.`;
 }
 
@@ -501,14 +502,14 @@ export function missingLead(c: Record<string, any> | undefined): string[] {
   return out;
 }
 
-const usd = (micros: number) => (micros / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = (micros: number) => (micros / 1e6).toLocaleString(contentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Why no further AI call is allowed this month, or null. */
 export function budgetProblem(s: AiSettings, used: { cost_micros: number; tokens: number }): string | null {
   const limit = Math.round(s.monthly_limit_usd * 1e6);
   if (used.cost_micros >= limit) return `Monatslimit des KI-Assistenten erreicht (${usd(used.cost_micros)} von ${usd(limit)} US-Dollar). Das Limit lässt sich unter Einstellungen → KI-Assistent erhöhen.`;
   if (s.monthly_token_limit > 0 && used.tokens >= s.monthly_token_limit)
-    return `Token-Limit des KI-Assistenten erreicht (${used.tokens.toLocaleString('de-DE')} von ${s.monthly_token_limit.toLocaleString('de-DE')}). Das Limit lässt sich unter Einstellungen → KI-Assistent erhöhen.`;
+    return `Token-Limit des KI-Assistenten erreicht (${used.tokens.toLocaleString(contentLocale())} von ${s.monthly_token_limit.toLocaleString(contentLocale())}). Das Limit lässt sich unter Einstellungen → KI-Assistent erhöhen.`;
   return null;
 }
 

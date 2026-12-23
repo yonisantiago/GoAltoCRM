@@ -3,6 +3,7 @@
  * overage), margins and the burn-down series. The database side is in pm-costing.ts and pm-retainers.ts; the web app
  * shows the same numbers the server computes.
  */
+import { contentLocale } from '../core/region.js';
 
 export const ROLLOVERS = ['none', 'capped', 'unlimited'] as const;
 export type Rollover = (typeof ROLLOVERS)[number];
@@ -113,7 +114,7 @@ export interface RetainerLine {
   unit?: string;
 }
 
-const hoursText = (h: number) => `${round2(h).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Std.`;
+const hoursText = (h: number) => `${round2(h).toLocaleString(contentLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Std.`;
 
 /** The lines of a month's invoice: the retainer fee and – if hours went over and there is a rate – the overage. */
 export function retainerLines(r: { name: string; price_cents: number; overage_rate_cents: number }, p: PeriodResult, ym: string): RetainerLine[] {

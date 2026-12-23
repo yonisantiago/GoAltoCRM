@@ -6,7 +6,16 @@ import { useT } from '../i18n';
 
 /** Settings → Einwilligung & Recht → Rechtstexte: company data, detected services, and the generators (drafts, never legal advice). */
 
-const DOCS: { kind: string; label: string; hint: string; hosted: boolean; funnel: boolean }[] = [
+interface Doc {
+  kind: string;
+  label: string;
+  hint: string;
+  hosted: boolean;
+  funnel: boolean;
+  /** Address of the hosted copy (US: privacy, terms …); the server sends label and hint of the US documents translated. */
+  slug?: string;
+}
+const DOCS: Doc[] = [
   { kind: 'impressum', label: 'Impressum', hint: 'Anbieterkennzeichnung nach § 5 DDG.', hosted: true, funnel: true },
   { kind: 'datenschutz', label: 'Datenschutzerklärung', hint: 'Passt sich an die genutzten Module an (Formulare, Webinare, E-Mail-Tracking, Zahlungen, Einbettungen …).', hosted: true, funnel: true },
   { kind: 'widerruf', label: 'Widerrufsbelehrung', hint: 'Mit Muster-Widerrufsformular, für digitale Inhalte, Dienstleistungen oder Waren.', hosted: true, funnel: false },
@@ -16,7 +25,7 @@ const DOCS: { kind: string; label: string; hint: string; hosted: boolean; funnel
 
 const BASE = '/api/legal/export';
 
-function DocDialog({ doc, onClose }: { doc: (typeof DOCS)[number]; onClose: () => void }) {
+function DocDialog({ doc, onClose }: { doc: Doc; onClose: () => void }) {
   const t = useT('consent');
   const [opts, setOpts] = useState<Record<string, string>>({ type: 'digital' });
   const [out, setOut] = useState<any>();
@@ -33,12 +42,12 @@ function DocDialog({ doc, onClose }: { doc: (typeof DOCS)[number]; onClose: () =
   };
   useEffect(() => void make(), []);
   const query = new URLSearchParams({ kind: doc.kind, ...opts }).toString();
-  const hostedUrl = `${location.origin}/legal/${currentLocation()}/${doc.kind}`;
+  const hostedUrl = `${location.origin}/legal/${currentLocation()}/${doc.slug ?? doc.kind}`;
   const srcDoc = out ? `<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{font:15px/1.55 system-ui,sans-serif;margin:16px;color:#111827}h1{font-size:22px}h2{font-size:17px;margin-top:22px}</style>${out.html}` : '';
   return (
-    <Modal title={t(doc.label)} onClose={onClose} wide>
+    <Modal title={doc.slug ? doc.label : t(doc.label)} onClose={onClose} wide>
       <div data-tour="legal-doc">
-        <LegalNotice />
+        {doc.slug ? <p className="card legal-note"><strong>{out?.notice}</strong></p> : <LegalNotice />}
         {doc.kind === 'widerruf' && (
           <Field label={t('Was verkaufst du?')}>
             <Select value={opts.type} onChange={(v) => set('type', v)} options={[['digital', t('Digitale Inhalte (Downloads, Kurse, Software)')], ['service', t('Dienstleistungen')], ['physical', t('Waren (Versand)')]]} />
@@ -67,7 +76,7 @@ function DocDialog({ doc, onClose }: { doc: (typeof DOCS)[number]; onClose: () =
               </p>
             )}
             {out.external && !out.external.used && out.external.reason !== 'Keine externe Quelle eingerichtet' && <p className="muted small">{out.external.reason}</p>}
-            <iframe title={t(doc.label)} sandbox="" srcDoc={srcDoc} style={{ width: '100%', height: 420, border: '1px solid var(--line)', borderRadius: 8, background: '#fff' }} />
+            <iframe title={doc.slug ? doc.label : t(doc.label)} sandbox="" srcDoc={srcDoc} style={{ width: '100%', height: 420, border: '1px solid var(--line)', borderRadius: 8, background: '#fff' }} />
             <p className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }} data-tour="legal-downloads">
               {(['pdf', 'html', 'md', 'txt'] as const).map((f) => (
                 <a key={f} className="btn secondary small" href={`${BASE}?${query}&format=${f}&locationId=${loc}`}>
@@ -84,7 +93,7 @@ function DocDialog({ doc, onClose }: { doc: (typeof DOCS)[number]; onClose: () =
             {doc.funnel && (
               <div className="card" data-tour="legal-apply">
                 <strong>{t('In eine Website übernehmen')}</strong>
-                <p className="muted small">{t('Legt die Seite „{label}“ an bzw. ersetzt sie, wenn dort noch der Platzhalter „Hier einfügen“ steht, und verlinkt sie im Footer.', { label: t(doc.label) })}</p>
+                <p className="muted small">{t('Legt die Seite „{label}“ an bzw. ersetzt sie, wenn dort noch der Platzhalter „Hier einfügen“ steht, und verlinkt sie im Footer.', { label: doc.slug ? doc.label : t(doc.label) })}</p>
                 <div className="row" style={{ gap: 8 }}>
                   <Select value={funnel} onChange={setFunnel} placeholder={t('Funnel / Website wählen …')} options={(funnels.data ?? []).map((f: any) => [f.id, f.name] as [string, string])} />
                   <button
@@ -112,7 +121,7 @@ export function LegalWizard() {
   const { data, reload } = useLoad(() => api.get('/api/legal/profile'), []);
   const services = useLoad(() => api.get('/api/legal/services'), []);
   const [p, setP] = useState<any>();
-  const [open, setOpen] = useState<(typeof DOCS)[number] | null>(null);
+  const [open, setOpen] = useState<Doc | null>(null);
   useEffect(() => {
     if (data) setP(data.profile);
   }, [data]);
@@ -130,14 +139,18 @@ export function LegalWizard() {
     const r = await act(() => api.put('/api/legal/profile', { overrides: next }));
     if (r) (setP(r.profile), void services.reload());
   };
+  const us = data?.region === 'us';
+  const docs: Doc[] = us ? data.docs : DOCS;
   const ready = !!p.company.trim() && (!!p.email.trim() || !!p.street.trim());
   return (
     <>
-      <LegalNotice />
+      {us ? <p className="card legal-note" data-tour="consent-notice"><strong>{data.notice}</strong></p> : <LegalNotice />}
       <div className="card" data-tour="legal-profile">
         <h2>{t('Firmendaten')}</h2>
         <p className="muted">
-          {t('Daraus entstehen Impressum, Datenschutzerklärung, Widerrufsbelehrung und AVV. Felder, die du leer lässt, erscheinen im Text als „[bitte ergänzen: …]“ – es wird nichts erfunden.')}
+          {us
+            ? t('Daraus entstehen Datenschutzerklärung, Nutzungsbedingungen und Rückerstattungsregeln für die USA. Felder, die du leer lässt, sind im Text als Lücke markiert – es wird nichts erfunden.')
+            : t('Daraus entstehen Impressum, Datenschutzerklärung, Widerrufsbelehrung und AVV. Felder, die du leer lässt, erscheinen im Text als „[bitte ergänzen: …]“ – es wird nichts erfunden.')}
           {data?.prefilled && (' ' + t('Die Felder wurden aus den Firmendaten des Sub-Accounts vorbelegt.'))}
         </p>
         <div className="grid2">
@@ -145,7 +158,8 @@ export function LegalWizard() {
           <Field label={t('Firma / Name')}><Input value={p.company} onChange={(v) => set({ company: v })} /></Field>
           <Field label={registered ? t('Vertretungsberechtigt (Geschäftsführung / Vorstand)') : t('Inhaber/in')}><Input value={p.owner} onChange={(v) => set({ owner: v })} /></Field>
           <Field label={t('Straße und Hausnummer')}><Input value={p.street} onChange={(v) => set({ street: v })} /></Field>
-          <Field label={t('PLZ')}><Input value={p.zip} onChange={(v) => set({ zip: v })} /></Field>
+          {us && <Field label={t('Bundesstaat (z. B. FL)')}><Input value={p.state ?? ''} onChange={(v) => set({ state: v })} placeholder={'FL' /* i18n-ignore (code) */} /></Field>}
+          <Field label={us ? t('ZIP-Code') : t('PLZ')}><Input value={p.zip} onChange={(v) => set({ zip: v })} /></Field>
           <Field label={t('Ort')}><Input value={p.city} onChange={(v) => set({ city: v })} /></Field>
           <Field label={t('Land')}><Input value={p.country} onChange={(v) => set({ country: v })} /></Field>
           <Field label="E-Mail"><Input value={p.email} onChange={(v) => set({ email: v })} /></Field>
@@ -153,18 +167,26 @@ export function LegalWizard() {
           <Field label={t('Website')}><Input value={p.website} onChange={(v) => set({ website: v })} placeholder="https://…" /></Field>
           {registered && <Field label={t('Registergericht')}><Input value={p.register_court} onChange={(v) => set({ register_court: v })} placeholder={t('z. B. Amtsgericht München')} /></Field>}
           {registered && <Field label={t('Registernummer')}><Input value={p.register_no} onChange={(v) => set({ register_no: v })} placeholder={t('HRB 123456')} /></Field>}
+          {us && <Field label={t('Was du anbietest')} hint={t('Ein bis zwei Sätze, sie stehen in den Nutzungsbedingungen.')}><Input value={p.responsible} onChange={(v) => set({ responsible: v })} /></Field>}
+          {us && <Field label={t('Berufslizenz (falls vorhanden)')}><Input value={p.profession} onChange={(v) => set({ profession: v })} /></Field>}
+          {!us && (
+            <>
           <Field label={t('Umsatzsteuer-ID')} hint={t('Nur eintragen, wenn vorhanden (Kleinunternehmer: leer lassen).')}><Input value={p.vat_id} onChange={(v) => set({ vat_id: v })} placeholder={t('DE123456789')} /></Field>
           <Field label={t('Inhaltlich verantwortlich (§ 18 MStV)')} hint={t('Nur bei redaktionellen Inhalten (Blog, Newsletter mit Inhalten).')}><Input value={p.responsible} onChange={(v) => set({ responsible: v })} /></Field>
           {p.form === 'freiberuf' && <Field label={t('Berufsbezeichnung und Kammer')}><Input value={p.profession} onChange={(v) => set({ profession: v })} /></Field>}
           {p.form === 'freiberuf' && <Field label={t('Aufsichtsbehörde')}><Input value={p.authority} onChange={(v) => set({ authority: v })} /></Field>}
+            </>
+          )}
         </div>
         <h3>{t('Datenschutz')}</h3>
         <div className="grid2">
-          <Field label={t('Datenschutzbeauftragte/r (Name)')} hint={t('Nur wenn benannt.')}><Input value={p.dpo_name} onChange={(v) => set({ dpo_name: v })} /></Field>
+          <Field label={us ? t('Ansprechperson für Datenschutz (Name)') : t('Datenschutzbeauftragte/r (Name)')} hint={us ? undefined : t('Nur wenn benannt.')}><Input value={p.dpo_name} onChange={(v) => set({ dpo_name: v })} /></Field>
           <Field label={t('Kontakt Datenschutz (E-Mail)')}><Input value={p.dpo_email} onChange={(v) => set({ dpo_email: v })} /></Field>
-          <Field label={t('Hosting / Serverstandort')}><Input value={p.hosting} onChange={(v) => set({ hosting: v })} placeholder={t('z. B. Hosting-Anbieter, Rechenzentrum in Deutschland')} /></Field>
-          <Field label={t('Zuständige Aufsichtsbehörde')}><Input value={p.supervisory} onChange={(v) => set({ supervisory: v })} placeholder={t('z. B. Landesbeauftragte/r für Datenschutz …')} /></Field>
+          <Field label={t('Hosting / Serverstandort')}><Input value={p.hosting} onChange={(v) => set({ hosting: v })} placeholder={us ? 'hostinger.com' : t('z. B. Hosting-Anbieter, Rechenzentrum in Deutschland')} /></Field>
+          {!us && <Field label={t('Zuständige Aufsichtsbehörde')}><Input value={p.supervisory} onChange={(v) => set({ supervisory: v })} placeholder={t('z. B. Landesbeauftragte/r für Datenschutz …')} /></Field>}
         </div>
+        {!us && (
+          <>
         <h3>{t('Verbraucherstreitbeilegung')}</h3>
         <div className="grid2">
           <Field label={t('Teilnahme')}>
@@ -172,6 +194,8 @@ export function LegalWizard() {
           </Field>
           {p.dispute === 'willing' && <Field label={t('Schlichtungsstelle (Name, Anschrift, Website)')}><Input value={p.dispute_body} onChange={(v) => set({ dispute_body: v })} /></Field>}
         </div>
+          </>
+        )}
         <p>
           <button className="btn" onClick={save} data-tour="legal-save">{t('Speichern')}</button>
         </p>
@@ -211,16 +235,17 @@ export function LegalWizard() {
         <h2>{t('Dokumente')}</h2>
         {!ready && <Empty>{t('Trage oben mindestens Firmenname und E-Mail oder Anschrift ein und speichere – dann sind die gehosteten Seiten und die Übernahme in Websites freigeschaltet. Entwürfe kannst du jederzeit ansehen.')}</Empty>}
         <div className="grid2">
-          {DOCS.map((d) => (
+          {docs.map((d) => (
             <div className="card" key={d.kind} style={{ margin: 0 }}>
-              <strong>{t(d.label)}</strong>
-              <p className="muted small">{t(d.hint)}</p>
+              <strong>{us ? d.label : t(d.label)}</strong>
+              <p className="muted small">{us ? d.hint : t(d.hint)}</p>
               <button className="btn secondary" onClick={() => setOpen(d)} data-tour={`legal-open-${d.kind}`}>{t('Entwurf ansehen')}</button>
             </div>
           ))}
         </div>
       </div>
 
+      {!us && (
       <div className="card" data-tour="legal-external">
         <h2>{t('Externe Textquelle (optional)')}</h2>
         <p className="muted small">{t('Platzhalter für Dienste wie eRecht24. Solange keine Schnittstelle eingerichtet ist, wird nichts abgerufen und die Vorlagen von HyperLevel werden verwendet.')}</p>
@@ -234,6 +259,7 @@ export function LegalWizard() {
         )}
         <p><button className="btn secondary" onClick={save}>{t('Speichern')}</button></p>
       </div>
+      )}
       {open && <DocDialog doc={open} onClose={() => setOpen(null)} />}
     </>
   );

@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { escapeHtml as h } from '../core/template.js';
 
 /**
@@ -80,7 +81,7 @@ export function sendRates(statuses: string[]): { sent: number; bounced: number; 
   return { sent, bounced, complained, bounceRate: sent ? bounced / sent : 0, complaintRate: sent ? complained / sent : 0 };
 }
 
-const pct = (v: number) => `${(Math.round(v * 1000) / 10).toString().replace('.', ',')} %`;
+const pct = (v: number) => `${(Math.round(v * 1000) / 10).toString().replace('.', decimalPoint())} %`;
 
 /** The reason to pause, or undefined. */
 export function pauseReason(statuses: string[]): string | undefined {

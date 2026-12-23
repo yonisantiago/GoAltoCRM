@@ -1,7 +1,9 @@
+import { contentLang, contentLocale, defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, notFound, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
+import { accessibilityUs, isUs } from '../services/legal-us.js';
 import { docToBlocks, docToHtml, docToMarkdown, LEGAL_NOTICE } from '../services/legal-texts.js';
 import { blockContrast, checkDocument, checkFragment, group, statementDoc, summarize, tokenContrast, type A11yIssue } from '../services/site-a11y.js';
 import { cleanBlocks, walkBlocks } from '../services/site-layout.js';
@@ -25,6 +27,9 @@ const MANUAL = [
   'Sind Texte verständlich geschrieben, Fehlermeldungen in Formularen klar und Pflichtfelder gekennzeichnet?',
   'Sind alle Informationen auch ohne Farbe verständlich (nicht nur „der rote Button“)?',
 ];
+
+/** Address of the statement page (German / US sites). */
+const STATEMENT = ['barrierefreiheit', 'accessibility'];
 
 export const siteA11yModule: Module = {
   name: 'site-a11y',
@@ -61,7 +66,7 @@ export const siteA11yModule: Module = {
     /** Findings that belong to the site as a whole: the colour palette, the statement page. */
     function siteIssues(f: any, pages: any[]): A11yIssue[] {
       const out = tokenContrast(tokensOf(f.settings));
-      if (!pages.some((p) => p.slug === 'barrierefreiheit')) {
+      if (!pages.some((p) => STATEMENT.includes(p.slug))) {
         out.push({
           rule: 'statement',
           level: 'info',
@@ -84,13 +89,13 @@ export const siteA11yModule: Module = {
       const flat = [...site, ...pages.flatMap((p) => p.issues)];
       return {
         checked_at: now(),
-        standard: 'BFSG · EN 301 549 · WCAG 2.1 AA',
+        standard: isUs() ? 'WCAG 2.1 AA' : 'BFSG · EN 301 549 · WCAG 2.1 AA',
         site: { summary: summarize(site), issues: group(site) },
         pages,
         summary: summarize(flat),
         manual: MANUAL,
         statement: (() => {
-          const p = rows.find((x) => x.slug === 'barrierefreiheit');
+          const p = rows.find((x) => STATEMENT.includes(x.slug));
           return p ? { exists: true, page_id: p.id, url: pageUrl(app, f, p) } : { exists: false };
         })(),
       };
@@ -116,9 +121,10 @@ export const siteA11yModule: Module = {
       if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
       const f = funnelOr404(ctx);
       const r = report(ctx, f);
-      const profile = app.services.legalTexts?.profile?.(ctx.locationId) as { company: string; email: string; phone: string; street: string; zip: string; city: string; website: string } | undefined;
-      const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' }).format(new Date());
-      const doc = statementDoc({
+      const profile = app.services.legalTexts?.profile?.(ctx.locationId) as { company: string; email: string; phone: string; street: string; zip: string; city: string; state: string; website: string } | undefined;
+      const date = new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone() }).format(new Date());
+      const shared = { company: profile?.company ?? '', email: profile?.email ?? '', phone: profile?.phone ?? '', website: pageUrl(app, f), date };
+      const doc = isUs() ? accessibilityUs({ ...shared, address: [profile?.street, profile?.city, [profile?.state, profile?.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), findings: [] }) : statementDoc({
         company: profile?.company ?? '',
         email: profile?.email ?? '',
         phone: profile?.phone ?? '',
@@ -127,17 +133,17 @@ export const siteA11yModule: Module = {
         scope: f.kind === 'website' ? 'diese Website' : 'diese Seiten',
         date,
         issues: [...r.site.issues, ...r.pages.flatMap((p) => p.issues)] as A11yIssue[],
-        pages: r.pages.filter((p) => p.slug !== 'barrierefreiheit').map((p) => p.name),
+        pages: r.pages.filter((p) => !STATEMENT.includes(p.slug)).map((p) => p.name),
         notice: LEGAL_NOTICE,
       });
-      const out: Record<string, any> = { doc, html: docToHtml(doc as any, { notice: true }), markdown: docToMarkdown(doc as any, { notice: true }), missing: doc.missing, notice: LEGAL_NOTICE };
+      const out: Record<string, any> = { doc, html: docToHtml(doc as any, { notice: true }), markdown: docToMarkdown(doc as any, { notice: true }), missing: doc.missing, notice: doc.notice };
       if (ctx.body?.apply === true) {
         const blocks = docToBlocks(doc as any).map((b) => ({ ...b, id: id(8) }));
-        const page = parseJson(db.get('SELECT * FROM funnel_pages WHERE funnel_id = ? AND slug = ?', f.id, 'barrierefreiheit'), ['blocks', 'seo']);
+        const page = parseJson(db.get('SELECT * FROM funnel_pages WHERE funnel_id = ? AND slug = ?', f.id, isUs() ? 'accessibility' : 'barrierefreiheit'), ['blocks', 'seo']);
         if (page) db.update('funnel_pages', page.id, { blocks, updated_at: now() });
         else {
           const pos = db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM funnel_pages WHERE funnel_id = ?', f.id)!.n;
-          const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: 'Barrierefreiheit', slug: 'barrierefreiheit', position: pos, blocks, seo: { title: doc.title }, layout: {}, created_at: now(), updated_at: now() };
+          const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: isUs() ? (contentLang() === 'es' ? 'Accesibilidad' : 'Accessibility') : 'Barrierefreiheit', slug: isUs() ? 'accessibility' : 'barrierefreiheit', position: pos, blocks, seo: { title: doc.title }, layout: {}, created_at: now(), updated_at: now() };
           db.insert('funnel_pages', row);
           out.page = { id: row.id, url: pageUrl(app, f, row) };
         }

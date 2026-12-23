@@ -14,7 +14,11 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | --- | --- |
 | `PGHL_BASE_URL` | Public address for links in e-mails (booking, invoice, unsubscribe). **Set it.** |
 | `PGHL_DOMAIN` | Domain for the bundled Caddy (`docker compose --profile caddy`) and the Traefik example; set by `scripts/install.sh` |
-| `PGHL_TIMEZONE` | Time zone of the first sub-account and of the demo reset (default `Europe/Berlin`) |
+| `PGHL_TIMEZONE` | Time zone of the first sub-account and of the demo reset (default `America/New_York`) |
+| `PGHL_DEFAULT_LANG` | Language of customer-facing texts when a sub-account chose none, and of the app for people whose browser asks for no supported language: `en` (default), `es` or `de` |
+| `PGHL_DEFAULT_CURRENCY` | Currency of new prices, deals and invoices (default `USD`) |
+| `PGHL_DEFAULT_TAX_RATE` | Sales tax of new prices and invoice lines in percent (default `0`, with `EUR` `19`) |
+| `PGHL_DEFAULT_COUNTRY_CODE` | Country code of phone numbers typed without one (default `+1`) |
 | `PGHL_DATA_DIR` | Database, uploads, keys (default `./data`, `/data` in the container) |
 | `PORT`, `PGHL_PORT` | Port (default 4700) |
 | `PGHL_HOST`, `PGHL_WEB_DIR` | Listen address (default `127.0.0.1`, `0.0.0.0` with `PGHL_BEHIND_PROXY=1`) and folder of the built interface (default `./dist-web`) |
@@ -129,7 +133,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 ## With Docker (recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yonisantiago/GoAltoCRM/main/scripts/install.sh | bash
 ```
 
 The script asks for the domain and the admin e-mail, generates a password and `PGHL_SECRET`, writes `.env` and starts `docker-compose.yml` with Caddy (automatic HTTPS). By hand: `cp .env.example .env`, set the values, `docker compose --profile caddy up -d`. Without `PGHL_ADMIN_EMAIL`/`PGHL_ADMIN_PASSWORD` you create the first account in the browser (setup page).

@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, d, dt, money } from '../api';
 import { Icon } from '../icons';
@@ -74,7 +75,7 @@ const PHASES: [string, string][] = [
   ['deletion_scheduled', 'Löschung geplant'],
 ];
 
-const pct = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${String(n).replace('.', ',')} %`);
+const pct = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${String(n).replace('.', decimalPoint())} %`);
 
 function Overview({ go }: { go: (t: string) => void }) {
   const tx = useT('cloud');

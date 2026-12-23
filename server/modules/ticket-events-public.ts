@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, html, notFound, redirect, type Ctx } from '../core/http.js';
 import { trimHits } from '../core/limits.js';
@@ -34,7 +35,7 @@ export const ticketEventsPublicModule: Module = {
   register(app: App) {
     const { db, router } = app;
     const activeEvent = (slug: string) => db.get<TicketEventRow>('SELECT * FROM tix_events WHERE slug = ? AND active = 1', slug);
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
     const money = (c: number, cur: string) => (c ? centsToMoney(c, cur) : 'kostenlos');
     const page = (ev: TicketEventRow, title: string, body: string, status = 200) => {
       const r = html(publicPage({ title, body, color: app.location(ev.location_id)?.settings?.branding?.color || undefined, head: noIndex }), status);

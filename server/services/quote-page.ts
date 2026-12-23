@@ -1,10 +1,12 @@
+import { ct } from '../i18n/content.js';
+import { decimalSign, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { jsonForScript, publicPage } from '../core/page.js';
 import { escapeHtml } from '../core/template.js';
 import { centsToMoney } from '../core/util.js';
 import { contractHtml } from '../modules/contracts.js';
 import { contactName, getContact } from './contacts.js';
-import { deYmd, openCents, unitCode, UNITS } from './invoice-model.js';
+import { deYmd, openCents, unitCode, unitText } from './invoice-model.js';
 import { loadInvoice } from './invoice-flow.js';
 import { dueOnAccept, type QuoteRow } from './quote-engine.js';
 import { isExpired, quoteTotals, resolveSelection, type QuoteItem, type Selection } from './quote-model.js';
@@ -71,7 +73,7 @@ const CSS = `
 @media print{body{background:#fff}.q-noprint{display:none!important}.q-card{box-shadow:none;border:0;padding:0}.q-tab{display:block!important}.q-opt:not(:has(input:checked)){display:none}}
 `;
 
-const qtyText = (it: QuoteItem) => `${String(it.qty).replace('.', ',')}${it.unit ? ` ${UNITS[unitCode(it.unit)] ?? ''}` : ''}`;
+const qtyText = (it: QuoteItem) => `${String(it.qty).replace('.', decimalSign())}${it.unit ? ` ${unitText(unitCode(it.unit))}` : ''}`;
 
 function rowsHtml(items: QuoteItem[], q: QuoteRow, selected: Selection, optionId = ''): string {
   const money = (c: number) => centsToMoney(c, q.currency);
@@ -95,7 +97,7 @@ export function totalsHtml(q: QuoteRow, sel: Selection): string {
   const rows: string[] = [];
   if (t.discount_cents > 0) rows.push(`<div class="muted"><span>Positionen</span><span>${money(t.list_cents)}</span></div>`, `<div class="muted"><span>Rabatte</span><span>– ${money(t.discount_cents)}</span></div>`);
   rows.push(`<div><span>Summe netto</span><span>${money(t.subtotal_cents)}</span></div>`);
-  for (const g of t.groups) if (g.rate > 0) rows.push(`<div class="muted"><span>Umsatzsteuer ${e(String(g.rate).replace('.', ','))} %</span><span>${money(g.tax_cents)}</span></div>`);
+  for (const g of t.groups) if (g.rate > 0) rows.push(`<div class="muted"><span>Umsatzsteuer ${e(String(g.rate).replace('.', decimalSign()))} %</span><span>${money(g.tax_cents)}</span></div>`);
   rows.push(`<div class="big"><span>Gesamtbetrag</span><span>${money(t.total_cents)}</span></div>`);
   let due = '';
   try {
@@ -154,7 +156,7 @@ export function quoteHtml(app: App, q: QuoteRow): string {
   if (q.status === 'accepted') return acceptedPage(app, q);
   if (q.status === 'declined') return frame(app, q, notice('Angebot abgelehnt', 'Sie haben dieses Angebot abgelehnt. Wenn Sie es sich anders überlegen, melden Sie sich gern bei uns.'));
   if (q.status === 'void') return frame(app, q, notice('Angebot zurückgezogen', `Dieses Angebot wurde zurückgezogen${q.note ? ` (${q.note})` : ''}. Bitte melden Sie sich bei uns – wir senden Ihnen gern ein aktuelles.`, 'bad'));
-  const today = ymdInTz(new Date(), loc.timezone || 'Europe/Berlin');
+  const today = ymdInTz(new Date(), loc.timezone || defaultTimezone());
   if (q.status === 'expired' || isExpired(q.valid_until, today)) return frame(app, q, notice('Angebot abgelaufen', `Dieses Angebot war bis ${deYmd(q.valid_until)} gültig. Melden Sie sich bei uns – wir verlängern es gern oder machen ein neues.`, 'bad'));
 
   const sel = resolveSelection(q.doc);
@@ -170,7 +172,7 @@ export function quoteHtml(app: App, q: QuoteRow): string {
         .join('')}</div></div>`
     : '';
   const tbl = (id: string, items: QuoteItem[], title = '') =>
-    items.length ? `${title ? `<div class="q-sec">${e(title)}</div>` : ''}<table class="q-tbl"><thead><tr><th>Position</th><th class="r hide-s">Menge</th><th class="r hide-s">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${rowsHtml(items, q, sel, id)}</tbody></table>` : '';
+    items.length ? `${title ? `<div class="q-sec">${e(title)}</div>` : ''}<table class="q-tbl"><thead><tr><th>${ct('Bezeichnung')}</th><th class="r hide-s">Menge</th><th class="r hide-s">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${rowsHtml(items, q, sel, id)}</tbody></table>` : '';
   const optionTabs = q.doc.options.map((o) => `<div class="q-tab${o.id === sel.option_id ? ' on' : ''}" data-tab="${e(o.id)}">${tbl(o.id, o.items, many ? o.name : '')}</div>`).join('');
 
   const body = `

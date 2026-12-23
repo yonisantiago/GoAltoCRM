@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../../../server/core/region';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { Check, Field, Input, Modal, Tabs, toastError, useLoad } from '../ui';
@@ -6,12 +7,13 @@ import { GenImageModal } from '../pages/GenMediaKit';
 import { type CanvasElement, type ChartData, type ChartKind, createElement } from '../../../server/services/canvas-model';
 import { elementSvg, renderSvg } from '../../../server/services/canvas-render';
 import { CANVAS_ICONS } from '../../../server/services/canvas-icons';
+import { starter } from '../i18n/starter';
 import { TEMPLATES, buildTemplate } from '../../../server/services/canvas-templates';
 import { MermaidError, mermaidToElements } from '../../../server/services/canvas-mermaid';
 import { newId } from './store';
 import { imageElement, imageSize, uploadImage, IMAGE_TYPES } from './media';
 import type { DialogProps } from './dialogs';
-import { useT } from '../i18n';
+import { useLocale, useT } from '../i18n';
 
 /** Dialogs that put things on the board: templates, images, icons, tables, charts and Mermaid text. */
 
@@ -34,21 +36,23 @@ export function Preview({ els, max = 360, prefix = 'pv' }: { els: CanvasElement[
 
 /** The elements of every template (for the gallery previews), built once. */
 export function useTemplatePreviews() {
+  const lang = useLocale();
   return useMemo(() => {
     let n = 0;
     const out: Record<string, CanvasElement[]> = {};
-    for (const t of TEMPLATES) out[t.key] = buildTemplate(t.key, () => `p${n++}`, { x: 0, y: 0 }) ?? [];
+    for (const t of TEMPLATES) out[t.key] = starter(buildTemplate(t.key, () => `p${n++}`, { x: 0, y: 0 }) ?? [], lang);
     return out;
-  }, []);
+  }, [lang]);
 }
 
 export function TemplatesDialog({ api: ed, onClose }: DialogProps) {
   const tx = useT('canvas');
   const cats = ['Alle', ...new Set(TEMPLATES.map((t) => t.category))];
   const [cat, setCat] = useState('Alle');
+  const lang = useLocale();
   const previews = useTemplatePreviews();
   const use = (key: string) => {
-    const els = buildTemplate(key, newId, { x: 0, y: 0 });
+    const els = starter(buildTemplate(key, newId, { x: 0, y: 0 }), lang);
     if (!els) return;
     const [cx, cy] = ed.center();
     const ids = ed.insert(els, { at: [cx, cy] });
@@ -339,7 +343,7 @@ export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
   const [labels, setLabels] = useState<string[]>(start.labels);
   const [series, setSeries] = useState<{ name: string; values: string[] }[]>(start.series.map((s) => ({ name: s.name, values: s.values.map(String) })));
   const chart = useMemo<ChartData>(
-    () => ({ kind, ...(title.trim() ? { title: title.trim() } : {}), labels, series: series.map((s) => ({ name: s.name, values: labels.map((_, i) => Number(String(s.values[i] ?? '').replace(',', '.')) || 0) })) }),
+    () => ({ kind, ...(title.trim() ? { title: title.trim() } : {}), labels, series: series.map((s) => ({ name: s.name, values: labels.map((_, i) => Number(String(s.values[i] ?? '').replace(ALL, toDot)) || 0) })) }),
     [kind, title, labels, series],
   );
   const prev = useMemo(() => {

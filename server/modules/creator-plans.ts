@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, decimalPoint } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, type Ctx } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -124,7 +125,7 @@ export const creatorPlansModule: Module = {
         plan_id TEXT, product_id TEXT NOT NULL, contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
         checkout_id TEXT NOT NULL DEFAULT '', stripe_subscription TEXT NOT NULL, stripe_customer TEXT NOT NULL DEFAULT '',
         plan_name TEXT NOT NULL DEFAULT '', installments INTEGER NOT NULL, amount_cents INTEGER NOT NULL, first_amount_cents INTEGER,
-        currency TEXT NOT NULL DEFAULT 'EUR', interval TEXT NOT NULL, interval_count INTEGER NOT NULL DEFAULT 1,
+        currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', interval TEXT NOT NULL, interval_count INTEGER NOT NULL DEFAULT 1,
         on_default TEXT NOT NULL DEFAULT 'pause', tag TEXT NOT NULL DEFAULT '', tax_rate REAL NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'active', access TEXT NOT NULL DEFAULT 'active',
         paid_count INTEGER NOT NULL DEFAULT 0, paid_cents INTEGER NOT NULL DEFAULT 0, failed_count INTEGER NOT NULL DEFAULT 0, last_failed_at TEXT,
@@ -181,7 +182,7 @@ export const creatorPlansModule: Module = {
 
     const sb = () => app.services.stripeBuy as { grossOf(p: any): { tax: number; gross: number }; secretKey(l: string): string } | undefined;
     const taxOf = (p: any) => sb()!.grossOf(p).tax;
-    const planOut = (r: any, currency = 'EUR') => {
+    const planOut = (r: any, currency = DEFAULT_CURRENCY) => {
       const stats = db.get<any>(
         `SELECT COUNT(*) AS purchases, SUM(status = 'active') AS active, SUM(status = 'completed') AS completed, SUM(status IN ('defaulted','canceled')) AS defaulted FROM plan_subscriptions WHERE plan_id = ?`,
         r.id,
@@ -322,7 +323,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
         const lines: any[] = [
           {
             quantity: 1,
-            price_data: { currency, unit_amount: plan.amount_cents, recurring: recurringOf(plan), product_data: { name: String(p.name).slice(0, 250), description: `Ratenzahlung: ${label}${tax ? ` · inkl. ${String(tax).replace('.', ',')} % USt.` : ''}`.slice(0, 500) } },
+            price_data: { currency, unit_amount: plan.amount_cents, recurring: recurringOf(plan), product_data: { name: String(p.name).slice(0, 250), description: `Ratenzahlung: ${label}${tax ? ` · inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''}`.slice(0, 500) } },
           },
         ];
         // More lines other hooks added (order bump): one-time items go on the first invoice of a subscription.
@@ -395,7 +396,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
           `INSERT OR IGNORE INTO plan_subscriptions (id, location_id, plan_id, product_id, checkout_id, stripe_subscription, stripe_customer, plan_name, installments, amount_cents, first_amount_cents, currency, interval, interval_count, on_default, tag, tax_rate, status, access, started_at, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 'active', ?, ?, ?)`,
           id(), locationId, plan?.id ?? String(md.plan_id), String(md.product_id), extra.checkoutId ?? '', subId, extra.customer ?? '', String(md.plan_name ?? plan?.name ?? ''), n,
-          Math.round(Number(md.plan_amount) || plan?.amount_cents || 0), md.plan_first ? Math.round(Number(md.plan_first)) : null, String(extra.currency ?? product?.currency ?? 'EUR').toUpperCase(),
+          Math.round(Number(md.plan_amount) || plan?.amount_cents || 0), md.plan_first ? Math.round(Number(md.plan_first)) : null, String(extra.currency ?? product?.currency ?? DEFAULT_CURRENCY).toUpperCase(),
           md.plan_interval === 'week' ? 'week' : 'month', Math.round(Number(md.plan_interval_count) || 1), plan?.on_default ?? 'pause', String(md.tag ?? ''), Number(md.tax_rate) || 0, now(), now(), now(),
         );
         s = subOf(locationId, subId);

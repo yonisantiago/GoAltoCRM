@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import { createHash, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { safeEqual } from '../core/util.js';
@@ -387,12 +388,12 @@ export function purposeSentence(purposes: string[]): string {
 }
 
 /** German date (and time) in a zone, for mails and the proof. */
-export function deStamp(iso: string | number | Date | null | undefined, tz = 'Europe/Berlin', time = false): string {
+export function deStamp(iso: string | number | Date | null | undefined, tz = defaultTimezone(), time = false): string {
   if (iso === null || iso === undefined || iso === '') return '';
   const d = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}), timeZone: tz }).format(d);
+    return new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}), timeZone: tz }).format(d);
   } catch {
     return d.toISOString().slice(0, time ? 16 : 10).replace('T', ' ');
   }

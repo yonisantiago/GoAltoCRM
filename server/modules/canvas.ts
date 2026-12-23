@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
@@ -10,6 +11,7 @@ import { CARD_KINDS, type CanvasElement, SceneError, cleanText, isId, sceneOutli
 import { type CardData, type Prim, renderSvg, sceneDisplayList } from '../services/canvas-render.js';
 import { CanvasHub, colorFor } from '../services/canvas-hub.js';
 import { resolveCards } from '../services/canvas-cards.js';
+import { teamStarter } from '../i18n/starter.js';
 import { buildTemplate, TEMPLATES } from '../services/canvas-templates.js';
 import { mermaidToElements, MermaidError } from '../services/canvas-mermaid.js';
 import { buildPdf, type PdfImage } from '../services/canvas-pdf.js';
@@ -347,7 +349,7 @@ export const canvasModule: Module = {
       let list: OpIn[] = [];
       try {
         if (b.template) {
-          const els = buildTemplate(String(b.template), () => id(12), { x: 0, y: 0 });
+          const els = teamStarter(ctx, buildTemplate(String(b.template), () => id(12), { x: 0, y: 0 }));
           if (!els) throw bad('Unbekannte Vorlage');
           list = els.map((e) => ({ op: 'add', element: e }));
         } else if (b.mermaid) {
@@ -551,7 +553,7 @@ export const canvasModule: Module = {
     router.post('/api/canvas/:id/template', 'location', (ctx) => {
       const { board } = loadBoard(app, ctx, ctx.params.id, 'edit');
       const existing = boardElements(app, board.id);
-      const els = buildTemplate(String(ctx.body?.key ?? ''), () => id(12), at(ctx.body) ?? freeSpot(existing));
+      const els = teamStarter(ctx, buildTemplate(String(ctx.body?.key ?? ''), () => id(12), at(ctx.body) ?? freeSpot(existing)));
       if (!els) throw bad('Unbekannte Vorlage');
       const r = ops(ctx, board, liftZ(existing, els).map((e) => ({ op: 'add', element: e })), { clientId: ctx.body?.clientId });
       return { id: board.id, name: board.name, seq: r.seq, created: r.elements.map((e) => e.id) };
@@ -624,7 +626,7 @@ export const canvasModule: Module = {
     });
     router.post('/api/canvas/:id/snapshots', 'location', (ctx) => {
       const { board } = loadBoard(app, ctx, ctx.params.id, 'edit');
-      const s = createSnapshot(app, board.id, str(ctx.body?.name, 'Name', { max: 200 }) || `Version vom ${new Date().toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`, false, actorOf(app, ctx));
+      const s = createSnapshot(app, board.id, str(ctx.body?.name, 'Name', { max: 200 }) || `Version vom ${new Date().toLocaleString(contentLocale(), { timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone() })}`, false, actorOf(app, ctx));
       return { ...s, name: board.name };
     });
     router.get('/api/canvas/:id/snapshots/:sid/svg', 'location', (ctx) => {

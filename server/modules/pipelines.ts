@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { cached } from '../core/cache.js';
 import { parseRows } from '../core/db.js';
@@ -58,7 +59,7 @@ export const pipelinesModule: Module = {
       `
       ALTER TABLE opportunities ADD COLUMN expected_close_date TEXT;
       ALTER TABLE opportunities ADD COLUMN lost_reason TEXT NOT NULL DEFAULT '';
-      ALTER TABLE opportunities ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR';
+      ALTER TABLE opportunities ADD COLUMN currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}';
       ALTER TABLE pipelines ADD COLUMN lost_reasons TEXT;
       CREATE INDEX opportunities_close ON opportunities(location_id, expected_close_date);
       `,

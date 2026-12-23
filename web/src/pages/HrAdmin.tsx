@@ -1,3 +1,4 @@
+import { ALL, achHome, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, d } from '../api';
 import { Icon } from '../icons';
@@ -175,7 +176,7 @@ function EmployeeData({ employee, defaultState, states, onSaved }: { employee?: 
           className="btn"
           data-tour="hr-save-employee"
           onClick={async () => {
-            const body = { ...f, weekly_hours: Number(String(f.weekly_hours).replace(',', '.')), vacation_days: Number(String(f.vacation_days).replace(',', '.')), user_id: f.user_id || null, manager_user_id: f.manager_user_id || null, contact_id: f.contact?.id ?? null, state: f.state || '' };
+            const body = { ...f, weekly_hours: Number(String(f.weekly_hours).replace(ALL, toDot)), vacation_days: Number(String(f.vacation_days).replace(ALL, toDot)), user_id: f.user_id || null, manager_user_id: f.manager_user_id || null, contact_id: f.contact?.id ?? null, state: f.state || '' };
             delete body.contact;
             const r = await act(() => (employee ? api.patch(`/api/hr/employees/${employee.id}`, body) : api.post('/api/hr/employees', body)), tx('Gespeichert'));
             if (r) onSaved(employee ? undefined : r);
@@ -198,8 +199,8 @@ function EmployeeVacation({ employee }: { employee: any }) {
   const [modal, setModal] = useState(false);
   const x = r.data;
   if (!x) return <Spinner />;
-  const carryVal = carry ?? String(x.leave_year.carryover_days).replace('.', ',');
-  const adjVal = adj ?? String(x.leave_year.adjustment_days).replace('.', ',');
+  const carryVal = carry ?? String(x.leave_year.carryover_days).replace('.', decimalPoint());
+  const adjVal = adj ?? String(x.leave_year.adjustment_days).replace('.', decimalPoint());
   const refresh = () => (void r.reload(), void abs.reload());
   return (
     <>
@@ -225,11 +226,11 @@ function EmployeeVacation({ employee }: { employee: any }) {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             {x.suggested_carryover !== null && (
-              <button className="btn small secondary" onClick={() => setCarry(String(x.suggested_carryover).replace('.', ','))}>
+              <button className="btn small secondary" onClick={() => setCarry(String(x.suggested_carryover).replace('.', decimalPoint()))}>
                 {tx('Vorschlag übernehmen')}
               </button>
             )}
-            <button className="btn small" onClick={async () => (await act(() => api.put(`/api/hr/employees/${employee.id}/leave-years/${year}`, { carryover_days: Number(carryVal.replace(',', '.')), adjustment_days: Number(adjVal.replace(',', '.')) }), tx('Gespeichert'))) && (setCarry(undefined), setAdj(undefined), refresh())}>
+            <button className="btn small" onClick={async () => (await act(() => api.put(`/api/hr/employees/${employee.id}/leave-years/${year}`, { carryover_days: Number(carryVal.replace(ALL, toDot)), adjustment_days: Number(adjVal.replace(ALL, toDot)) }), tx('Gespeichert'))) && (setCarry(undefined), setAdj(undefined), refresh())}>
               {tx('Speichern')}
             </button>
           </div>
@@ -368,7 +369,7 @@ function EmployeeSensitive({ employee, canSensitive, onDeleted }: { employee: an
         <Field label={tx('Geburtsdatum')}>
           <Input type="date" value={f.birth_date} onChange={set('birth_date')} />
         </Field>
-        <Field label="IBAN">
+        <Field label={achHome() ? tx('Bankleitzahl / Kontonummer') : 'IBAN'} hint={achHome() ? '021000021 / 123456789' : undefined}>
           <Input value={f.iban} onChange={set('iban')} />
         </Field>
         <Field label={tx('Steuer-ID (11 Ziffern)')}>

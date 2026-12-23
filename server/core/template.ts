@@ -1,9 +1,15 @@
+/** Set by the server (core/region-scope.ts); the browser and tools use the templates as they are. */
+let localize = (tpl: string, _data: Record<string, unknown>): string => tpl;
+export const localizeTemplates = (fn: typeof localize): void => void (localize = fn);
+
 /**
  * Merge fields like GHL's: {{contact.first_name}}, {{contact.custom.budget}}, {{location.name}},
  * with an optional fallback: {{contact.first_name|du}}.
  */
 export function render(tpl: string, data: Record<string, unknown>, opts: { escape?: boolean } = {}): string {
   let dropped = false;
+  // Our own German default templates in the language of the sub-account (texts people wrote are not in the dictionary).
+  if (tpl) tpl = localize(tpl, data);
   if (PASSES.size && tpl?.includes('{{#')) for (const pass of PASSES) tpl = pass(tpl, data ?? {});
   // bounded quantifiers keep the scan linear: an unclosed '{{a|…' or a long run of spaces must not stall the server (DoS)
   const out = (tpl ?? '').replace(/(,?[ \t]{1,40})?\{\{\s{0,20}([\w.]{1,120})\s{0,20}(?:\|([^}]{0,500}))?\}\}/g, (m: string, lead: string | undefined, path: string, fallback: string | undefined, at: number, whole: string) => {

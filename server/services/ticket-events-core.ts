@@ -1,3 +1,4 @@
+import { defaultTaxRate, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound } from '../core/http.js';
 import { formatInTz } from '../core/time.js';
@@ -262,8 +263,8 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
 
 function paidInvoice(app: App, ev: TicketEventRow, o: OrderRow, via: string): string {
   const s = app.location(o.location_id)?.settings.invoices ?? {};
-  const rate = ev.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? 19));
-  const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
+  const rate = ev.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? defaultTaxRate()));
+  const tz = app.location(o.location_id)?.timezone || defaultTimezone();
   const when = formatInTz(ev.starts_at, tz);
   const items = linesOf(app, o).flatMap((l) => itemsForGross({ name: `Ticket ${l.name} – ${ev.name}`, description: `${l.qty} × ${centsToMoney(l.unit, o.currency)} · Event am ${when}` }, l.qty * l.unit, rate));
   return createInvoice(app, o.location_id, { kind: 'invoice', contact_id: o.contact_id, title: `Tickets: ${ev.name}`, items, currency: o.currency, notes: `Online bezahlt über ${via}. Deine Tickets: ${orderUrl(app, o)}` }).id;
@@ -272,7 +273,7 @@ function paidInvoice(app: App, ev: TicketEventRow, o: OrderRow, via: string): st
 /** Confirmation: activity on the contact and an e-mail with the link to the tickets (each with its own QR code). */
 export function afterConfirmed(app: App, ev: TicketEventRow, o: OrderRow) {
   const tickets = ticketsOfOrder(app, o.id);
-  const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
+  const tz = app.location(o.location_id)?.timezone || defaultTimezone();
   if (o.contact_id) logActivity(app, o.location_id, o.contact_id, 'tickets.ordered', `${tickets.length} Ticket(s) für „${ev.name}“${o.total_cents ? ` (${centsToMoney(o.total_cents, o.currency)})` : ''}`);
   app.events.emit(o.location_id, 'tickets.ordered', { contactId: o.contact_id ?? undefined, eventId: ev.id, orderId: o.id, count: tickets.length, amount_cents: o.total_cents, currency: o.currency });
   if (!o.contact_id) return;

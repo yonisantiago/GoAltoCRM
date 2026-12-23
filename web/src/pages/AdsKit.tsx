@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Badge, Modal } from '../ui';
 import { useT } from '../i18n';
@@ -138,7 +139,7 @@ export function AdsModal({ title, onClose, children, wide, footer }: { title: st
 
 /** €-input: shows euros, hands out cents. */
 export const toCents = (v: string) => {
-  const n = Number(String(v).replace(',', '.'));
+  const n = Number(String(v).replace(ALL, toDot));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 };
-export const fromCents = (c: number | undefined | null) => (c ? String(Math.round(c) / 100).replace('.', ',') : '');
+export const fromCents = (c: number | undefined | null) => (c ? String(Math.round(c) / 100).replace('.', decimalPoint()) : '');

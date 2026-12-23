@@ -1,3 +1,4 @@
+import { defaultTimezone, withSign } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, num, str, type Ctx } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -164,7 +165,7 @@ export const aiAssistantModule: Module = {
       const alt = altProvider(locId);
       return alt ? !!alt.apiKey : !!keyFor(locId);
     };
-    const tzOf = (locId: string) => app.location(locId)?.timezone || 'Europe/Berlin';
+    const tzOf = (locId: string) => app.location(locId)?.timezone || defaultTimezone();
 
     // --- usage log & budget ---------------------------------------------------------------
     const usageSince = (locId: string, since: string) =>
@@ -323,7 +324,7 @@ export const aiAssistantModule: Module = {
     const openOpps = (contactId: string) =>
       db
         .all(`SELECT o.name, o.value, p.name AS pipeline FROM opportunities o JOIN pipelines p ON p.id = o.pipeline_id WHERE o.contact_id = ? AND o.status = 'open' ORDER BY o.updated_at DESC LIMIT 5`, contactId)
-        .map((o) => `${o.name} (${o.pipeline}${o.value ? `, ${o.value} €` : ''})`);
+        .map((o) => `${o.name} (${o.pipeline}${o.value ? `, ${withSign(String(o.value))}` : ''})`);
 
     /** Conversation, contact and messages for a request naming a conversation or a contact. */
     const thread = (locId: string, b: { conversation_id?: unknown; contact_id?: unknown }) => {

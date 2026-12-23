@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { timingSafeEqual } from 'node:crypto';
 import { PassThrough } from 'node:stream';
 import type { Module } from '../core/app.js';
@@ -222,7 +223,7 @@ export const agentModule: Module = {
       if (!MODES.includes(s.default_mode)) s.default_mode = 'ask';
       return s;
     };
-    const tzOf = (locId: string) => app.location(locId)?.timezone || 'Europe/Berlin';
+    const tzOf = (locId: string) => app.location(locId)?.timezone || defaultTimezone();
     const brand = () => (app.services.brandName?.() as string | undefined) ?? 'HyperLevel';
 
     // --- model (BYOK registry, modules/ai-connections.ts) ----------------------------------------------------

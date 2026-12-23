@@ -1,3 +1,5 @@
+import { ct } from './i18n/content.js';
+import { defaultLang, defaultTimezone } from './core/region.js';
 import type { App } from './core/app.js';
 import { createLocation } from './modules/core.js';
 import { hashPassword, id, now } from './core/util.js';
@@ -15,6 +17,6 @@ export function bootstrapAdmin(app: App, env: NodeJS.ProcessEnv) {
     return;
   }
   app.db.insert('users', { id: id(), email, name: env.PGHL_ADMIN_NAME || email, password_hash: hashPassword(password), role: 'admin', locations: [], created_at: now() });
-  createLocation(app.db, env.PGHL_COMPANY_NAME || 'Meine Firma', env.PGHL_TIMEZONE || 'Europe/Berlin');
+  createLocation(app.db, env.PGHL_COMPANY_NAME || ct('Meine Firma', defaultLang()), defaultTimezone());
   console.log(`Admin ${email} angelegt.`);
 }

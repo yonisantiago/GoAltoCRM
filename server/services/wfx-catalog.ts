@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { ActionMeta, TriggerMeta } from './wfx-kit.js';
 
 /**
@@ -84,8 +85,8 @@ const TRIGGERS: TRow[] = [
   ['opportunity.stage_changed', 'Pipeline-Stufe geändert', 'sales', 'Ein Deal wechselt die Stufe.', { opportunity: { id: 'o1', name: 'Website-Relaunch', value: 4500 }, stageId: 's2' }],
   ['opportunity.status_changed', 'Opportunity-Status geändert', 'sales', 'Ein Deal wird gewonnen, verloren oder aufgegeben.', { status: 'won', opportunity: { id: 'o1', name: 'Website-Relaunch', value: 4500 } }],
   ['message.inbound', 'Nachricht empfangen', 'messages', 'Eine E-Mail, SMS, Chat- oder Messenger-Nachricht kommt an.', { message: { channel: 'email', subject: 'Frage', body: 'Hallo, haben Sie Zeit?' } }],
-  ['invoice.paid', 'Rechnung bezahlt', 'payments', 'Eine Rechnung wird bezahlt (manuell oder online).', { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900, currency: 'EUR' } }],
-  ['product.purchased', 'Produkt gekauft', 'payments', 'Ein Kauf über Kaufseite oder Stripe geht ein.', { productId: 'p1', amount_cents: 4900, currency: 'EUR' }],
+  ['invoice.paid', 'Rechnung bezahlt', 'payments', 'Eine Rechnung wird bezahlt (manuell oder online).', { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900, currency: DEFAULT_CURRENCY } }],
+  ['product.purchased', 'Produkt gekauft', 'payments', 'Ein Kauf über Kaufseite oder Stripe geht ein.', { productId: 'p1', amount_cents: 4900, currency: DEFAULT_CURRENCY }],
   ['review.received', 'Bewertung erhalten', 'content', 'Eine Bewertung geht ein (mit Sterne-Filter).', { rating: 5, comment: 'Super Service!' }],
   ['email.opened', 'E-Mail geöffnet', 'messages', 'Der Kontakt öffnet eine E-Mail – nur Personen: Vorab-Laden durch Apple Mail, Bild-Proxys und Sicherheits-Scanner löst nichts aus.', { messageId: 'm1' }],
   ['email.clicked', 'Link in E-Mail geklickt', 'messages', 'Der Kontakt klickt einen Link in einer E-Mail – nur Personen: Prüfabrufe von Sicherheits-Scannern lösen nichts aus.', { url: 'https://example.com/angebot' }],

@@ -1,3 +1,4 @@
+import { defaultTax } from '../region';
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { ShareButton } from '../ios/ShareButton';
@@ -356,7 +357,7 @@ function InvoiceEditorFor({ id }: { id: string }) {
             </div>
             {!frozen && (
               <div className="row" style={{ marginTop: 8 }}>
-                <button className="btn small secondary" onClick={() => set({ items: [...i.items, { name: '', qty: sign, price_cents: 0, tax_rate: mode === 'standard' ? (i.items[0]?.tax_rate ?? 19) : 0 }] })}>
+                <button className="btn small secondary" onClick={() => set({ items: [...i.items, { name: '', qty: sign, price_cents: 0, tax_rate: mode === 'standard' ? (i.items[0]?.tax_rate ?? defaultTax()) : 0 }] })}>
                   + {t('Position')}
                 </button>
                 {(products.data ?? []).length > 0 && (
@@ -367,7 +368,7 @@ function InvoiceEditorFor({ id }: { id: string }) {
                       options={products.data!.map((p) => [p.id, `${p.name} (${money(p.price_cents)})`])}
                       onChange={(v) => {
                         const p = products.data!.find((x) => x.id === v);
-                        if (p) set({ items: [...i.items, { name: p.name, description: p.description, qty: sign, price_cents: p.price_cents, tax_rate: mode === 'standard' ? (p.tax_rate ?? i.items[0]?.tax_rate ?? 19) : 0 }], payment_link: i.payment_link || p.payment_link });
+                        if (p) set({ items: [...i.items, { name: p.name, description: p.description, qty: sign, price_cents: p.price_cents, tax_rate: mode === 'standard' ? (p.tax_rate ?? i.items[0]?.tax_rate ?? defaultTax()) : 0 }], payment_link: i.payment_link || p.payment_link });
                       }}
                     />
                   </div>

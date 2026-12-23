@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { id as newId } from '../core/util.js';
 import { branchKeys, walk, type Step } from './workflow-engine.js';
 import type { ActionMeta, FieldDef, TriggerMeta } from './wfx-kit.js';
@@ -200,7 +201,7 @@ export const REF_TITLES: Record<string, string> = { pipeline: 'Pipelines (mit St
 
 /** What exists in the sub-account: ids and names, so the AI never invents an id. */
 export function contextText(refs: Refs, settings: { timezone?: string; name?: string } = {}): string {
-  const lines: string[] = [`Sub-Account: ${settings.name ?? ''} · Zeitzone ${settings.timezone ?? 'Europe/Berlin'}`];
+  const lines: string[] = [`Sub-Account: ${settings.name ?? ''} · Zeitzone ${settings.timezone ?? defaultTimezone()}`];
   const list = (title: string, items?: { id: string; name: string; status?: string }[]) => {
     if (items === undefined) return;
     lines.push(items.length ? `${title}: ${items.slice(0, 60).map((i) => `${i.id} = „${i.name.slice(0, 60)}“${i.status ? ` (${i.status})` : ''}`).join('; ')}` : `${title}: keine vorhanden`);

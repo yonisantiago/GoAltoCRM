@@ -4,11 +4,16 @@ import { render } from '../core/template.js';
 import { centsToMoney, id, now, sha256 } from '../core/util.js';
 import { createInvoice } from '../modules/payments.js';
 import { contactVars, getContact, logActivity } from './contacts.js';
-import { invAudit, loadInvoice, recordPayment, revertPayment, type Actor } from './invoice-flow.js';
+import { invAudit, loadInvoice, recordPayment, revertPayment, sellerOf, type Actor } from './invoice-flow.js';
 import { deYmd, openCents } from './invoice-model.js';
 import { sendToContact } from './messaging.js';
 import { creditorOf, endMandate, mandateUsed, settingsOf, todayOf, type MandateRow } from './sepa-mandates.js';
-import { RETURN_CODES, SEQ_LABELS, addTargetDays, earliestCollection, effectiveStatus, ibanInfo, isTargetDay, isYmd, maskIban, nextSeq, nextTargetDay, normalizeBic, checkBic, statusAfter, type SeqType } from './sepa-model.js';
+import { returnCodes, SEQ_LABELS, addTargetDays, earliestCollection, effectiveStatus, ibanInfo, isTargetDay, isYmd, maskIban, nextSeq, nextTargetDay, normalizeBic, checkBic, statusAfter, type SepaSettings, type SeqType } from './sepa-model.js';
+import { achHome, bankSay, contentLang, homeCurrency } from '../core/region.js';
+import { achAccount, achFile, achKey, type AchEntry } from './ach.js';
+import { ymdInTz } from '../core/time.js';
+import { dataText } from '../i18n/data.js';
+import { SEPA_TEXTS } from '../i18n/data/status-sepa.js';
 import { creditTransferXml, directDebitXml, sepaId, sepaText, type DebitTx } from './sepa-xml.js';
 
 /**
@@ -19,7 +24,8 @@ import { creditTransferXml, directDebitXml, sepaId, sepaText, type DebitTx } fro
  */
 
 const clip = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const money = (c: number) => centsToMoney(c, 'EUR');
+const money = (c: number) => centsToMoney(c, achHome() ? homeCurrency() : 'EUR');
+const payCurrency = () => (achHome() ? homeCurrency() : 'EUR');
 
 export interface RunRow {
   id: string;
@@ -150,7 +156,7 @@ export function candidates(app: App, loc: string): Candidate[] {
     const open = openCents(r);
     if (!m || open <= 0) continue;
     const problems: string[] = [];
-    if (r.currency !== 'EUR') problems.push(`Lastschriften gibt es nur in Euro (Rechnung in ${r.currency})`);
+    if (r.currency !== payCurrency()) problems.push(achHome() ? `Lastschriften gibt es nur in Dollar (Rechnung in ${r.currency})` : `Lastschriften gibt es nur in Euro (Rechnung in ${r.currency})`);
     if (effectiveStatus(m, today) === 'expired') problems.push('Mandat abgelaufen (36 Monate ohne Einzug)');
     if (!m.signed_at) problems.push('Mandat ohne Datum der Unterschrift');
     if (!ibanInfo(m.iban).ok) problems.push('IBAN des Mandats ungültig');
@@ -223,9 +229,14 @@ export function planRun(app: App, loc: string, body: { invoice_ids?: unknown; co
   if (!ids.length) errors.push('Bitte mindestens eine Rechnung wählen');
   const noMail = new Set(rows.filter((r) => !r.has_email).map((r) => r.contact_name));
   if (s.prenotify_email && noMail.size) warnings.push(`Ohne E-Mail-Adresse, Vorabankündigung bitte selbst zustellen: ${[...noMail].slice(0, 5).join(', ')}${noMail.size > 5 ? ' …' : ''}`);
+  if (achHome()) {
+    // Nacha: an account number typed online has to be checked before its first WEB debit.
+    const first = new Set(rows.filter((r) => r.seq !== 'RCUR' && r.scheme === 'CORE' && r.mandate.source === 'online').map((r) => r.contact_name));
+    if (first.size) warnings.push(`Erste Belastung eines online eingegebenen Kontos – Konto vorher prüfen (Testbuchung über $0, Regel von Nacha): ${[...first].slice(0, 5).join(', ')}${first.size > 5 ? ' …' : ''}`);
+  }
   const map = new Map<string, Plan['groups'][number]>();
   for (const r of rows) {
-    const k = `${r.scheme}|${r.seq}`;
+    const k = achHome() ? r.scheme : `${r.scheme}|${r.seq}`;
     const g = map.get(k) ?? { seq: r.seq, seq_label: SEQ_LABELS[r.seq], scheme: r.scheme, date, count: 0, total_cents: 0 };
     g.count++;
     g.total_cents += r.open_cents;
@@ -248,7 +259,7 @@ export async function createRun(app: App, loc: string, body: Record<string, any>
       app.db.insert('sepa_items', {
         id: id(), run_id: run.id, location_id: loc, invoice_id: r.invoice_id, mandate_id: m.id, contact_id: r.contact_id,
         name: m.holder, iban: m.iban, bic: m.bic, street: m.street, postal_code: m.postal_code, city: m.city, country: m.country,
-        end_to_end: sepaId(r.number), remittance: sepaText(`Rechnung ${r.number}${r.title ? ` ${r.title}` : ''}`, 140), amount_cents: r.open_cents,
+        end_to_end: sepaId(r.number), remittance: sepaText(`${bankSay('Rechnung', 'Invoice', 'Factura')} ${r.number}${r.title ? ` ${r.title}` : ''}`, 140), amount_cents: r.open_cents,
         seq: r.seq, scheme: m.scheme, mandate_ref: m.reference, mandate_date: m.signed_at, status: 'draft', created_at: t, updated_at: t,
       });
     }
@@ -287,7 +298,7 @@ async function prenotify(app: App, loc: string, runId: string) {
       creditor_name: cr.name,
     };
     try {
-      const msg = await sendToContact(app, loc, { contactId: c.id, channel: 'email', subject: render(s.prenotify_subject, vars), body: render(s.prenotify_body, vars), source: 'SEPA-Vorabankündigung', ignoreDnd: true, purpose: 'transactional' });
+      const msg = await sendToContact(app, loc, { contactId: c.id, channel: 'email', subject: render(s.prenotify_subject, vars), body: render(s.prenotify_body, vars), source: bankSay('SEPA-Vorabankündigung', 'ACH payment notice', 'Aviso de pago ACH'), ignoreDnd: true, purpose: 'transactional' });
       if (msg.status === 'failed') mark('failed', clip(msg.error, 200) || 'Versand fehlgeschlagen');
       else mark('sent');
     } catch (e) {
@@ -351,7 +362,7 @@ export function submitRun(app: App, loc: string, runId: string, actor: Actor): {
     debtor: { name: it.name, iban: it.iban, bic: it.bic, street: it.street, postal_code: it.postal_code, city: it.city, country: it.country },
     remittance: it.remittance,
   }));
-  const file = directDebitXml({ creditor: { name: cr.name, iban: cr.iban, bic: cr.bic, creditorId: cr.creditor_id }, msgId: run.msg_id, txs, batchBooking: s.batch_booking });
+  const file = achHome() ? achRunFile(app, run, s, cr, keep) : directDebitXml({ creditor: { name: cr.name, iban: cr.iban, bic: cr.bic, creditorId: cr.creditor_id }, msgId: run.msg_id, txs, batchBooking: s.batch_booking });
   const t = now();
   app.db.tx(() => {
     app.db.run(`UPDATE sepa_runs SET status = 'submitted', xml = ?, xml_sha256 = ?, tx_count = ?, total_cents = ?, submitted_at = ?, updated_at = ? WHERE id = ?`, file.xml, sha256(file.xml), file.count, file.total_cents, t, t, run.id);
@@ -363,11 +374,79 @@ export function submitRun(app: App, loc: string, runId: string, actor: Actor): {
         `UPDATE sepa_mandates SET first_used_at = COALESCE(first_used_at, ?), last_used_at = CASE WHEN last_used_at IS NULL OR last_used_at < ? THEN ? ELSE last_used_at END, status = ?, final_next = CASE WHEN ? = 'FNAL' THEN 0 ELSE final_next END, updated_at = ? WHERE id = ?`,
         run.exec_date, run.exec_date, run.exec_date, next, it.seq, t, m.id,
       );
-      invAudit(app, loc, it.invoice_id, 'sepa.submitted', `SEPA-Lastschrift eingereicht · ${money(it.amount_cents)} · fällig ${deYmd(run.exec_date)} · ${SEQ_LABELS[it.seq as SeqType] ?? it.seq} · Mandat ${it.mandate_ref}`, actor);
+      invAudit(app, loc, it.invoice_id, 'sepa.submitted', bankSay(`SEPA-Lastschrift eingereicht · ${money(it.amount_cents)} · fällig ${deYmd(run.exec_date)} · ${SEQ_LABELS[it.seq as SeqType] ?? it.seq} · Mandat ${it.mandate_ref}`, `ACH debit submitted · ${money(it.amount_cents)} · due ${deYmd(run.exec_date)} · authorization ${it.mandate_ref}`, `Débito ACH presentado · ${money(it.amount_cents)} · fecha ${deYmd(run.exec_date)} · autorización ${it.mandate_ref}`), actor);
     }
   });
-  for (const it of keep) if (it.contact_id) logActivity(app, loc, it.contact_id, 'sepa.submitted', `SEPA-Lastschrift über ${money(it.amount_cents)} eingereicht (${it.remittance}, fällig ${deYmd(run.exec_date)})`);
+  for (const it of keep) if (it.contact_id) logActivity(app, loc, it.contact_id, 'sepa.submitted', bankSay(`SEPA-Lastschrift über ${money(it.amount_cents)} eingereicht (${it.remittance}, fällig ${deYmd(run.exec_date)})`, `ACH debit of ${money(it.amount_cents)} submitted (${it.remittance}, due ${deYmd(run.exec_date)})`, `Débito ACH de ${money(it.amount_cents)} presentado (${it.remittance}, fecha ${deYmd(run.exec_date)})`));
   return { run: mustRun(app, loc, run.id), dropped, invoices: keep.map((i) => i.invoice_id!).filter(Boolean) };
+}
+
+type Creditor = ReturnType<typeof creditorOf>;
+/** The parts of a NACHA file that come from the settings; A–Z then 0–9 tells the files of one day apart. */
+function achHead(app: App, loc: string, s: SepaSettings, cr: Creditor) {
+  const own = achAccount(cr.iban);
+  if (!own.ok) throw bad(`Eigenes Konto: ${own.reason}`);
+  if (!cr.creditor_id) throw bad('Gläubiger-ID fehlt (SEPA → Einstellungen)');
+  const tz = app.location(loc)?.timezone || 'America/New_York';
+  const today = todayOf(app, loc);
+  const n = app.db.all<{ submitted_at: string }>('SELECT submitted_at FROM sepa_runs WHERE location_id = ? AND submitted_at >= ?', loc, new Date(Date.now() - 36 * 3600_000).toISOString()).filter((r) => ymdInTz(new Date(r.submitted_at), tz) === today).length;
+  return {
+    destination: s.ach_destination || own.routing,
+    destination_name: s.ach_bank_name || sellerOf(app, loc).bank.bank,
+    origin: s.ach_origin || cr.creditor_id,
+    company_name: cr.name,
+    company_id: cr.creditor_id,
+    odfi: own.routing,
+    created: new Date(),
+    timezone: tz,
+    modifier: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[n % 36],
+    ...(s.batch_booking ? { offset: cr.iban } : {}),
+  };
+}
+
+/** The debits of a run as a NACHA file: CCD for business accounts, WEB for authorizations given online, PPD for paper ones. */
+function achRunFile(app: App, run: RunRow, s: SepaSettings, cr: Creditor, items: ItemRow[]): { xml: string; count: number; total_cents: number } {
+  const entries: AchEntry[] = items.map((it) => {
+    const m = app.db.get<MandateRow>('SELECT * FROM sepa_mandates WHERE id = ?', it.mandate_id)!;
+    return { sec: it.scheme === 'B2B' ? 'CCD' : m.source === 'online' ? 'WEB' : 'PPD', account: it.iban, amount_cents: it.amount_cents, id: it.end_to_end, name: it.name, recurring: m.kind === 'RCUR' };
+  });
+  const f = nacha({ kind: 'debit', ...achHead(app, run.location_id, s, cr), effective: run.exec_date, reference: run.msg_id.slice(-8), description: 'INVOICE', entries });
+  return { xml: f.text, count: f.count, total_cents: f.total_cents };
+}
+
+function achTransferFile(app: App, loc: string, cr: Creditor, date: string, msgId: string, rows: { iban: string; amount_cents: number; end_to_end: string; name: string; scheme: string }[]): string {
+  return nacha({
+    kind: 'credit', ...achHead(app, loc, settingsOf(app, loc), cr), effective: date, reference: msgId.slice(-8),
+    entries: rows.map((r) => ({ sec: r.scheme === 'CORE' ? 'PPD' : 'CCD', account: r.iban, amount_cents: r.amount_cents, id: r.end_to_end, name: r.name })),
+  }).text;
+}
+
+/** Payouts to people (affiliates) as one NACHA credit file from the own account. */
+export function achPayoutFile(app: App, loc: string, lines: { name: string; email?: string; iban: string; amount_cents: number }[]): { text: string; date: string } {
+  if (!lines.length) throw bad('Keine Auszahlung mit gültiger IBAN');
+  const s = settingsOf(app, loc);
+  const date = addTargetDays(todayOf(app, loc), 1);
+  const t = nacha({ kind: 'credit', ...achHead(app, loc, s, creditorOf(app, loc, s)), effective: date, description: 'PAYOUT', entries: lines.map((l, n) => ({ sec: 'PPD', account: l.iban, amount_cents: l.amount_cents, id: `PAYOUT-${n + 1}`, name: l.name || l.email || '' })) });
+  return { text: t.text, date };
+}
+
+function nacha(i: Parameters<typeof achFile>[0]) {
+  try {
+    return achFile(i);
+  } catch (e) {
+    throw bad((e as Error).message);
+  }
+}
+
+/** A zero-dollar test entry (prenote) for one authorization: the bank answers with a return when the account is wrong. */
+export function prenoteFile(app: App, loc: string, m: MandateRow): string {
+  if (!achHome()) throw notFound('Nicht verfügbar');
+  if (m.status !== 'active') throw new HttpError(409, 'Nur für aktive Mandate');
+  const s = settingsOf(app, loc);
+  const cr = creditorOf(app, loc, s);
+  if (cr.problems.length) throw bad(cr.problems.join(' · '));
+  const sec = m.scheme === 'B2B' ? 'CCD' : m.source === 'online' ? 'WEB' : 'PPD';
+  return nacha({ kind: 'prenote', ...achHead(app, loc, s, cr), effective: addTargetDays(todayOf(app, loc), 1), description: 'PRENOTE', entries: [{ sec, account: m.iban, amount_cents: 0, id: m.reference, name: m.holder, recurring: m.kind === 'RCUR' }] }).text;
 }
 
 /** Closes a run once nothing in it is open any more. */
@@ -391,7 +470,7 @@ export function cancelRun(app: App, loc: string, runId: string, actor: Actor, re
     app.db.run(`UPDATE sepa_items SET status = 'dropped', return_note = ?, updated_at = ? WHERE run_id = ? AND status IN ('draft', 'submitted')`, clip(reason, 200) || 'Lauf verworfen', t, runId);
     app.db.run(`UPDATE sepa_runs SET status = 'cancelled', closed_at = ?, note = CASE WHEN ? != '' THEN ? ELSE note END, updated_at = ? WHERE id = ?`, t, clip(reason, 300), clip(reason, 300), t, runId);
     for (const mid of new Set(submitted.map((i) => i.mandate_id).filter(Boolean) as string[])) restoreMandate(app, mid, submitted.filter((i) => i.mandate_id === mid));
-    if (run.kind === 'debit') for (const it of submitted) invAudit(app, loc, it.invoice_id, 'sepa.withdrawn', `SEPA-Lastschrift zurückgezogen${reason ? ` · ${clip(reason, 120)}` : ''}`, actor);
+    if (run.kind === 'debit') for (const it of submitted) invAudit(app, loc, it.invoice_id, 'sepa.withdrawn', `${bankSay('SEPA-Lastschrift zurückgezogen', 'ACH debit withdrawn', 'Débito ACH retirado')}${reason ? ` · ${clip(reason, 120)}` : ''}`, actor);
   });
   return { run: mustRun(app, loc, runId), invoices: submitted.map((i) => i.invoice_id!).filter(Boolean) };
 }
@@ -421,7 +500,7 @@ export function markPaid(app: App, loc: string, itemId: string, body: { paid_at?
     const inv = loadInvoice(app, loc, it.invoice_id);
     const open = inv ? openCents(inv) : 0;
     if (inv && inv.status !== 'paid' && inv.status !== 'void' && open > 0) {
-      const r = recordPayment(app, loc, inv.id, { amount_cents: Math.min(open, it.amount_cents), paid_at: paidAt.toISOString(), method: 'SEPA-Lastschrift', note: `Mandat ${it.mandate_ref}` }, actor, { source: 'sepa', via: 'SEPA-Lastschrift' });
+      const r = recordPayment(app, loc, inv.id, { amount_cents: Math.min(open, it.amount_cents), paid_at: paidAt.toISOString(), method: bankSay('SEPA-Lastschrift', 'ACH debit', 'Débito ACH'), note: `${bankSay('Mandat', 'Authorization', 'Autorización')} ${it.mandate_ref}` }, actor, { source: 'sepa', via: bankSay('SEPA-Lastschrift', 'ACH debit', 'Débito ACH') });
       paymentId = r.payment_id;
     }
   }
@@ -463,13 +542,14 @@ export function markReturned(app: App, loc: string, itemId: string, body: Return
   if (!it.invoice_id || !it.mandate_id) throw new HttpError(409, 'Nur Lastschriften können zurückgegeben werden');
   if (it.status !== 'submitted' && it.status !== 'paid') throw new HttpError(409, it.status === 'returned' ? 'Schon als zurückgegeben markiert' : 'Nur eingereichte oder bezahlte Lastschriften können zurückgegeben werden');
   const code = String(body.code ?? '').trim().toUpperCase();
-  const def = RETURN_CODES[code];
+  const def = returnCodes()[code];
   if (!def) throw bad('Bitte einen Rückgabegrund (Code) wählen');
   const fee = body.fee_cents === undefined || body.fee_cents === '' || body.fee_cents === null ? 0 : Math.round(Number(body.fee_cents));
   if (!Number.isFinite(fee) || fee < 0 || fee > 10_000) throw bad('Gebühr: 0 bis 100 €');
   const at = body.returned_at ? new Date(String(body.returned_at)) : new Date();
   if (Number.isNaN(at.getTime())) throw bad('Ungültiges Datum');
-  const reason = `Rücklastschrift ${code}: ${def.label}`;
+  const label = achHome() ? dataText(def.label, contentLang() === 'es' ? 'es' : 'en', SEPA_TEXTS) : def.label;
+  const reason = `${bankSay('Rücklastschrift', 'Returned ACH debit', 'Débito ACH devuelto')} ${code}: ${label}`;
   const inv = loadInvoice(app, loc, it.invoice_id);
   // Paid through the bank match (no payment of our own): the newest payment of exactly this amount is the collection.
   const paymentId =
@@ -485,22 +565,22 @@ export function markReturned(app: App, loc: string, itemId: string, body: Return
     }
   }
   app.db.run(`UPDATE sepa_items SET status = 'returned', returned_at = ?, return_code = ?, return_note = ?, fee_cents = ?, updated_at = ? WHERE id = ?`, at.toISOString(), code, clip(body.note, 300), fee, now(), it.id);
-  invAudit(app, loc, it.invoice_id, 'sepa.returned', `${reason}${fee ? ` · Gebühr ${money(fee)}` : ''}`, actor);
+  invAudit(app, loc, it.invoice_id, 'sepa.returned', `${reason}${fee ? ` · ${bankSay('Gebühr', 'fee', 'cargo')} ${money(fee)}` : ''}`, actor);
   if (def.mandate) endMandate(app, loc, it.mandate_id, def.mandate === 'revoke' ? 'revoked' : 'suspended', reason);
   let feeInvoice: string | null = null;
   if (fee > 0 && body.fee_invoice && it.contact_id) {
     const draft = createInvoice(app, loc, {
       contact_id: it.contact_id,
-      title: 'Rücklastschrift',
+      title: bankSay('Rücklastschrift', 'Returned payment', 'Pago devuelto'),
       tax_mode: 'tax_free',
-      tax_note: 'Nicht steuerbarer Schadensersatz (Erstattung der Bankgebühren für die zurückgegebene Lastschrift).',
-      items: [{ name: `Rücklastschriftgebühr zu Rechnung ${inv?.number ?? it.end_to_end}`, description: `${code} – ${def.label}`, qty: 1, price_cents: fee, tax_rate: 0 }],
+      tax_note: bankSay('Nicht steuerbarer Schadensersatz (Erstattung der Bankgebühren für die zurückgegebene Lastschrift).', 'Reimbursement of the bank fee for the returned payment.', 'Reembolso del cargo bancario por el pago devuelto.'),
+      items: [{ name: `${bankSay('Rücklastschriftgebühr zu Rechnung', 'Returned-payment fee for invoice', 'Cargo por pago devuelto de la factura')} ${inv?.number ?? it.end_to_end}`, description: `${code} – ${label}`, qty: 1, price_cents: fee, tax_rate: 0 }],
     });
     feeInvoice = draft.id;
     app.db.run('UPDATE sepa_items SET fee_invoice_id = ? WHERE id = ?', feeInvoice, it.id);
   }
-  if (it.contact_id) logActivity(app, loc, it.contact_id, 'sepa.returned', `${reason} – Rechnung ${inv?.number ?? it.end_to_end} ist wieder offen`);
-  app.events.emit(loc, 'sepa.returned', { contactId: it.contact_id, invoice: inv ? { id: inv.id, number: inv.number, total_cents: inv.total_cents } : null, code, label: def.label, amount_cents: it.amount_cents, fee_cents: fee, mandate_ref: it.mandate_ref });
+  if (it.contact_id) logActivity(app, loc, it.contact_id, 'sepa.returned', `${reason} – ${bankSay('Rechnung', 'invoice', 'factura')} ${inv?.number ?? it.end_to_end} ${bankSay('ist wieder offen', 'is open again', 'vuelve a estar abierta')}`);
+  app.events.emit(loc, 'sepa.returned', { contactId: it.contact_id, invoice: inv ? { id: inv.id, number: inv.number, total_cents: inv.total_cents } : null, code, label, amount_cents: it.amount_cents, fee_cents: fee, mandate_ref: it.mandate_ref });
   maybeClose(app, it.run_id);
   return { item: mustItem(app, loc, it.id), fee_invoice_id: feeInvoice };
 }
@@ -546,7 +626,7 @@ export function payables(app: App, loc: string): { available: boolean; items: Pa
       const amount = (r.reverse_charge ? r.net_cents : r.gross_cents) ?? 0;
       const problems: string[] = [];
       if (!ibanInfo(r.iban).ok) problems.push(r.iban ? 'IBAN des Lieferanten ungültig' : 'IBAN des Lieferanten fehlt (im Beleg eintragen)');
-      if (r.currency !== 'EUR') problems.push(`Beleg in ${r.currency}`);
+      if (r.currency !== payCurrency()) problems.push(`Beleg in ${r.currency}`);
       if (amount <= 0) problems.push('Betrag fehlt');
       return { receipt_id: r.id, supplier: r.supplier, invoice_no: r.invoice_no, invoice_date: r.invoice_date, due_date: r.due_date, amount_cents: amount, iban_masked: maskIban(r.iban), ok: !problems.length, problems };
     }),
@@ -554,6 +634,10 @@ export function payables(app: App, loc: string): { available: boolean; items: Pa
 }
 
 interface TransferLineIn {
+  routing?: unknown;
+  account?: unknown;
+  account_type?: unknown;
+  scheme?: unknown;
   name?: unknown;
   iban?: unknown;
   bic?: unknown;
@@ -564,11 +648,12 @@ interface TransferLineIn {
 /** A transfer batch from the own account: selected payables and/or a manual payout list. The XML is ready at once. */
 export function createTransfer(app: App, loc: string, body: { execution_date?: unknown; receipt_ids?: unknown; lines?: unknown; note?: unknown }, userId: string | null): RunRow {
   const today = todayOf(app, loc);
-  const date = isYmd(body.execution_date) ? body.execution_date : today;
+  const date = isYmd(body.execution_date) ? body.execution_date : achHome() ? addTargetDays(today, 1) : today;
+  if (achHome() && !isTargetDay(date)) throw bad(`Der ${deYmd(date)} ist kein Bankarbeitstag – nächster: ${deYmd(nextTargetDay(date))}`);
   if (date < today) throw bad('Das Ausführungsdatum liegt in der Vergangenheit');
   const cr = creditorOf(app, loc);
   const own = ibanInfo(cr.iban);
-  if (!own.ok) throw bad(cr.iban ? `Eigenes Konto: ${own.reason}` : 'Eigene IBAN fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)');
+  if (!own.ok) throw bad(cr.iban ? `Eigenes Konto: ${own.reason}` : achHome() ? 'Eigenes Bankkonto fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)' : 'Eigene IBAN fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)');
   const rows: Omit<ItemRow, 'id' | 'run_id' | 'location_id' | 'created_at' | 'updated_at' | 'status' | 'notify_status' | 'notified_at' | 'notify_error' | 'payment_id' | 'paid_at' | 'returned_at' | 'return_code' | 'return_note' | 'fee_cents' | 'fee_invoice_id'>[] = [];
   const base = { invoice_id: null, mandate_id: null, contact_id: null, street: '', postal_code: '', city: '', country: '', seq: '', scheme: '', mandate_ref: '', mandate_date: null };
   const ids = Array.isArray(body.receipt_ids) ? [...new Set(body.receipt_ids.map(String))] : [];
@@ -579,7 +664,7 @@ export function createTransfer(app: App, loc: string, body: { execution_date?: u
       if (!p) throw bad('Ein gewählter Beleg ist nicht (mehr) offen');
       if (!p.ok) throw bad(`${p.supplier} ${p.invoice_no}: ${p.problems.join(', ')}`);
       const r = app.db.get<any>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', rid, loc);
-      rows.push({ ...base, receipt_id: rid, name: clip(r.supplier, 70) || 'Lieferant', iban: ibanInfo(r.iban).iban, bic: '', end_to_end: sepaId(r.invoice_no || `BELEG-${rid.slice(0, 8)}`), remittance: sepaText(`Rechnung ${r.invoice_no}`.trim(), 140), amount_cents: p.amount_cents });
+      rows.push({ ...base, scheme: achHome() ? 'B2B' : '', receipt_id: rid, name: clip(r.supplier, 70) || bankSay('Lieferant', 'Supplier', 'Proveedor'), iban: ibanInfo(r.iban).iban, bic: '', end_to_end: sepaId(r.invoice_no || `${bankSay('BELEG', 'BILL', 'RECIBO')}-${rid.slice(0, 8)}`), remittance: sepaText(`${bankSay('Rechnung', 'Invoice', 'Factura')} ${r.invoice_no}`.trim(), 140), amount_cents: p.amount_cents });
     }
   }
   const lines = Array.isArray(body.lines) ? (body.lines as TransferLineIn[]) : [];
@@ -587,7 +672,7 @@ export function createTransfer(app: App, loc: string, body: { execution_date?: u
     const at = `Zeile ${n + 1}`;
     const name = clip(l?.name, 70);
     if (!name) throw bad(`${at}: Name des Empfängers fehlt`);
-    const i = ibanInfo(l?.iban);
+    const i = ibanInfo(l?.iban || (achHome() ? achKey((l ?? {}) as Record<string, unknown>) : ''));
     if (!i.ok) throw bad(`${at}: ${i.reason}`);
     const bic = normalizeBic(l?.bic);
     if (bic && !checkBic(bic)) throw bad(`${at}: BIC ungültig`);
@@ -595,12 +680,12 @@ export function createTransfer(app: App, loc: string, body: { execution_date?: u
     const amount = Math.round(Number(l?.amount_cents));
     if (!Number.isFinite(amount) || amount <= 0 || amount > 99_999_999_999) throw bad(`${at}: Betrag muss größer als 0 sein`);
     const ref = clip(l?.reference, 140);
-    rows.push({ ...base, receipt_id: null, name, iban: i.iban, bic, end_to_end: sepaId(ref || `ZAHLUNG-${n + 1}`), remittance: sepaText(ref, 140), amount_cents: amount });
+    rows.push({ ...base, scheme: achHome() ? (l?.scheme === 'CORE' ? 'CORE' : 'B2B') : '', receipt_id: null, name, iban: i.iban, bic, end_to_end: sepaId(ref || `${bankSay('ZAHLUNG', 'PAYMENT', 'PAGO')}-${n + 1}`), remittance: sepaText(ref, 140), amount_cents: amount });
   });
   if (!rows.length) throw bad('Bitte mindestens einen Beleg oder eine Zeile angeben');
   if (rows.length > 1000) throw bad('Höchstens 1000 Überweisungen je Datei');
   const msgId = msgIdOf();
-  const xml = creditTransferXml({ debtor: { name: cr.name, iban: own.iban, bic: cr.bic }, msgId, executionDate: date, lines: rows.map((r) => ({ endToEndId: r.end_to_end, name: r.name, iban: r.iban, bic: r.bic, amount_cents: r.amount_cents, remittance: r.remittance })) });
+  const xml = achHome() ? achTransferFile(app, loc, cr, date, msgId, rows) : creditTransferXml({ debtor: { name: cr.name, iban: own.iban, bic: cr.bic }, msgId, executionDate: date, lines: rows.map((r) => ({ endToEndId: r.end_to_end, name: r.name, iban: r.iban, bic: r.bic, amount_cents: r.amount_cents, remittance: r.remittance })) });
   const t = now();
   const run = { id: id(), location_id: loc, kind: 'transfer', status: 'submitted', exec_date: date, msg_id: msgId, tx_count: rows.length, total_cents: rows.reduce((n, r) => n + r.amount_cents, 0), xml, xml_sha256: sha256(xml), source: ids.length && lines.length ? 'mixed' : ids.length ? 'receipts' : 'manual', note: clip(body.note, 300), created_by: userId, created_at: t, submitted_at: t, updated_at: t };
   app.db.tx(() => {
@@ -651,7 +736,7 @@ export function runOut(app: App, run: RunRow, withItems = false) {
       paid_at: it.paid_at,
       returned_at: it.returned_at,
       return_code: it.return_code,
-      return_label: RETURN_CODES[it.return_code]?.label ?? '',
+      return_label: returnCodes()[it.return_code]?.label ?? '',
       return_note: it.return_note,
       fee_cents: it.fee_cents,
       fee_invoice_id: it.fee_invoice_id,

@@ -1,3 +1,8 @@
+import { achHome, bankSay } from '../core/region.js';
+import { achKey } from '../services/ach.js';
+import { achFields } from '../services/ach-form.js';
+import { achPayoutFile } from '../services/sepa-runs.js';
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint } from '../core/region.js';
 import type { LocationRow, Module } from '../core/app.js';
 import { bad, html, notFound, num, redirect, str, text, type Ctx, type RawResult } from '../core/http.js';
 import { trimHits } from '../core/limits.js';
@@ -115,7 +120,7 @@ export const affiliatesModule: Module = {
       CREATE TABLE affiliate_commissions (
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, program_id TEXT NOT NULL,
         affiliate_id TEXT NOT NULL REFERENCES affiliates(id) ON DELETE CASCADE, contact_id TEXT, invoice_id TEXT,
-        kind TEXT NOT NULL DEFAULT 'sale', base_cents INTEGER NOT NULL DEFAULT 0, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'EUR',
+        kind TEXT NOT NULL DEFAULT 'sale', base_cents INTEGER NOT NULL DEFAULT 0, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         original_cents INTEGER, status TEXT NOT NULL DEFAULT 'pending', note TEXT NOT NULL DEFAULT '', reversal_of TEXT, payout_id TEXT,
         created_at TEXT NOT NULL, approved_at TEXT, paid_at TEXT, reversed_at TEXT
       );
@@ -124,7 +129,7 @@ export const affiliatesModule: Module = {
       CREATE INDEX affiliate_commissions_aff ON affiliate_commissions(affiliate_id, status);
       CREATE TABLE affiliate_payouts (
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
-        affiliate_id TEXT NOT NULL REFERENCES affiliates(id) ON DELETE CASCADE, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'EUR',
+        affiliate_id TEXT NOT NULL REFERENCES affiliates(id) ON DELETE CASCADE, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         method TEXT NOT NULL DEFAULT 'sepa', reference TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL, paid_at TEXT
       );
       CREATE TABLE affiliate_login_tokens (
@@ -143,7 +148,7 @@ export const affiliatesModule: Module = {
     app.services.workflowTriggers = [...(app.services.workflowTriggers ?? []), ...AFFILIATE_TRIGGERS];
     const mailer = (loc: LocationRow, mail: OutMail): Promise<{ status: string }> => (app.services.affiliateMailer ?? deliverEmail)(loc, mail);
     const ipHash = (ip: string) => (ip ? sha256(`${app.config.secret}:ip:${ip}`).slice(0, 32) : '');
-    const money = (c: number, cur = 'EUR') => centsToMoney(c, cur);
+    const money = (c: number, cur = DEFAULT_CURRENCY) => centsToMoney(c, cur);
 
     const program = (pid: string, locationId?: string) => db.get(`SELECT * FROM affiliate_programs WHERE id = ?${locationId ? ' AND location_id = ?' : ''}`, pid, ...(locationId ? [locationId] : []));
     const affiliate = (aid: string, locationId?: string) => db.get(`SELECT * FROM affiliates WHERE id = ?${locationId ? ' AND location_id = ?' : ''}`, aid, ...(locationId ? [locationId] : []));
@@ -481,7 +486,7 @@ export const affiliatesModule: Module = {
       if (!a) throw bad('Affiliate wählen');
       const amount = Math.round(num(ctx.body?.amount_cents, 0));
       if (!amount) throw bad('Betrag fehlt');
-      const row = { id: id(), location_id: ctx.locationId, program_id: a.program_id, affiliate_id: a.id, kind: 'manual', base_cents: 0, amount_cents: amount, currency: 'EUR', status: 'approved', note: str(ctx.body?.note, 'Notiz', { max: 300 }) || 'Manuelle Buchung', created_at: now(), approved_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, program_id: a.program_id, affiliate_id: a.id, kind: 'manual', base_cents: 0, amount_cents: amount, currency: DEFAULT_CURRENCY, status: 'approved', note: str(ctx.body?.note, 'Notiz', { max: 300 }) || 'Manuelle Buchung', created_at: now(), approved_at: now() };
       db.insert('affiliate_commissions', row);
       return row;
     });
@@ -533,7 +538,7 @@ export const affiliatesModule: Module = {
             skipped.push({ affiliate: a.name || a.email, balance_cents: sum, threshold_cents: a.payout_threshold_cents });
             continue;
           }
-          const o = { id: id(), location_id: ctx.locationId, affiliate_id: a.id, amount_cents: sum, currency: 'EUR', method: a.payout_method, reference: `Provision ${a.program_name} ${month} ${a.code}`.slice(0, 140), status: 'open', created_at: now() };
+          const o = { id: id(), location_id: ctx.locationId, affiliate_id: a.id, amount_cents: sum, currency: DEFAULT_CURRENCY, method: a.payout_method, reference: `Provision ${a.program_name} ${month} ${a.code}`.slice(0, 140), status: 'open', created_at: now() };
           db.insert('affiliate_payouts', o);
           for (const r of rows) db.run('UPDATE affiliate_commissions SET payout_id = ? WHERE id = ?', o.id, r.id);
           created.push({ ...o, affiliate_name: a.name, email: a.email });
@@ -569,6 +574,12 @@ export const affiliatesModule: Module = {
     router.get('/api/affiliates/payouts/sepa.xml', 'location', (ctx) => {
       const loc = app.location(ctx.locationId)!;
       const inv = loc.settings.invoices ?? {};
+      if (achHome()) {
+        const f = achPayoutFile(app, ctx.locationId, payoutLines(ctx.locationId, idsOf(ctx)).filter((l) => l.method !== 'paypal' && validIban(l.iban)));
+        const r = text(f.text, 'text/plain; charset=us-ascii');
+        r.headers['content-disposition'] = `attachment; filename="ACH-affiliates-${f.date}.ach"`;
+        return r;
+      }
       if (!inv.iban || !validIban(inv.iban)) throw bad('Für die SEPA-Datei fehlt deine IBAN (Einstellungen → Rechnungen)');
       const lines = payoutLines(ctx.locationId, idsOf(ctx)).filter((l) => l.method !== 'paypal');
       if (!lines.some((l) => validIban(l.iban))) throw bad('Keine Auszahlung mit gültiger IBAN');
@@ -730,7 +741,7 @@ ${p.public_signup ? `<p class="muted small">Noch kein Partner? <a href="${base(p
       });
 
     const terms = (p: any) => {
-      const value = p.commission_type === 'fixed' ? money(p.commission_value) : `${String(p.commission_value).replace('.', ',')} %`;
+      const value = p.commission_type === 'fixed' ? money(p.commission_value) : `${String(p.commission_value).replace('.', decimalPoint())} %`;
       return `${value} Provision${p.commission_type === 'percent' ? ' vom Nettoumsatz' : ' je Verkauf'}${p.recurring ? ', auch auf Abo-Verlängerungen' : ''} · ${p.cookie_days} Tage Cookie-Laufzeit · ${p.attribution === 'first' ? 'erster' : 'letzter'} Klick zählt · Auszahlung ab ${money(p.payout_threshold_cents)}`;
     };
 
@@ -751,11 +762,11 @@ ${a.status === 'pending' ? '<div class="panel"><strong>Deine Anmeldung wird gepr
 <div class="panel"><h2>Dein Link</h2><input class="copy" readonly value="${escapeHtml(s.link)}" aria-label="Dein Partner-Link">
 <p class="muted small" style="margin-bottom:0">Du kannst <code>?ref=${escapeHtml(a.code)}</code> auch an jede andere Seite von uns hängen. Dein Code: <strong>${escapeHtml(a.code)}</strong></p></div>
 <div class="tiles">${tile('Klicks', String(s.clicks))}${tile('Leads', String(s.leads))}${tile('Verkäufe', String(s.sales))}${tile('Provision offen', money(s.pending_cents))}${tile('Freigegeben', money(s.approved_cents))}${tile('Ausgezahlt', money(s.paid_cents))}</div>
-<div class="grid2"><div class="panel scroll"><h2>Provisionen</h2>${comms.length ? `<table><thead><tr><th>Datum</th><th>Art</th><th>Betrag</th><th>Status</th></tr></thead><tbody>${comms.map((c) => `<tr><td>${new Date(c.created_at).toLocaleDateString('de-DE')}</td><td>${kind(c.kind)}</td><td>${money(c.amount_cents, c.currency)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Noch keine Provisionen.</p>'}</div>
-<div class="panel scroll"><h2>Auszahlungen</h2>${payouts.length ? `<table><thead><tr><th>Datum</th><th>Betrag</th><th>Status</th></tr></thead><tbody>${payouts.map((o) => `<tr><td>${new Date(o.paid_at || o.created_at).toLocaleDateString('de-DE')}</td><td>${money(o.amount_cents, o.currency)}</td><td>${pill(o.status)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Noch keine Auszahlung. Ausgezahlt wird ab ${money(p.payout_threshold_cents)} freigegebener Provision.</p>`}</div></div>
+<div class="grid2"><div class="panel scroll"><h2>Provisionen</h2>${comms.length ? `<table><thead><tr><th>Datum</th><th>Art</th><th>Betrag</th><th>Status</th></tr></thead><tbody>${comms.map((c) => `<tr><td>${new Date(c.created_at).toLocaleDateString(contentLocale())}</td><td>${kind(c.kind)}</td><td>${money(c.amount_cents, c.currency)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Noch keine Provisionen.</p>'}</div>
+<div class="panel scroll"><h2>Auszahlungen</h2>${payouts.length ? `<table><thead><tr><th>Datum</th><th>Betrag</th><th>Status</th></tr></thead><tbody>${payouts.map((o) => `<tr><td>${new Date(o.paid_at || o.created_at).toLocaleDateString(contentLocale())}</td><td>${money(o.amount_cents, o.currency)}</td><td>${pill(o.status)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Noch keine Auszahlung. Ausgezahlt wird ab ${money(p.payout_threshold_cents)} freigegebener Provision.</p>`}</div></div>
 <div class="panel"><h2>Auszahlungsdaten</h2><form method="post" action="${base(p)}/settings">
-<label>Auszahlung per</label><select name="payout_method"><option value="sepa"${a.payout_method !== 'paypal' ? ' selected' : ''}>Überweisung (SEPA)</option><option value="paypal"${a.payout_method === 'paypal' ? ' selected' : ''}>PayPal</option></select>
-<div class="grid2"><div><label for="iban">IBAN</label><input id="iban" name="iban" value="${escapeHtml(a.iban)}" autocomplete="off"></div><div><label for="bic">BIC (optional)</label><input id="bic" name="bic" value="${escapeHtml(a.bic)}"></div></div>
+<label>Auszahlung per</label><select name="payout_method"><option value="sepa"${a.payout_method !== 'paypal' ? ' selected' : ''}>${achHome() ? bankSay('', 'Bank transfer (ACH)', 'Transferencia (ACH)') : 'Überweisung (SEPA)'}</option><option value="paypal"${a.payout_method === 'paypal' ? ' selected' : ''}>PayPal</option></select>
+${achHome() ? achFields(a.iban) : `<div class="grid2"><div><label for="iban">IBAN</label><input id="iban" name="iban" value="${escapeHtml(a.iban)}" autocomplete="off"></div><div><label for="bic">BIC (optional)</label><input id="bic" name="bic" value="${escapeHtml(a.bic)}"></div></div>`}
 <label for="paypal">PayPal-E-Mail</label><input id="paypal" name="paypal_email" type="email" value="${escapeHtml(a.paypal_email)}">
 <p><button class="btn">Speichern</button></p></form></div>`,
       });
@@ -853,8 +864,8 @@ ${opts.error ? `<p class="err">${escapeHtml(opts.error)}</p>` : ''}<p><button cl
       if (!p) return unknown();
       const a = memberOf(ctx, p);
       if (!a || !sameOrigin(ctx)) return redirect(base(p), 303);
-      const iban = cleanIban(ctx.body?.iban);
-      if (iban && !validIban(iban)) return dashboard(p, a, 'Die IBAN ist ungültig – bitte prüfen.');
+      const iban = cleanIban(achHome() ? achKey(ctx.body ?? {}) : ctx.body?.iban);
+      if (iban && !validIban(iban)) return dashboard(p, a, achHome() ? bankSay('', 'That routing or account number is not valid. Please check it.', 'El número de ruta o de cuenta no es válido. Revísalo.') : 'Die IBAN ist ungültig – bitte prüfen.');
       db.update('affiliates', a.id, { payout_method: ctx.body?.payout_method === 'paypal' ? 'paypal' : 'sepa', iban, bic: String(ctx.body?.bic ?? '').trim().toUpperCase().slice(0, 11), paypal_email: normalizeEmail(ctx.body?.paypal_email).slice(0, 200), updated_at: now() });
       return dashboard(p, affiliate(a.id), 'Gespeichert.');
     });

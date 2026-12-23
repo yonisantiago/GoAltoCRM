@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, d, dt, money } from '../api';
 import { Icon } from '../icons';
@@ -177,8 +178,8 @@ function ArticleModal({ article, articles, places, onClose, onDone }: { article?
     parent_id: f.parent_id || null,
     unit: f.unit,
     ean: f.ean,
-    min_stock: f.min_stock === '' ? 0 : Number(String(f.min_stock).replace(',', '.')),
-    reorder_qty: f.reorder_qty === '' ? 0 : Number(String(f.reorder_qty).replace(',', '.')),
+    min_stock: f.min_stock === '' ? 0 : Number(String(f.min_stock).replace(ALL, toDot)),
+    reorder_qty: f.reorder_qty === '' ? 0 : Number(String(f.reorder_qty).replace(ALL, toDot)),
     supplier_contact_id: f.supplier?.id ?? null,
     supplier_name: f.supplier ? f.supplier.name : f.supplier_name,
     supplier_sku: f.supplier_sku,
@@ -205,7 +206,7 @@ function ArticleModal({ article, articles, places, onClose, onDone }: { article?
             className="btn"
             onClick={async () => {
               const b: any = body();
-              if (!article) Object.assign(b, { initial_qty: f.initial_qty ? Number(String(f.initial_qty).replace(',', '.')) : 0, initial_cost_cents: parseEuro(f.initial_cost) ?? undefined });
+              if (!article) Object.assign(b, { initial_qty: f.initial_qty ? Number(String(f.initial_qty).replace(ALL, toDot)) : 0, initial_cost_cents: parseEuro(f.initial_cost) ?? undefined });
               if (await act(() => (article ? api.patch(`/api/inventory/articles/${article.id}`, b) : api.post('/api/inventory/articles', b)), tx('Gespeichert'))) onDone();
             }}
           >
@@ -414,7 +415,7 @@ function MovementModal({ articles, places, initial, onClose, onDone }: { article
           <button
             className="btn"
             onClick={async () => {
-              const n = Number(f.qty.replace(',', '.'));
+              const n = Number(f.qty.replace(ALL, toDot));
               const ok =
                 f.type === 'transfer'
                   ? await act(() => api.post('/api/inventory/transfers', { article_id: f.article_id, from_place_id: f.place_id, to_place_id: f.to_place_id, qty: n, note: f.note }), tx('Umgelagert'))
@@ -549,7 +550,7 @@ function OrderEditor({ order, articles, onClose, onDone }: { order?: any; articl
           <button
             className="btn"
             onClick={async () => {
-              const body = { contact_id: f.supplier?.id ?? null, supplier_name: f.supplier ? f.supplier.name : f.supplier_name, expected_at: f.expected_at || null, notes: f.notes, lines: lines.filter((l) => l.article_id).map((l) => ({ article_id: l.article_id, qty: Number(l.qty.replace(',', '.')), unit_cost_cents: l.cost ? parseEuro(l.cost) : undefined })) };
+              const body = { contact_id: f.supplier?.id ?? null, supplier_name: f.supplier ? f.supplier.name : f.supplier_name, expected_at: f.expected_at || null, notes: f.notes, lines: lines.filter((l) => l.article_id).map((l) => ({ article_id: l.article_id, qty: Number(l.qty.replace(ALL, toDot)), unit_cost_cents: l.cost ? parseEuro(l.cost) : undefined })) };
               if (await act(() => (order ? api.patch(`/api/inventory/orders/${order.id}`, body) : api.post('/api/inventory/orders', body)), tx('Gespeichert'))) onDone();
             }}
           >
@@ -657,7 +658,7 @@ function OrderView({ id, places, onClose, onEdit, onDone }: { id: string; places
                 act2(
                   () =>
                     api.post(`/api/inventory/orders/${id}/receive`, {
-                      lines: o.lines.map((l: any) => ({ line_id: l.id, qty: Number((recv[l.id] ?? String(Math.max(0, l.qty - l.received))).replace(',', '.')), place_id: place || undefined })).filter((l: any) => l.qty > 0),
+                      lines: o.lines.map((l: any) => ({ line_id: l.id, qty: Number((recv[l.id] ?? String(Math.max(0, l.qty - l.received))).replace(ALL, toDot)), place_id: place || undefined })).filter((l: any) => l.qty > 0),
                     }),
                   tx('Wareneingang gebucht'),
                 )
@@ -695,7 +696,7 @@ function OrderView({ id, places, onClose, onEdit, onDone }: { id: string; places
               <td className="num">{money(l.unit_cost_cents)}</td>
               {['ordered', 'partial'].includes(o.status) && (
                 <td>
-                  <Input value={recv[l.id] ?? String(Math.max(0, l.qty - l.received)).replace('.', ',')} onChange={(v) => setRecv((s) => ({ ...s, [l.id]: v }))} inputMode="decimal" />
+                  <Input value={recv[l.id] ?? String(Math.max(0, l.qty - l.received)).replace('.', decimalPoint())} onChange={(v) => setRecv((s) => ({ ...s, [l.id]: v }))} inputMode="decimal" />
                 </td>
               )}
             </tr>
@@ -813,7 +814,7 @@ function CountView({ id, onClose }: { id: string; onClose: () => void }) {
   const c = r.data;
   if (!c) return <Modal title={tx('Inventur')} onClose={onClose}><Spinner /></Modal>;
   const isOpen = c.status === 'open';
-  const payload = () => c.lines.filter((l: any) => vals[l.id] !== undefined).map((l: any) => ({ id: l.id, counted: vals[l.id] === '' ? null : Number(vals[l.id].replace(',', '.')) }));
+  const payload = () => c.lines.filter((l: any) => vals[l.id] !== undefined).map((l: any) => ({ id: l.id, counted: vals[l.id] === '' ? null : Number(vals[l.id].replace(ALL, toDot)) }));
   const save = async () => {
     const lines = payload();
     if (!lines.length) return true;
@@ -868,8 +869,8 @@ function CountView({ id, onClose }: { id: string; onClose: () => void }) {
           </thead>
           <tbody>
             {c.lines.map((l: any) => {
-              const shown = vals[l.id] ?? (l.counted === null ? '' : String(l.counted).replace('.', ','));
-              const diff = shown === '' ? null : Math.round((Number(shown.replace(',', '.')) - l.expected) * 1000) / 1000;
+              const shown = vals[l.id] ?? (l.counted === null ? '' : String(l.counted).replace('.', decimalPoint()));
+              const diff = shown === '' ? null : Math.round((Number(shown.replace(ALL, toDot)) - l.expected) * 1000) / 1000;
               return (
                 <tr key={l.id}>
                   <td>

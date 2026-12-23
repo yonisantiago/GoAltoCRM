@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useMemo, useRef, useState } from 'react';
 import { DEFAULT_SCHEDULE, upcomingSessions, type Schedule } from '../../../server/services/webinar-schedule';
 import { MoreFields } from '../areas/fields';
@@ -192,7 +193,7 @@ function ListEditor({ items, onChange, render, blank, add }: { items: string[]; 
 export function ScheduleTab({ form, set, w }: TabProps) {
   const tx = useT('webinars');
   const s: Schedule = form.schedule;
-  const tz = s.tz || w.tz || 'Europe/Berlin';
+  const tz = s.tz || w.tz || defaultTimezone();
   const all = useMemo(zones, []);
   const preview = useMemo(() => {
     try {

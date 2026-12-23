@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { cached } from '../core/cache.js';
 import { parseJson } from '../core/db.js';
@@ -22,6 +23,7 @@ import {
 } from '../services/report-engine.js';
 import { BUILTIN_SOURCES, withLocationField } from '../services/report-sources.js';
 import { DEFAULT_SCHEDULE_RANGE, FREQUENCIES, nextRun, renderReportEmail, type Frequency } from '../services/report-email.js';
+import { teamStarter } from '../i18n/starter.js';
 import { TEMPLATES, VIZ, packWidgets, type ReportConfig, type Widget } from '../services/report-templates.js';
 import { effectiveBranding } from './agency.js';
 import type { Tool } from './mcp.js';
@@ -123,7 +125,7 @@ function rowScope(app: App, p: Principal, locations: string[]) {
 }
 
 function tzOf(app: App, locationId: string) {
-  return app.location(locationId)?.timezone || 'Europe/Berlin';
+  return app.location(locationId)?.timezone || defaultTimezone();
 }
 
 /** Runs one report for a caller. `overrides` come from a dashboard (its range and scope). */
@@ -543,10 +545,10 @@ export const reportsModule: Module = {
     });
 
     // --- templates ----------------------------------------------------------------------------
-    router.get('/api/reports/templates', 'location', () => TEMPLATES.map((t) => ({ key: t.key, name: t.name, description: t.description, widgets: t.widgets.map((w) => w.title) })));
+    router.get('/api/reports/templates', 'location', (ctx) => teamStarter(ctx, TEMPLATES).map((t) => ({ key: t.key, name: t.name, description: t.description, widgets: t.widgets.map((w) => w.title) })));
     router.post('/api/reports/templates/:key', 'location', (ctx) => {
       const u = needUser(principal(ctx));
-      const t = TEMPLATES.find((x) => x.key === ctx.params.key);
+      const t = teamStarter(ctx, TEMPLATES.find((x) => x.key === ctx.params.key));
       if (!t) throw notFound('Vorlage nicht gefunden');
       const available = new Set(sources(app).map((s) => s.key));
       const parts = t.widgets.filter((w) => available.has(String(w.config.query.source)));

@@ -133,6 +133,10 @@ const SLUG_LEGAL: [string, string][] = [
   ['widerruf', 'Widerruf'],
   ['agb', 'AGB'],
   ['barrierefreiheit', 'Barrierefreiheit'],
+  ['privacy', 'Datenschutz'],
+  ['terms', 'AGB'],
+  ['refunds', 'Rückerstattung'],
+  ['accessibility', 'Barrierefreiheit'],
 ];
 
 function header(env: BlockEnv, here: string): string {

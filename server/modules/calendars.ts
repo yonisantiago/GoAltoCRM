@@ -1,3 +1,5 @@
+import { ct } from '../i18n/content.js';
+import { defaultTimezone, locationLang, withLocationLang } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, html, notFound, num, str, text } from '../core/http.js';
@@ -37,6 +39,9 @@ const DEFAULT_AVAILABILITY: Availability = {
   thu: [['09:00', '17:00']],
   fri: [['09:00', '15:00']],
 };
+
+/** The default texts in the language of the sub-account, so its people edit what their customers get. */
+const localized = <T extends Record<string, any>>(o: T, loc: any): T => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? ct(v, locationLang(loc)) : v])) as T;
 
 export const DEFAULT_SETTINGS = {
   confirmation_email: true,
@@ -123,7 +128,7 @@ export function busyFor(app: App, cal: CalendarRow, ymd: string, except?: string
 
 export function apptVars(app: App, appt: any, cal: CalendarRow) {
   const loc = app.location(cal.location_id)!;
-  return {
+  return withLocationLang(loc, () => ({
     appointment: {
       ...appt,
       start_text: formatInTz(appt.start_at, cal.timezone) + ` (${cal.timezone})`,
@@ -131,9 +136,9 @@ export function apptVars(app: App, appt: any, cal: CalendarRow) {
       // Team calendars (modules/teamcal*.ts): who hosts, and the video link made for this appointment.
       ...(app.services.teamcalVars?.(appt) ?? {}),
     },
-    calendar: { ...cal, meeting_location: appt.meeting_url ? `Ort/Link: ${appt.meeting_url}` : cal.settings.meeting_location ? `Ort/Link: ${cal.settings.meeting_location}` : '' },
+    calendar: { ...cal, meeting_location: ct(appt.meeting_url ? `Ort/Link: ${appt.meeting_url}` : cal.settings.meeting_location ? `Ort/Link: ${cal.settings.meeting_location}` : '') },
     location: loc,
-  };
+  }));
 }
 
 export interface BookInput {
@@ -346,7 +351,7 @@ export const calendarsModule: Module = {
         name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, description TEXT NOT NULL DEFAULT '',
         duration INTEGER NOT NULL DEFAULT 30, interval INTEGER NOT NULL DEFAULT 30, buffer INTEGER NOT NULL DEFAULT 0,
         min_notice INTEGER NOT NULL DEFAULT 4, max_days INTEGER NOT NULL DEFAULT 60,
-        availability TEXT NOT NULL DEFAULT '{}', timezone TEXT NOT NULL DEFAULT 'Europe/Berlin',
+        availability TEXT NOT NULL DEFAULT '{}', timezone TEXT NOT NULL DEFAULT '${defaultTimezone()}',
         color TEXT NOT NULL DEFAULT '#2563eb', active INTEGER NOT NULL DEFAULT 1,
         settings TEXT NOT NULL DEFAULT '{}', external_id TEXT, created_at TEXT NOT NULL
       );
@@ -398,7 +403,7 @@ export const calendarsModule: Module = {
         timezone: tz,
         color: /^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b.color : '#2563eb',
         active: 1,
-        settings: normalizeBookingSettings({ ...DEFAULT_SETTINGS, ...(b.settings ?? {}) }, {}, todayOf({ timezone: tz })),
+        settings: normalizeBookingSettings({ ...localized(DEFAULT_SETTINGS, app.location(ctx.locationId)), ...(b.settings ?? {}) }, {}, todayOf({ timezone: tz })),
         created_at: now(),
       };
       db.insert('calendars', row);

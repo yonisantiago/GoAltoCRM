@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useState } from 'react';
 import { ago, api, d, money } from '../api';
 import { Icon } from '../icons';
@@ -55,7 +56,7 @@ export function StatusBadge({ status }: { status?: string | null }) {
   return <Badge tone={tone}>{t(label)}</Badge>;
 }
 
-const euros = (cents: number) => (cents ? String(cents / 100).replace('.', ',') : '');
+const euros = (cents: number) => (cents ? String(cents / 100).replace('.', decimalPoint()) : '');
 
 // --- overview -------------------------------------------------------------------------
 
@@ -81,7 +82,7 @@ function Overview({ goSettings }: { goSettings: () => void }) {
         <Stat label={t('Aktive Abos')} value={x.counts.active} sub={t('{new_30d} neu in 30 Tagen', { new_30d: String(x.new_30d) })} />
         <Stat label={t('Testphase')} value={x.counts.trialing} sub={t('noch ohne Umsatz')} />
         <Stat label={t('Zahlung offen')} value={x.counts.past_due + x.counts.paused} sub={t('{paused} davon pausiert', { paused: String(x.counts.paused) })} />
-        <Stat label={t('Churn (30 Tage)')} value={`${String(x.churn.rate_percent).replace('.', ',')} %`} sub={t('{lost_30d} beendet', { lost_30d: String(x.churn.lost_30d) })} />
+        <Stat label={t('Churn (30 Tage)')} value={`${String(x.churn.rate_percent).replace('.', decimalPoint())} %`} sub={t('{lost_30d} beendet', { lost_30d: String(x.churn.lost_30d) })} />
       </SortableGrid>
       <SortableGrid id="saas.cards" className="grid2 saas-grid">
         <div className="card">
@@ -197,7 +198,7 @@ function PlanEditor({ plan, settings, onClose, onSaved }: { plan?: any; settings
   const markup = f.markup_percent === '' ? settings.markup_percent : Number(f.markup_percent);
   const resale = (k: string) => {
     const c = (settings.unit_cost?.[k] ?? 0) * (1 + markup / 100);
-    return c >= 1 ? `${c.toFixed(2).replace('.', ',')} ct` : `${(c * 10).toFixed(2).replace('.', ',')} € je 1.000`;
+    return c >= 1 ? `${c.toFixed(2).replace('.', decimalPoint())} ct` : `${(c * 10).toFixed(2).replace('.', decimalPoint())} € je 1.000`;
   };
   return (
     <Modal
@@ -723,7 +724,7 @@ function Settings({ data, onChange }: { data: any; onChange: (s: any) => void })
         <div className="grid3">
           {USAGE.map(([k, label]) => (
             <Field key={k} label={t('Deine Kosten je {v0} (Cent)', { v0: label === 'E-Mails' ? t('E-Mail') : label === 'KI-Aufrufe' ? t('KI-Aufruf') : 'SMS' })}>
-              <Input value={String(f.unit_cost?.[k] ?? '').replace('.', ',')} onChange={(v) => setF({ ...f, unit_cost: { ...f.unit_cost, [k]: v } })} inputMode="decimal" />
+              <Input value={String(f.unit_cost?.[k] ?? '').replace('.', decimalPoint())} onChange={(v) => setF({ ...f, unit_cost: { ...f.unit_cost, [k]: v } })} inputMode="decimal" />
             </Field>
           ))}
         </div>
@@ -743,7 +744,7 @@ function Settings({ data, onChange }: { data: any; onChange: (s: any) => void })
               activate_workflows: f.activate_workflows,
               grace_days: Number(f.grace_days),
               markup_percent: Number(f.markup_percent),
-              unit_cost: Object.fromEntries(USAGE.map(([k]) => [k, String(f.unit_cost?.[k] ?? 0).replace(',', '.')])),
+              unit_cost: Object.fromEntries(USAGE.map(([k]) => [k, String(f.unit_cost?.[k] ?? 0).replace(ALL, toDot)])),
             })
           }
         >

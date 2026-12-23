@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App, LocationRow } from '../core/app.js';
@@ -502,7 +503,7 @@ export async function runDigest(app: App, at = new Date(), portalUrl: (locationI
     const cfg = communityConfig(app, location_id);
     const loc = app.location(location_id);
     if (!loc || !cfg.digest_enabled) continue;
-    const tz = loc.timezone || 'Europe/Berlin';
+    const tz = loc.timezone || defaultTimezone();
     if (Number(hmInTz(at, tz).slice(0, 2)) < cfg.digest_hour) continue;
     const today = ymdInTz(at, tz);
     const people = app.db.all<{ contact_id: string }>(

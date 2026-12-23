@@ -22,8 +22,8 @@ export type Catalog = Record<string, string | PluralForms>;
 /** `intl`: the formatting locale when the browser asks for no regional variant of the language. */
 export const LOCALES = {
   de: { name: 'Deutsch', intl: 'de-DE' },
-  en: { name: 'English', intl: 'en-GB' },
-  es: { name: 'Español', intl: 'es-ES' },
+  en: { name: 'English', intl: 'en-US' },
+  es: { name: 'Español', intl: 'es-US' },
 } as const;
 export type Locale = keyof typeof LOCALES;
 export const SOURCE_LOCALE = 'de' satisfies Locale;
@@ -42,7 +42,7 @@ export const NAMESPACES = {
   shell: {
     complete: true,
     // `file#A,B` = only those components of a file (the top-bar buttons of areas that are not translated yet)
-    files: ['main.tsx', 'nav.tsx', 'nav-palette.tsx', 'theme/Sidebar.tsx', 'ios/TabBar.tsx', 'ios/tabs.ts', 'ios/MasterDetail.tsx', 'pages/PmGlobal.tsx', 'demo.tsx', 'undo/Undo.tsx#ToastView,HistoryButton', 'agent/Panel.tsx#AgentButton', 'pages/Feedback.tsx#FeedbackButton'],
+    files: ['main.tsx', 'nav.tsx', 'nav-palette.tsx', 'theme/Sidebar.tsx', 'theme/QuickLook.tsx', 'theme/QuickLookPanel.tsx', 'ios/TabBar.tsx', 'ios/tabs.ts', 'ios/MasterDetail.tsx', 'pages/PmGlobal.tsx', 'demo.tsx', 'undo/Undo.tsx#ToastView,HistoryButton', 'agent/Panel.tsx#AgentButton', 'pages/Feedback.tsx#FeedbackButton'],
   },
   login: { complete: true, files: ['pages/Login.tsx', 'webauthn.ts'] },
   dashboard: { complete: true, files: ['pages/Dashboard.tsx'] },
@@ -183,7 +183,7 @@ export const NAMESPACES = {
   agency: { complete: true, files: ['pages/Saas.tsx', 'pages/Agency.tsx', 'pages/Affiliates.tsx', 'pages/AgencyPlatform.tsx', 'pages/PartnerLinks.tsx', 'pages/SaasBilling.tsx', 'pages/AgencyLists.tsx'] },
   agents: { complete: true, files: ['agent/AgentsPage.tsx', 'agent/AgentEditor.tsx', 'agent/Panel.tsx#isMac,store,applyEvent,argSummary,prettyResult,argLabel', 'agent/context.ts', 'agent/WorkflowStep.tsx', 'agent/voice.ts', 'agent/stream.ts'] },
   ai: { complete: true, files: ['pages/AiTools.tsx', 'pages/AiAssistant.tsx', 'pages/AiSubscriptions.tsx', 'pages/McpServers.tsx', 'pages/AiConnections.tsx', 'pages/CogneeAgency.tsx', 'pages/CogneeSettings.tsx', 'pages/KnowledgeBase.tsx', 'pages/AiProvider.tsx', 'pages/AiEffort.tsx', 'pages/CogneeKit.tsx'] },
-  billing: { complete: true, files: ['pages/Dunning.tsx', 'pages/Sepa.tsx', 'pages/PaymentPlans.tsx', 'pages/SepaRuns.tsx', 'pages/Stripe.tsx#statusCache,stripeStatus,useStripe,EVENTS,SUB_EVENTS,CodeList,StripeSettings,useStripePayments,StripeInvoiceBox,useProductLinks,ProductBuyLink,ProductTriggerField', 'pages/BuyOffers.tsx'] },
+  billing: { complete: true, files: ['pages/Dunning.tsx', 'pages/Sepa.tsx', 'pages/PaymentPlans.tsx', 'pages/SepaRuns.tsx', 'pages/AchFields.tsx', 'pages/Stripe.tsx#statusCache,stripeStatus,useStripe,EVENTS,SUB_EVENTS,CodeList,StripeSettings,useStripePayments,StripeInvoiceBox,useProductLinks,ProductBuyLink,ProductTriggerField', 'pages/BuyOffers.tsx'] },
   boards: { complete: true, files: ['boards/BoardView.tsx', 'boards/Templates.tsx', 'boards/BoardSettings.tsx', 'boards/TemplateSave.tsx', 'boards/Actions.tsx', 'boards/Settings.tsx', 'boards/History.tsx', 'boards/PromptBar.tsx', 'boards/BoardList.tsx', 'boards/PatchCard.tsx', 'boards/Picker.tsx', 'boards/views.tsx', 'boards/EmbedHosts.tsx', 'boards/Grid.tsx', 'boards/WidgetCard.tsx', 'boards/Shelf.tsx', 'boards/Nav.tsx', 'boards/store.ts'] },
   calc: { complete: true, files: ['pages/CalcInputs.tsx', 'pages/CalcResults.tsx', 'pages/Calc.tsx', 'pages/CalcCharts.tsx', 'pages/CalcKit.tsx'] },
   calls: { complete: true, files: ['pages/CallsNumbers.tsx', 'pages/Voice.tsx', 'pages/CallsRouting.tsx', 'pages/CallsFlows.tsx', 'pages/CallsIntel.tsx', 'pages/CallsDialer.tsx', 'pages/Calls.tsx', 'pages/Phone.tsx', 'pages/VoiceAi.tsx', 'pages/CallsScorecards.tsx', 'pages/PhoneTools.tsx', 'pages/CallsNotes.tsx', 'pages/CallsKit.tsx'] },

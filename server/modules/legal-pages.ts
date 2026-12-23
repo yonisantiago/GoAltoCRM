@@ -32,6 +32,9 @@ import {
   type LegalDoc,
   type LegalProfile,
 } from '../services/legal-texts.js';
+import { US_DOCS, US_FORMS, US_SLUGS, businessInfoUs, dpaUs, inventoryUs, isUs, noticeUs, privacyUs, refundsUs, termsUs, usDocLabel, usFormLabel, usServiceLabel } from '../services/legal-us.js';
+import { contentLang } from '../core/region.js';
+import { dataLang } from '../i18n/data.js';
 import { docPdf } from '../services/legal-pdf.js';
 import { settingsOf as consentSettings } from '../services/consent.js';
 import { cleanCmp } from '../services/cmp.js';
@@ -85,6 +88,7 @@ export const legalPagesModule: Module = {
         street: a.street,
         zip: a.zip,
         city: a.city,
+        state: a.state ?? '',
         email: loc.email ?? '',
         phone: loc.phone ?? '',
         website: /^https?:\/\//.test(loc.website ?? '') ? (loc.website as string) : '',
@@ -92,6 +96,7 @@ export const legalPagesModule: Module = {
       };
       const stored = loc.settings.legal && typeof loc.settings.legal === 'object' ? loc.settings.legal : {};
       const profile = cleanProfile(stored, base);
+      if (isUs() && !(US_FORMS as readonly string[]).includes(profile.form)) profile.form = 'llc';
       const prefilled = Object.entries(base).filter(([k, v]) => v && !(stored as any)[k]).map(([k]) => k);
       return { profile, prefilled };
     };
@@ -156,17 +161,39 @@ export const legalPagesModule: Module = {
       return f;
     };
 
+    const hostedUrl = (locationId: string, kind: string) => `${app.baseUrl()}/legal/${encodeURIComponent(locationId)}/${isUs() ? (US_SLUGS[kind] ?? kind) : kind}`;
+    const hostedOnly = (locationId: string, profile: LegalProfile) => (ready(profile) ? hostedUrl(locationId, 'widerruf') : '');
+    /** Name and one way to reach the company: the least a legal page can start from. */
+    const ready = (p: LegalProfile) => !!p.company.trim() && (!!p.email || !!p.street);
+
     // --- the documents --------------------------------------------------------------------------------------------------
     const generators: Record<string, (locationId: string, opts: Record<string, any>) => LegalDoc> = {
-      impressum: (loc) => impressum(profileOf(loc).profile),
-      datenschutz: (loc) => datenschutz(profileOf(loc).profile, factsOf(loc)),
-      vvt: (loc) => vvt(profileOf(loc).profile, factsOf(loc)),
-      widerruf: (loc, o) => widerruf(profileOf(loc).profile, (['digital', 'service', 'physical'] as const).includes(o.type) ? (o.type as SaleKind) : 'digital'),
+      impressum: (loc) => (isUs() ? businessInfoUs(profileOf(loc).profile) : impressum(profileOf(loc).profile)),
+      datenschutz: (loc) => {
+        const { profile } = profileOf(loc);
+        const facts = factsOf(loc);
+        return isUs() ? privacyUs(profile, facts, activeServices(facts, profile.overrides)) : datenschutz(profile, facts);
+      },
+      terms: (loc, o) => {
+        if (!isUs()) throw bad('Unbekanntes Dokument „terms“');
+        const { profile } = profileOf(loc);
+        const facts = factsOf(loc);
+        const url = (kind: string) => (o.site ? String(o.site).replace('{slug}', US_SLUGS[kind]) : ready(profile) ? hostedUrl(loc, kind) : '');
+        return termsUs(profile, facts, activeServices(facts, profile.overrides), { privacy: url('datenschutz'), refunds: hostedOnly(loc, profile) });
+      },
+      vvt: (loc) => {
+        const { profile } = profileOf(loc);
+        const facts = factsOf(loc);
+        return isUs() ? inventoryUs(profile, activeServices(facts, profile.overrides)) : vvt(profile, facts);
+      },
+      widerruf: (loc, o) => (isUs() ? refundsUs : widerruf)(profileOf(loc).profile, (['digital', 'service', 'physical'] as const).includes(o.type) ? (o.type as SaleKind) : 'digital'),
       avv: (loc, o) => {
         const party = (n: string) => ({ name: str(o[`${n}_name`] ?? o[n]?.name, 'Name', { max: 200 }), address: str(o[`${n}_address`] ?? o[n]?.address, 'Anschrift', { max: 400 }), representative: str(o[`${n}_representative`] ?? o[n]?.representative, 'Vertretung', { max: 200 }) });
         const input: Partial<AvvInput> = { controller: party('controller'), service: str(o.service, 'Leistung', { max: 600 }) || undefined };
         if (o.processor_name || o.processor?.name) input.processor = party('processor');
-        return avv(profileOf(loc).profile, input, factsOf(loc));
+        const { profile } = profileOf(loc);
+        const facts = factsOf(loc);
+        return isUs() ? dpaUs(profile, input, facts, activeServices(facts, profile.overrides)) : avv(profile, input, facts);
       },
     };
 
@@ -181,7 +208,7 @@ export const legalPagesModule: Module = {
     const render = (doc: LegalDoc, format: string, o: { notice?: boolean } = {}): { body: string | Buffer; type: string; ext: string } => {
       switch (format) {
         case 'html':
-          return { body: `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${doc.title}</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.55;color:#111827}h2{margin-top:28px}</style></head><body>${docToHtml(doc, { notice: o.notice !== false })}</body></html>`, type: 'text/html; charset=utf-8', ext: 'html' };
+          return { body: `<!doctype html><html lang="${contentLang()}"><head><meta charset="utf-8"><title>${doc.title}</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.55;color:#111827}h2{margin-top:28px}</style></head><body>${docToHtml(doc, { notice: o.notice !== false })}</body></html>`, type: 'text/html; charset=utf-8', ext: 'html' };
         case 'md':
           return { body: docToMarkdown(doc, { notice: o.notice !== false }), type: 'text/markdown; charset=utf-8', ext: 'md' };
         case 'txt':
@@ -205,14 +232,16 @@ export const legalPagesModule: Module = {
       notice: LEGAL_NOTICE,
       kinds: () => Object.keys(generators),
       /** After a website funnel was created: its placeholder legal pages become the generated texts (only while they still hold the placeholder). */
-      prefill: (locationId: string, funnelId: string) => safe(() => void applyToFunnel(locationId, funnelId, ['impressum', 'datenschutz'], false), undefined),
+      prefill: (locationId: string, funnelId: string) => safe(() => void applyToFunnel(locationId, funnelId, websiteKinds(), false), undefined),
     };
 
     // --- funnel pages ---------------------------------------------------------------------------------------------------
-    /** Name and one way to reach the company: the least a legal page can start from. */
-    const ready = (p: LegalProfile) => !!p.company.trim() && (!!p.email || !!p.street);
-    const PLACEHOLDER = /Hier deine Datenschutzerklärung einfügen|Angaben gemäß § 5 DDG\s*\n+\s*Name\s*\n\s*Straße/;
+    const PLACEHOLDER = /Hier deine Datenschutzerklärung einfügen|Add your (?:Privacy Policy|Terms of Service|Refund Policy) here|Agrega aquí tu Política|Agrega aquí tus Términos|Angaben gemäß § 5 DDG\s*\n+\s*Name\s*\n\s*Straße/;
+    /** What a new website gets: German law wants an Impressum, US sites link their terms. */
+    const websiteKinds = () => (isUs() ? ['terms', 'datenschutz'] : ['impressum', 'datenschutz']);
     const urlOf = (f: any, slug: string) => (f.domain ? `https://${f.domain}/${slug}` : `${app.baseUrl()}/p/${f.slug}/${slug}`);
+
+    const usDocLabelFor = (kind: string) => (isUs() ? usDocLabel(kind) : undefined);
 
     function applyToFunnel(locationId: string, funnelId: string, kinds: string[], overwrite: boolean) {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', funnelId, locationId), ['settings']);
@@ -221,15 +250,18 @@ export const legalPagesModule: Module = {
       // Without any company data the placeholder stays – a generated text full of gaps on a live page would be worse.
       if (!ready(profile)) return [];
       const out: { kind: string; page_id: string; url: string; created: boolean; updated: boolean }[] = [];
-      for (const kind of kinds.filter((k) => k === 'impressum' || k === 'datenschutz' || k === 'widerruf')) {
-        const slug = kind;
-        const doc = generate(locationId, kind);
+      for (const asked of kinds) {
+        // a template asks for its Impressum: on a US site that is the terms page
+        const kind = isUs() && asked === 'impressum' ? 'terms' : asked;
+        if (!['impressum', 'datenschutz', 'widerruf', ...(isUs() ? ['terms'] : [])].includes(kind) || out.some((x) => x.kind === kind)) continue;
+        const slug = isUs() ? US_SLUGS[kind] : kind;
+        const doc = generate(locationId, kind, { site: urlOf(f, '{slug}') });
         const blocks = docToBlocks(doc).map((b) => ({ ...b, id: id(8) }));
         const page = parseJson(db.get('SELECT * FROM funnel_pages WHERE funnel_id = ? AND slug = ?', f.id, slug), ['blocks', 'seo']);
         if (!page) {
           const pos = db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM funnel_pages WHERE funnel_id = ?', f.id)!.n;
           const pid = id();
-          db.insert('funnel_pages', { id: pid, location_id: locationId, funnel_id: f.id, name: DOC_LABEL[kind as DocKind].replace(/ \(.*/, ''), slug, position: pos, blocks, seo: { title: doc.title }, created_at: now(), updated_at: now() });
+          db.insert('funnel_pages', { id: pid, location_id: locationId, funnel_id: f.id, name: (usDocLabelFor(kind) ?? DOC_LABEL[kind as DocKind]).replace(/ \(.*/, ''), slug, position: pos, blocks, seo: { title: doc.title }, created_at: now(), updated_at: now() });
           out.push({ kind, page_id: pid, url: urlOf(f, slug), created: true, updated: false });
         } else if (overwrite || PLACEHOLDER.test((page.blocks as any[]).map((b) => String(b?.text ?? '')).join('\n'))) {
           db.update('funnel_pages', page.id, { blocks, updated_at: now() });
@@ -241,7 +273,10 @@ export const legalPagesModule: Module = {
         const s = f.settings ?? {};
         if (!String(s.footer_text ?? '').trim()) {
           const base = f.domain ? '' : `/p/${f.slug}`;
-          const footer = [`[Impressum](${base}/impressum)`, `[Datenschutz](${base}/datenschutz)`, ...(factsOf(locationId).cmp ? ['[Cookie-Einstellungen](#cookie-settings)'] : [])].join(' · ');
+          const es = contentLang() === 'es';
+          const own = isUs() ? [`[${es ? 'Términos' : 'Terms'}](${base}/terms)`, `[${es ? 'Privacidad' : 'Privacy'}](${base}/privacy)`] : [`[Impressum](${base}/impressum)`, `[Datenschutz](${base}/datenschutz)`];
+          const cookies = isUs() ? (es ? 'Configuración de cookies' : 'Cookie settings') : 'Cookie-Einstellungen';
+          const footer = [...own, ...(factsOf(locationId).cmp ? [`[${cookies}](#cookie-settings)`] : [])].join(' · ');
           db.update('funnels', f.id, { settings: { ...s, footer_text: footer }, updated_at: now() });
         }
         db.run('UPDATE funnels SET updated_at = ? WHERE id = ?', now(), f.id);
@@ -254,9 +289,17 @@ export const legalPagesModule: Module = {
       if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
     };
 
+    /** What the settings page shows: US forms and documents, or the German ones. */
+    const wizard = (ctx: Ctx) => {
+      if (!isUs()) return { region: 'de', forms: FORMS.map((k) => ({ key: k, label: FORM_LABEL[k] })), notice: LEGAL_NOTICE };
+      const lang = dataLang(ctx.req) ?? contentLang();
+      const ui = lang === 'es' ? 'es' : 'en';
+      return { region: 'us', forms: US_FORMS.map((k) => ({ key: k, label: usFormLabel(k, ui) })), notice: noticeUs((en, es) => (ui === 'es' ? es : en)), docs: US_DOCS.map((d) => ({ kind: d.kind, label: d[ui][0], hint: d[ui][1], hosted: d.hosted, funnel: d.funnel, slug: US_SLUGS[d.kind] ?? d.kind })) };
+    };
+
     router.get('/api/legal/profile', 'location', (ctx) => {
       const { profile, prefilled } = profileOf(ctx.locationId);
-      return { profile: { ...profile, external: { ...profile.external, apiKey: profile.external.apiKey ? '••••••' : '' } }, prefilled, forms: FORMS.map((k) => ({ key: k, label: FORM_LABEL[k] })), notice: LEGAL_NOTICE };
+      return { profile: { ...profile, external: { ...profile.external, apiKey: profile.external.apiKey ? '••••••' : '' } }, prefilled, ...wizard(ctx) };
     });
     router.put('/api/legal/profile', 'location', (ctx) => {
       writable(ctx);
@@ -267,7 +310,7 @@ export const legalPagesModule: Module = {
       const facts = factsOf(ctx.locationId);
       const { profile } = profileOf(ctx.locationId);
       const active = new Set(activeServices(facts, profile.overrides));
-      return { facts, services: SERVICES.map((s) => ({ id: s.id, label: s.label, detected: s.on(facts), override: s.id in profile.overrides ? profile.overrides[s.id] : null, active: active.has(s.id) })) };
+      return { facts, services: SERVICES.map((s) => ({ id: s.id, label: (isUs() ? usServiceLabel(s.id, dataLang(ctx.req) ?? contentLang()) : undefined) ?? s.label, detected: s.on(facts), override: s.id in profile.overrides ? profile.overrides[s.id] : null, active: active.has(s.id) })) };
     });
     router.post('/api/legal/generate', 'location', async (ctx) => {
       const kind = str(ctx.body?.kind, 'Dokument', { required: true });
@@ -288,7 +331,7 @@ export const legalPagesModule: Module = {
           }
         }
       }
-      return { kind, label: DOC_LABEL[kind as DocKind] ?? kind, doc, html: docToHtml(doc, { notice: true }), markdown: docToMarkdown(doc, { notice: true }), missing: doc.missing, notice: LEGAL_NOTICE, external };
+      return { kind, label: usDocLabelFor(kind) ?? DOC_LABEL[kind as DocKind] ?? kind, doc, html: docToHtml(doc, { notice: true }), markdown: docToMarkdown(doc, { notice: true }), missing: doc.missing, notice: doc.notice, external };
     });
     router.get('/api/legal/export', 'location', (ctx) => {
       const kind = str(ctx.query.get('kind'), 'Dokument', { required: true });
@@ -296,11 +339,11 @@ export const legalPagesModule: Module = {
       for (const [k, v] of ctx.query.entries()) opts[k] = v;
       const doc = generate(ctx.locationId, kind, opts);
       const out = render(doc, String(ctx.query.get('format') ?? 'pdf'));
-      return { __raw: true, status: 200, headers: { 'content-type': out.type, 'content-disposition': `attachment; filename="${slugify(kind)}.${out.ext}"`, 'cache-control': 'no-store' }, body: out.body } satisfies RawResult;
+      return { __raw: true, status: 200, headers: { 'content-type': out.type, 'content-disposition': `attachment; filename="${slugify(isUs() ? (US_SLUGS[kind] ?? usDocLabel(kind) ?? kind) : kind)}.${out.ext}"`, 'cache-control': 'no-store' }, body: out.body } satisfies RawResult;
     });
     router.post('/api/legal/funnels/:id/apply', 'location', (ctx) => {
       writable(ctx);
-      const kinds = Array.isArray(ctx.body?.kinds) && ctx.body.kinds.length ? ctx.body.kinds.map(String) : ['impressum', 'datenschutz'];
+      const kinds = Array.isArray(ctx.body?.kinds) && ctx.body.kinds.length ? ctx.body.kinds.map(String) : websiteKinds();
       if (!db.get('SELECT 1 FROM funnels WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound('Funnel nicht gefunden');
       if (!ready(profileOf(ctx.locationId).profile)) throw bad('Bitte erst die Firmendaten (Name, Anschrift oder E-Mail) unter „Einwilligung & Recht“ eintragen');
       return { pages: applyToFunnel(ctx.locationId, ctx.params.id, kinds, ctx.body?.overwrite === true) };
@@ -308,14 +351,15 @@ export const legalPagesModule: Module = {
 
     // Hosted copies for sub-accounts without a website (forms, buy pages and the checkout link to them): /legal/<sub-account>/<impressum|datenschutz|widerruf>.
     router.get('/legal/:loc/:kind', 'public', (ctx) => {
-      const kind = ctx.params.kind;
       const loc = app.location(ctx.params.loc);
-      if (!loc || !['impressum', 'datenschutz', 'widerruf'].includes(kind)) return html(publicPage({ title: 'Nicht gefunden', body: '<div class="wrap"><div class="card"><h1>Nicht gefunden</h1></div></div>' }), 404);
+      // both addresses work: /privacy and /datenschutz
+      const kind = Object.keys(US_SLUGS).find((k) => US_SLUGS[k] === ctx.params.kind) ?? ctx.params.kind;
+      if (!loc || !['impressum', 'datenschutz', 'widerruf', ...(isUs() ? ['terms'] : [])].includes(kind)) return html(publicPage({ title: 'Nicht gefunden', body: '<div class="wrap"><div class="card"><h1>Nicht gefunden</h1></div></div>' }), 404);
       const profile = profileOf(loc.id).profile;
       // Nothing is published before the owner entered at least the name and one way to reach them.
       if (!ready(profile)) return html(publicPage({ title: 'Noch nicht eingerichtet', body: '<div class="wrap"><div class="card"><h1>Noch nicht eingerichtet</h1><p class="muted">Diese Seite wird vom Betreiber noch vorbereitet.</p></div></div>' }), 404);
       // Anybody can ask for this page, and generating it looks at the sub-account's data: keep the result for half a minute.
-      const doc = db.memo(`legal-page:${loc.id}:${kind}`, 30_000, () => {
+      const doc = db.memo(`legal-page:${loc.id}:${kind}:${contentLang()}`, 30_000, () => {
         const d = generate(loc.id, kind, {});
         return { title: d.title, html: docToHtml(d) };
       });
@@ -324,7 +368,7 @@ export const legalPagesModule: Module = {
       r.headers['content-security-policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'";
       return r;
     });
-    app.services.legalTexts.hostedUrl = (locationId: string, kind: string) => `${app.baseUrl()}/legal/${encodeURIComponent(locationId)}/${kind}`;
+    app.services.legalTexts.hostedUrl = hostedUrl;
 
     void BLANK_PROFILE;
     void DOC_KINDS;

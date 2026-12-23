@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDotGrouped } from '../../../server/core/region';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, currentLocation, money, name as contactName } from '../api';
 import { Icon } from '../icons';
@@ -22,20 +23,20 @@ export function Disclaimer({ text, compact }: { text?: string; compact?: boolean
 /** "1.234,56" / "1234.56" / "12,5" → cents (null when empty or not a number). */
 export function parseEuro(v: string | number | null | undefined): number | null {
   if (v === null || v === undefined) return null;
-  let s = String(v).trim().replace(/[\s€]/g, '');
+  let s = String(v).trim().replace(/[\s€$]/g, '');
   if (!s) return null;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  if (s.includes(',')) s = s.replace(ALL, toDotGrouped);
   else if ((s.match(/\./g) ?? []).length > 1) s = s.replace(/\./g, '');
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 }
 
 /** Cents → "12,50" for an input field. */
-export const euroText = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', ','));
+export const euroText = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', decimalPoint()));
 
 /** A money field: the user types euros, the form holds text. */
 export function EuroInput({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
-  return <Input {...rest} inputMode="decimal" placeholder={rest.placeholder ?? '0,00'} value={value} onChange={onChange} />;
+  return <Input {...rest} inputMode="decimal" placeholder={rest.placeholder ?? `0${decimalPoint()}00`} value={value} onChange={onChange} />;
 }
 
 export const signedMoney = (cents: number) => <span className={cents < 0 ? 'bo-neg' : undefined}>{money(cents)}</span>;

@@ -6,14 +6,14 @@
 #   docker compose --profile openshorts up -d   # + OpenShorts for the Video-Studio (large CPU image)
 #   docker compose --profile nango up -d        # + self-hosted Nango (Auth + Proxy) for the Nango connector
 #
-# Prebuilt image instead of a local build: `docker compose pull gohigh` before `up` (GOHIGH_IMAGE).
-# Updates: `git pull && docker compose pull gohigh; docker compose up -d --build` – migrations run on start.
+# The image is built from this checkout. GOHIGH_IMAGE names a prebuilt one instead (then: `docker compose pull gohigh`).
+# Updates: `git pull && docker compose up -d --build` – migrations run on start.
 # Behind Traefik (e.g. Hostinger's Docker VPS) use deploy/examples/hostinger/compose.yaml instead.
 name: gohigh
 
 services:
   gohigh:
-    image: ${GOHIGH_IMAGE:-ghcr.io/baisesystems/hyperlevel:latest}
+    image: ${GOHIGH_IMAGE:-goaltocrm:local}
     build: .
     restart: unless-stopped
     # Least privilege: only what the start script needs to hand /data to the "node" user, no privilege escalation.

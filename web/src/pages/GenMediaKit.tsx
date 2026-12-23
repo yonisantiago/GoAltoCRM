@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useRef, useState } from 'react';
 import { api, currentLocation } from '../api';
 import { Icon } from '../icons';
@@ -55,7 +56,7 @@ export const STATUS_TONE: Record<string, 'gray' | 'blue' | 'green' | 'red' | 'ye
 
 export function costText(c: GenJob['cost']): string {
   if (!c) return '';
-  const amount = c.amount !== undefined ? `${c.estimated ? '≈ ' : ''}${String(c.amount).replace('.', ',')} ${c.unit ?? ''}`.trim() : '';
+  const amount = c.amount !== undefined ? `${c.estimated ? '≈ ' : ''}${String(c.amount).replace('.', decimalPoint())} ${c.unit ?? ''}`.trim() : '';
   return [amount, c.note ?? ''].filter(Boolean).join(' · ');
 }
 

@@ -96,7 +96,6 @@ export default {
   'Alle Bereiche anzeigen ({n} ausgeblendet)': 'Show all areas ({n} hidden)',
   'Alle Bereiche anzeigen ({n})': 'Show all areas ({n})',
   Darstellung: 'Appearance',
-  'Darstellung anpassen': 'Customise appearance',
   // project switcher, command palette
   Idee: 'Idea',
   'In Entwicklung': 'In development',
@@ -212,4 +211,18 @@ export default {
   'Demo öffnen': 'Open demo',
   'Felder ausfüllen': 'Fill in the fields',
   'Version dieser Installation': 'Version of this installation',
+  Quellcode: 'Source code',
+  // quick look (theme/QuickLook.tsx)
+  'Zu Hell wechseln': 'Switch to light mode',
+  'Zu Dunkel wechseln': 'Switch to dark mode',
+  'Farben und Darstellung': 'Colors and appearance',
+  'Hell oder Dunkel': 'Light or dark',
+  'Hell': 'Light',
+  'Dunkel': 'Dark',
+  'System': 'System',
+  'Farbpalette': 'Color palette',
+  'Akzentfarbe': 'Accent color',
+  'Automatisch': 'Automatic',
+  'Alle Darstellungsoptionen': 'All appearance options',
+  'Bankzahlungen (ACH)': 'Bank payments',
 } satisfies Catalog;

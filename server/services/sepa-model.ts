@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { addDaysYmd } from '../core/time.js';
 import { checkBic, checkIban, normalizeIban } from './invoice-model.js';
 import type { Scheme, SeqType } from './sepa-xml.js';
+import { achHome, contentLang, routingOk } from '../core/region.js';
+import { ACH_RETURNS, achAccount, achKey, companyIdCheck, isFedDay, maskAch } from './ach.js';
 
 /**
  * SEPA direct debit without a payment provider – the pure part: creditor identifier and IBAN/BIC checks, mandate
@@ -14,6 +16,8 @@ export type MandateKind = 'RCUR' | 'OOFF';
 export type MandateStatus = 'pending' | 'active' | 'suspended' | 'revoked' | 'expired' | 'used' | 'final';
 
 export const SCHEME_LABELS: Record<Scheme, string> = { CORE: 'Basislastschrift (CORE)', B2B: 'Firmenlastschrift (B2B)' };
+/** ACH knows personal and business accounts instead of the two SEPA schemes. */
+export const schemeLabel = (s: Scheme): string => (achHome() ? (s === 'B2B' ? 'Firmenkonto' : 'Privatkonto') : (SCHEME_LABELS[s] ?? s));
 export const KIND_LABELS: Record<MandateKind, string> = { RCUR: 'Wiederkehrend', OOFF: 'Einmalig' };
 export const SEQ_LABELS: Record<SeqType, string> = { FRST: 'Erstlastschrift', RCUR: 'Folgelastschrift', OOFF: 'Einmallastschrift', FNAL: 'Letzte Lastschrift' };
 export const STATUS_LABELS: Record<MandateStatus, string> = {
@@ -48,6 +52,10 @@ export interface IbanInfo {
 
 /** Mod-97 check (shared with the invoices) plus: the country takes part in SEPA, and whether a BIC is needed. */
 export function ibanInfo(raw: unknown): IbanInfo {
+  if (achHome()) {
+    const a = achAccount(raw);
+    return { ok: a.ok, iban: a.key, country: 'US', bicRequired: false, reason: a.reason };
+  }
   const iban = normalizeIban(raw);
   const country = iban.slice(0, 2);
   if (!iban) return { ok: false, iban, country, bicRequired: false, reason: 'IBAN fehlt' };
@@ -58,6 +66,7 @@ export function ibanInfo(raw: unknown): IbanInfo {
 
 /** "DE89 •••• 3000" – lists and mails never show the whole IBAN. */
 export function maskIban(raw: unknown): string {
+  if (achHome()) return maskAch(raw);
   const n = normalizeIban(raw);
   return n.length > 8 ? `${n.slice(0, 4)} •••• ${n.slice(-4)}` : n ? '••••' : '';
 }
@@ -79,6 +88,7 @@ function mod97(s: string): number {
  * German ids have 18 characters (11 digits at the end), e.g. the Bundesbank's test id DE98ZZZ09999999999.
  */
 export function creditorIdCheck(raw: unknown): { valid: boolean; normalized: string; reason?: string } {
+  if (achHome()) return companyIdCheck(raw);
   const n = String(raw ?? '').replace(/\s+/g, '').toUpperCase();
   if (!n) return { valid: false, normalized: n, reason: 'Die Gläubiger-ID fehlt' };
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(n)) return { valid: false, normalized: n, reason: 'Format: Länderkennung, 2 Prüfziffern, 3 Zeichen Geschäftsbereich, Kennung (z. B. DE98ZZZ09999999999)' };
@@ -134,6 +144,7 @@ export function addMonthsYmd(ymd: string, months: number): string {
 
 /** A mandate not used for 36 months expires (SEPA rulebook): counted from the last collection, or the signature if never used. */
 export function expiresOn(m: { signed_at?: string | null; last_used_at?: string | null }): string | null {
+  if (achHome()) return null; // an ACH authorization stays valid until it is revoked
   const base = String(m.last_used_at || m.signed_at || '').slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(base) ? addMonthsYmd(base, EXPIRY_MONTHS) : null;
 }
@@ -162,6 +173,7 @@ function easterSunday(y: number): string {
 
 /** Banks only collect on TARGET2 days: Monday–Friday without 1 Jan, Good Friday, Easter Monday, 1 May, 25 and 26 Dec. */
 export function isTargetDay(ymd: string): boolean {
+  if (achHome()) return isFedDay(ymd);
   const wd = new Date(`${ymd}T12:00:00Z`).getUTCDay();
   if (wd === 0 || wd === 6) return false;
   if (['01-01', '05-01', '12-25', '12-26'].includes(ymd.slice(5))) return false;
@@ -226,6 +238,7 @@ export const RETURN_CODES: Record<string, { label: string; mandate?: 'suspend' |
   FF01: { label: 'Datei ungültig' },
   FOCR: { label: 'Rückruf nach Stornoanfrage' },
 };
+export const returnCodes = () => (achHome() ? ACH_RETURNS : RETURN_CODES);
 
 // --- mandate text -----------------------------------------------------------------------------------------------------------------
 
@@ -308,6 +321,10 @@ export interface SepaSettings {
   default_scheme: Scheme;
   /** Suggested return fee in cents (form default). */
   return_fee_cents: number;
+  /** ACH only: the bank that takes the file, when it is not the bank of the own account, and the sender ID it wants. */
+  ach_bank_name?: string;
+  ach_destination?: string;
+  ach_origin?: string;
 }
 
 export const DEFAULT_SETTINGS: SepaSettings = {
@@ -326,6 +343,24 @@ export const DEFAULT_SETTINGS: SepaSettings = {
   return_fee_cents: 0,
 };
 
+/** The defaults of this installation: ACH notices in the customer language, ten days ahead (Regulation E, varying amounts). */
+export const defaultSettings = (): SepaSettings =>
+  !achHome()
+    ? { ...DEFAULT_SETTINGS }
+    : {
+        ...DEFAULT_SETTINGS,
+        prenotify_days: 10,
+        mandate_prefix: 'ACH-',
+        ach_bank_name: '',
+        ach_destination: '',
+        ach_origin: '',
+        prenotify_subject: contentLang() === 'es' ? 'Aviso: débito bancario el {{due_date}}' : 'Upcoming bank payment on {{due_date}}',
+        prenotify_body:
+          contentLang() === 'es'
+            ? 'Hola {{contact.first_name|}}:\n\nEl {{due_date}} debitaremos {{total}} de tu cuenta bancaria terminada en {{iban}}:\n\n{{items}}\n\nN.º de autorización: {{mandate_reference}}\n\nSi algo no está bien o quieres detener este pago, responde a este correo al menos 3 días hábiles antes.\n\nGracias,\n{{location.name}}'
+            : 'Hi {{contact.first_name|}},\n\nOn {{due_date}} we will debit {{total}} from your bank account ending in {{iban}}:\n\n{{items}}\n\nAuthorization number: {{mandate_reference}}\n\nIf something looks wrong or you want to stop this payment, reply to this email at least 3 business days before.\n\nThank you,\n{{location.name}}',
+      };
+
 const int = (v: unknown, min: number, max: number, field: string): number => {
   const n = Number(v);
   if (!Number.isFinite(n) || Math.round(n) !== n) throw new Error(`${field}: bitte eine ganze Zahl`);
@@ -340,8 +375,19 @@ const text = (v: unknown, max: number, field: string): string => {
 
 /** Merges a patch into the current settings; throws an Error with a German message on invalid input. */
 export function cleanSettings(patch: Record<string, any>, base: SepaSettings = DEFAULT_SETTINGS): SepaSettings {
-  const s: SepaSettings = { ...DEFAULT_SETTINGS, ...base };
-  const p = patch ?? {};
+  const std = defaultSettings();
+  const s: SepaSettings = { ...std, ...base };
+  const p = { ...(patch ?? {}) };
+  if (achHome()) {
+    if (p.routing !== undefined || p.account !== undefined) p.iban = achKey(p);
+    if (p.ach_bank_name !== undefined) s.ach_bank_name = text(p.ach_bank_name, 23, 'Name der Bank');
+    if (p.ach_origin !== undefined) s.ach_origin = text(p.ach_origin, 10, 'Absender-Kennung (Immediate Origin)');
+    if (p.ach_destination !== undefined) {
+      const r = String(p.ach_destination ?? '').replace(/\D/g, '');
+      if (r && !routingOk(r)) throw new Error('Die Bankleitzahl (Routing Number) ist ungültig – sie hat neun Ziffern und eine Prüfziffer');
+      s.ach_destination = r;
+    }
+  }
   if (p.creditor_id !== undefined) {
     const raw = String(p.creditor_id ?? '').trim();
     if (raw) {
@@ -366,8 +412,8 @@ export function cleanSettings(patch: Record<string, any>, base: SepaSettings = D
   }
   if (p.prenotify_days !== undefined) s.prenotify_days = int(p.prenotify_days, 1, 60, 'Vorlauf der Vorabankündigung (Tage)');
   if (p.prenotify_email !== undefined) s.prenotify_email = !!p.prenotify_email;
-  if (p.prenotify_subject !== undefined) s.prenotify_subject = text(p.prenotify_subject, 200, 'Betreff der Vorabankündigung') || DEFAULT_PRENOTIFY_SUBJECT;
-  if (p.prenotify_body !== undefined) s.prenotify_body = text(p.prenotify_body, 5000, 'Text der Vorabankündigung') || DEFAULT_PRENOTIFY_BODY;
+  if (p.prenotify_subject !== undefined) s.prenotify_subject = text(p.prenotify_subject, 200, 'Betreff der Vorabankündigung') || std.prenotify_subject;
+  if (p.prenotify_body !== undefined) s.prenotify_body = text(p.prenotify_body, 5000, 'Text der Vorabankündigung') || std.prenotify_body;
   if (p.mandate_prefix !== undefined) s.mandate_prefix = cleanPrefix(p.mandate_prefix);
   if (p.batch_booking !== undefined) s.batch_booking = !!p.batch_booking;
   if (p.capture_days !== undefined) s.capture_days = int(p.capture_days, 1, 365, 'Gültigkeit des Mandats-Links (Tage)');

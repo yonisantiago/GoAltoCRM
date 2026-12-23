@@ -6,6 +6,7 @@ import { id, normalizeEmail, now } from '../core/util.js';
 import { contactVars, getContact } from '../services/contacts.js';
 import { parseDesign } from '../services/email-design.js';
 import { designIssues, normalizeDesign, renderEmailHtml, renderEmailText, type EmailDesign } from '../services/email-render.js';
+import { starter } from '../i18n/starter.js';
 import { STARTERS } from '../services/email-starters.js';
 import { composeEmail, deliverEmail } from '../services/messaging.js';
 import type { Tool } from './mcp.js';
@@ -64,8 +65,8 @@ const TOOLS: Tool[] = [
       if (!design && a.starter) {
         const st = STARTERS.find((s) => s.key === a.starter);
         if (!st) throw new HttpError(400, 'Unbekannte Startvorlage');
-        design = st.build();
-        subject ??= st.subject;
+        design = starter(st.build());
+        subject ??= starter(st.subject);
       }
       const body: Record<string, unknown> = { channel: 'email' };
       for (const [k, v] of Object.entries({ name: a.name, subject, body: a.body, is_html: a.is_html, design })) if (v !== undefined) body[k] = v;
@@ -94,7 +95,7 @@ export const emailBuilderModule: Module = {
     const { db, router } = app;
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
 
-    router.get('/api/email-builder/starters', 'location', () => STARTERS.map((s) => ({ key: s.key, name: s.name, description: s.description, subject: s.subject, design: s.build() })));
+    router.get('/api/email-builder/starters', 'location', () => STARTERS.map((s) => starter({ key: s.key, name: s.name, description: s.description, subject: s.subject, design: s.build() })));
 
     /** Renders a design like the server does on save – for API users and checks before sending. */
     router.post('/api/email-builder/render', 'location', (ctx) => {

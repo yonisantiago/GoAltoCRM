@@ -4,10 +4,12 @@ import { CALC_PRESET_TEXTS, CALC_TEXTS } from '../server/i18n/data/calc.js';
 import { makeTranslator } from '../server/i18n/translate.js';
 import { defaultInput, detailOf, eur, headline, money, resolveInput, run, type CalcInput } from '../server/services/calc-engine.js';
 import { formatKpi } from '../server/services/calc-summary.js';
-import { PRESETS, presetInput } from '../server/services/calc-presets.js';
+import { presetInput, presets } from '../server/services/calc-presets.js';
 import EN_WEB from '../web/src/i18n/en/calc';
 import ES_WEB from '../web/src/i18n/es/calc';
 import { startTestApp } from './helpers.js';
+
+const PRESETS = presets();
 
 /**
  * The business calculator in the web app's language (header x-pghl-lang): spec descriptions, preset names, the engine's

@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, html, notFound, num, redirect, str, text, type Ctx, type RawResult, clampLimit } from '../core/http.js';
@@ -262,7 +263,7 @@ ${cats.length && uncategorized.length ? `<h2 class="sec">Weitere Artikel</h2>${l
       const siblings = published(c.locationId).filter((x) => x.id !== a.id && (a.category_id ? x.category_id === a.category_id : true)).slice(0, 8);
       const desc = a.seo?.description || summary(a);
       const canonical = absolute(c, `/${encodeURIComponent(a.slug)}`);
-      const updated = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(c.locationId)?.timezone || 'Europe/Berlin' }).format(new Date(a.updated_at));
+      const updated = new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(c.locationId)?.timezone || defaultTimezone() }).format(new Date(a.updated_at));
       const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: desc, dateModified: a.updated_at, datePublished: a.published_at ?? a.created_at, url: canonical, publisher: { '@type': 'Organization', name: c.name } }).replace(/</g, '\\u003c');
       const thanks = query.get('danke');
       const vote = thanks

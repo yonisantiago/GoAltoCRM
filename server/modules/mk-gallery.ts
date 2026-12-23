@@ -1,10 +1,11 @@
 import type { Module } from '../core/app.js';
-import { HttpError, bad, notFound, str } from '../core/http.js';
+import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
 import { designPatch } from '../services/email-design.js';
 import { CATEGORIES, TEMPLATES, categoryLabel, metaOf, preview, searchTemplates, templateByKey } from '../services/mk-gallery.js';
 import type { GalleryTemplate } from '../services/mk-gallery-kit.js';
 import { dataLang, dataText, localizeData } from '../i18n/data.js';
+import { starter } from '../i18n/starter.js';
 import { EMAIL_TEMPLATE_TEXTS } from '../i18n/data/templates-email.js';
 import type { Tool } from './mcp.js';
 
@@ -47,6 +48,12 @@ export const mkGalleryModule: Module = {
     const { db, router } = app;
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
 
+    /** Subject and preheader are part of the mail: in the language of the sub-account, like the design. */
+    const own = (t: GalleryTemplate) => ({ ...metaOf(t), ...starter({ subject: t.subject, preheader: t.preheader }) });
+    const starterName = (ctx: Ctx, t: GalleryTemplate) => {
+      const lang = dataLang(ctx.req);
+      return `${dataText(t.name, lang, EMAIL_TEMPLATE_TEXTS)} (${dataText(categoryLabel(t.category), lang, EMAIL_TEMPLATE_TEXTS)})`;
+    };
     router.get('/api/email-gallery', 'location', (ctx) => {
       const q = (ctx.query.get('q') ?? '').slice(0, 100);
       const category = ctx.query.get('category') ?? '';
@@ -62,7 +69,7 @@ export const mkGalleryModule: Module = {
         {
           total: TEMPLATES.length,
           categories: CATEGORIES.map((c) => ({ ...c, count: all.filter((t) => t.category === c.key).length })),
-          templates: found.map(metaOf),
+          templates: found.map(own),
         },
         lang,
         EMAIL_TEMPLATE_TEXTS,
@@ -74,13 +81,12 @@ export const mkGalleryModule: Module = {
     router.get('/api/email-gallery/:key', 'location', (ctx) => {
       const t = templateByKey(ctx.params.key);
       if (!t) throw notFound('Vorlage nicht gefunden');
-      const design = t.build();
+      const design = starter(t.build());
       const loc = app.location(ctx.locationId);
-      // The name stays German here: the web app names a new campaign after it (the list sends it translated for display).
-      const meta = metaOf(t);
+      const meta = own(t);
       const lang = dataLang(ctx.req);
-      const shown = lang ? { category_label: dataText(meta.category_label, lang, EMAIL_TEMPLATE_TEXTS), description: dataText(meta.description, lang, EMAIL_TEMPLATE_TEXTS) } : {};
-      return { ...meta, ...shown, design, ...preview(design, { name: loc?.name, address: loc?.address }, t.subject) };
+      const shown = lang ? { name: dataText(meta.name, lang, EMAIL_TEMPLATE_TEXTS), category_label: dataText(meta.category_label, lang, EMAIL_TEMPLATE_TEXTS), description: dataText(meta.description, lang, EMAIL_TEMPLATE_TEXTS) } : {};
+      return { ...meta, ...shown, design, ...preview(design, { name: loc?.name, address: loc?.address }, starter(t.subject)) };
     });
 
     /**
@@ -90,7 +96,7 @@ export const mkGalleryModule: Module = {
     router.post('/api/email-gallery/:key/use', 'location', (ctx) => {
       const t = templateByKey(ctx.params.key);
       if (!t) throw notFound('Vorlage nicht gefunden');
-      const design = t.build();
+      const design = starter(t.build());
       if (ctx.body?.target === 'campaign' || ctx.body?.campaign_id) {
         const cid = str(ctx.body.campaign_id, 'Kampagne', { required: true });
         const c = db.get<any>('SELECT * FROM campaigns WHERE id = ? AND location_id = ?', cid, ctx.locationId);
@@ -98,14 +104,14 @@ export const mkGalleryModule: Module = {
         if (c.channel !== 'email') throw bad('Vorlagen aus der Galerie gibt es nur für E-Mail-Kampagnen');
         if (!['draft', 'scheduled'].includes(c.status)) throw new HttpError(400, 'Versendete Kampagnen lassen sich nicht ändern');
         const patch: Record<string, any> = { updated_at: now(), ...designPatch({ design }, { design: c.design }) };
-        if (!c.subject || ctx.body.replace_subject) patch.subject = t.subject;
+        if (!c.subject || ctx.body.replace_subject) patch.subject = starter(t.subject);
         db.update('campaigns', c.id, patch, ctx.locationId);
-        return { campaign: { id: c.id, subject: patch.subject ?? c.subject }, template: metaOf(t) };
+        return { campaign: { id: c.id, subject: patch.subject ?? c.subject }, template: own(t) };
       }
-      const name = str(ctx.body?.name, 'Name', { max: 200 }) || `${t.name} (${categoryLabel(t.category)})`;
-      const row = { id: id(), location_id: ctx.locationId, name, channel: 'email', subject: t.subject, body: '', is_html: 1, created_at: now(), updated_at: now(), ...designPatch({ design }) };
+      const name = str(ctx.body?.name, 'Name', { max: 200 }) || starterName(ctx, t);
+      const row = { id: id(), location_id: ctx.locationId, name, channel: 'email', subject: starter(t.subject), body: '', is_html: 1, created_at: now(), updated_at: now(), ...designPatch({ design }) };
       db.insert('templates', row);
-      return { template: { id: row.id, name: row.name, subject: row.subject }, from: metaOf(t) };
+      return { template: { id: row.id, name: row.name, subject: row.subject }, from: own(t) };
     });
   },
 };

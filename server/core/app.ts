@@ -27,6 +27,9 @@ import { serveStatic } from './static.js';
 import { sha256 } from './util.js';
 import { errorText } from '../i18n/errors-en.js';
 import { errorTextEs } from '../i18n/errors-es.js';
+import { localizeAnswer, localizePage, localizeScript } from '../i18n/content.js';
+import { languageOpen, noteLocation, runWithScope } from './region.js';
+import './region-scope.js';
 import { dataText, type DataLang } from '../i18n/data.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
 
@@ -114,6 +117,13 @@ const CSRF_HEADER = 'x-pghl';
 export function createApp(config: Config, modules: Module[]) {
   const db = new Db(config.dbFile);
   const perf = new PerfMonitor();
+  // Pages found by a token (an appointment, an invoice …) know their sub-account from the first row they read: it sets the language.
+  const read = db.get.bind(db) as (sql: string, ...params: any[]) => any;
+  db.get = ((sql: string, ...params: any[]) => {
+    const row = read(sql, ...params);
+    if (row && typeof row.location_id === 'string' && languageOpen()) app.location(row.location_id);
+    return row;
+  }) as typeof db.get;
   if (perf.slowQueryMs > 0) {
     db.slowMs = perf.slowQueryMs;
     db.onSlow = (sql, ms) => perf.query(sql, ms);
@@ -190,6 +200,7 @@ export function createApp(config: Config, modules: Module[]) {
       // Senders other modules register (app.services.emailTransports/smsTransports) reach the app through
       // the row; not enumerable, so it never ends up in JSON.
       Object.defineProperty(row, 'app', { value: app, enumerable: false });
+      noteLocation(row as LocationRow);
       return row as LocationRow;
     },
   };
@@ -281,6 +292,11 @@ export function createApp(config: Config, modules: Module[]) {
 
 const bodylessMethod = (m: string) => m === 'GET' || m === 'HEAD' || m === 'OPTIONS';
 
+/** Answers of public routes that are not for the web app itself. */
+const customerFacing = new WeakSet<ServerResponse>();
+/** Pages that bring their own languages. */
+const OWN_LANGUAGE = /^(landing|cloud|language)/;
+
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   // Error texts in the web app's language (header x-pghl-lang: server/i18n/errors-en.ts, errors-es.ts). Other clients keep German.
   const lang = String((res.req as IncomingMessage | undefined)?.headers['x-pghl-lang'] ?? '');
@@ -292,6 +308,8 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   if (translate && body && typeof body === 'object' && typeof (body as { ai_problem?: unknown }).ai_problem === 'string') {
     body = { ...(body as object), ai_problem: dataText((body as { ai_problem: string }).ai_problem, lang as DataLang, AI_PROBLEM_TEXTS) };
   }
+  // What a customer reads (public endpoints): the sub-account's language (server/i18n/content.ts).
+  if (customerFacing.has(res)) body = localizeAnswer(body);
   const json = JSON.stringify(body ?? null);
   void sendBody(res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }, json);
 }
@@ -369,7 +387,7 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse, trust
   const t0 = performance.now();
   const seen: { route?: string } = {};
   try {
-    await handleRequest(app, req, res, seen, trusted);
+    await runWithScope(() => handleRequest(app, req, res, seen, trusted));
   } finally {
     const path = (req.url ?? '/').split('?')[0];
     if (!LONG_LIVED.test(path) && !String(res.getHeader('content-type') ?? '').startsWith('text/event-stream')) {
@@ -423,6 +441,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
     return send(res, 404, { error: 'Nicht gefunden' });
   }
   seen.route = found.route.pattern;
+  if (found.route.auth === 'public' && !req.headers['x-pghl-lang'] && !path.startsWith('/mcp') && !path.startsWith('/api/agent/') && !OWN_LANGUAGE.test(found.route.module ?? '')) customerFacing.add(res);
   // Public writes by people (forms, booking, chat, sign-ups, portal posts): 120 a minute per address is plenty;
   // provider webhooks (/hooks/…), the domain agent and MCP keep the API limit above.
   // One-click unsubscribes (/u/…) come from the mail providers' servers, many people from one address: the signed link is the protection.
@@ -517,6 +536,8 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
     if (outCookies.length) res.setHeader('set-cookie', outCookies);
     if (result && typeof result === 'object' && (result as RawResult).__raw) {
       const r = result as RawResult;
+      if (typeof r.body === 'string' && String(r.headers['content-type'] ?? '').startsWith('text/html') && !OWN_LANGUAGE.test(found.route.module ?? '')) r.body = localizePage(r.body);
+      else if (typeof r.body === 'string' && r.body.length < 200_000 && /javascript/.test(String(r.headers['content-type'] ?? '')) && customerFacing.has(res)) r.body = localizeScript(r.body);
       // Server-rendered pages without their own policy: no plugins, no <base> hijacking (scripts stay inline-capable).
       if (String(r.headers['content-type'] ?? '').startsWith('text/html') && !Object.keys(r.headers).some((k) => k.toLowerCase() === 'content-security-policy')) {
         r.headers['content-security-policy'] = "object-src 'none'; base-uri 'self'";

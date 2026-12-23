@@ -3,6 +3,8 @@ import type { App, LocationRow } from '../core/app.js';
 import { escapeHtml, textToHtml } from '../core/template.js';
 import { id, now, sha256 } from '../core/util.js';
 import { safeFetch } from './net.js';
+import { ct, localizePage } from '../i18n/content.js';
+import { withLocationLang } from '../core/region.js';
 import { getContact, logActivity, upsertContact, type Contact } from './contacts.js';
 import { PREFERENCES_TOKEN, UNSUBSCRIBE_TOKEN, htmlToText, isFullHtmlDocument } from './email-render.js';
 import { inboundGate } from './inbound-gate.js';
@@ -24,6 +26,8 @@ export interface OutMail {
   headers?: Record<string, string>;
   /** Sender name for this mail only (A/B tests of campaigns); otherwise the one of the sub-account's e-mail settings. */
   fromName?: string;
+  /** Written by a person: sent word for word. */
+  verbatim?: boolean;
 }
 
 export type DeliverResult = { status: 'sent' | 'logged'; providerId?: string };
@@ -47,6 +51,16 @@ export const oneLine = (v: unknown) => String(v ?? '').replace(/[\r\n\u2028\u202
 
 /** Sends through the sub-account's configured provider. 'log' only records the message (free, for testing). */
 export async function deliverEmail(loc: LocationRow, mail: OutMail): Promise<DeliverResult> {
+  return withLocationLang(loc, () => sendMail(loc, mail.verbatim ? mail : { ...mail, subject: ct(mail.subject), text: ct(mail.text), html: localizeMail(mail) }));
+}
+
+/** A plain message was made from its text (textToHtml): translated as a whole it keeps its paragraphs; designed mails go text by text. */
+function localizeMail(mail: OutMail): string {
+  const text = ct(mail.text);
+  return text !== mail.text && mail.html === textToHtml(mail.text) ? textToHtml(text) : localizePage(mail.html);
+}
+
+async function sendMail(loc: LocationRow, mail: OutMail): Promise<DeliverResult> {
   const cfg = loc.settings.email ?? { provider: 'log' };
   const extra = extraTransport<EmailTransport>(loc, 'emailTransports', cfg.provider);
   if (extra) return extra(loc, mail);
@@ -163,9 +177,18 @@ export function unsubscribeHeaders(unsubUrl: string): Record<string, string> {
   return { 'List-Unsubscribe': `<${unsubUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
 }
 
-/** Sends an email or SMS to a contact and records it in their conversation. */
-export async function sendToContact(app: App, locationId: string, input: SendInput) {
+/** Sends an email or SMS to a contact and records it in their conversation. Texts of ours go out in the sub-account's language. */
+export function sendToContact(app: App, locationId: string, input: SendInput) {
   const loc = app.location(locationId)!;
+  return withLocationLang(loc, () => {
+    const typed = !!input.userId || !input.source || input.source === 'manuell';
+    const own = typed ? input : { ...input, ...(input.subject ? { subject: ct(input.subject) } : {}), body: input.isHtml ? localizePage(input.body) : ct(input.body), ...(input.text ? { text: ct(input.text) } : {}) };
+    return deliverToContact(app, loc, own, typed);
+  });
+}
+
+async function deliverToContact(app: App, loc: LocationRow, input: SendInput, verbatim: boolean) {
+  const locationId = loc.id;
   const contact = getContact(app, locationId, input.contactId);
   if (!contact) throw new Error('Kontakt nicht gefunden');
   const conversationId = getOrCreateConversation(app, locationId, contact.id);
@@ -217,7 +240,7 @@ export async function sendToContact(app: App, locationId: string, input: SendInp
       // Optional plan limit (SaaS mode): counts the send or says why not.
       const gated: string | undefined = app.services.usageGate?.(locationId, 'email');
       if (gated) return fail(gated);
-      res = await deliverEmail(loc, { to: contact.email, subject: input.subject || '(kein Betreff)', html, text, ...(input.attachments?.length ? { attachments: input.attachments } : {}), ...(bulk ? { headers: unsubscribeHeaders(unsub) } : {}), ...(input.fromName ? { fromName: input.fromName } : {}) });
+      res = await deliverEmail(loc, { to: contact.email, subject: input.subject || ct('(kein Betreff)'), html, text, ...(verbatim ? { verbatim } : {}), ...(input.attachments?.length ? { attachments: input.attachments } : {}), ...(bulk ? { headers: unsubscribeHeaders(unsub) } : {}), ...(input.fromName ? { fromName: input.fromName } : {}) });
     } else if (input.channel === 'chat') {
       // Live chat: the visitor's widget picks the reply up from the conversation.
       res = { status: 'sent' };
@@ -240,7 +263,7 @@ function withPrefsLink(html: string, prefsUrl: string): string {
   const m = /<a\b[^>]*\bhref="%%unsubscribe_url%%"[^>]*>/i.exec(html);
   if (!m) return html;
   const style = /\bstyle="([^"]*)"/i.exec(m[0])?.[1];
-  return `${html.slice(0, m.index)}<a href="${PREFERENCES_TOKEN}" target="_blank"${style ? ` style="${style}"` : ''}>Einstellungen</a> · ${html.slice(m.index)}`;
+  return `${html.slice(0, m.index)}<a href="${PREFERENCES_TOKEN}" target="_blank"${style ? ` style="${style}"` : ''}>${ct('Einstellungen')}</a> · ${html.slice(m.index)}`;
 }
 
 /**
@@ -253,9 +276,9 @@ function withPrefsLink(html: string, prefsUrl: string): string {
 export function composeEmail(o: { body: string; isHtml?: boolean; text?: string; unsubUrl: string; /** Preference centre (modules/consent-pages.ts): a second link in the footer and for %%preferences_url%%. */ prefsUrl?: string; company: string; address?: string; unsubscribe?: boolean }): { html: string; text: string } {
   const withUnsub = o.unsubscribe !== false;
   const legal = `${escapeHtml(o.company)}${o.address ? ' · ' + escapeHtml(o.address) : ''}`;
-  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `Einstellungen: ${o.prefsUrl}\n` : ''}Abmelden: ${o.unsubUrl}` : ''}`;
-  const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">Einstellungen</a> · ` : '';
-  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">Abmelden</a>`;
+  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `${ct('Einstellungen')}: ${o.prefsUrl}\n` : ''}${ct('Abmelden')}: ${o.unsubUrl}` : ''}`;
+  const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">${ct('Einstellungen')}</a> · ` : '';
+  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">${ct('Abmelden')}</a>`;
   const swap = (s: string) => s.split(UNSUBSCRIBE_TOKEN).join(o.unsubUrl).split(PREFERENCES_TOKEN).join(o.prefsUrl ?? o.unsubUrl);
   if (o.isHtml && isFullHtmlDocument(o.body)) {
     let html = o.body;
@@ -271,7 +294,7 @@ export function composeEmail(o: { body: string; isHtml?: boolean; text?: string;
     let text = o.text?.trim() ? o.text : htmlToText(o.body);
     if (text.includes(UNSUBSCRIBE_TOKEN) && o.prefsUrl && !text.includes(PREFERENCES_TOKEN)) {
       const at = text.lastIndexOf('\n', text.indexOf(UNSUBSCRIBE_TOKEN)) + 1;
-      text = `${text.slice(0, at)}Einstellungen: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
+      text = `${text.slice(0, at)}${ct('Einstellungen')}: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
     }
     return { html, text: text.includes(UNSUBSCRIBE_TOKEN) ? swap(text) : text + legalText };
   }
@@ -303,7 +326,7 @@ export function receiveMessage(app: App, locationId: string, input: { channel: C
   };
   app.db.insert('messages', msg);
   app.db.run('UPDATE conversations SET last_message_at = ?, last_message = ?, unread = unread + 1 WHERE id = ?', msg.created_at, preview(msg.body), conversationId);
-  if (!isEmail && /^\s*(stop|stopp|abmelden)\s*$/i.test(input.body)) app.db.run('UPDATE contacts SET dnd = 1 WHERE id = ?', contact.id);
+  if (!isEmail && /^\s*(stop|stopp|stopall|unsubscribe|cancel|end|quit|baja|alto|abmelden)\s*$/i.test(input.body)) app.db.run('UPDATE contacts SET dnd = 1 WHERE id = ?', contact.id);
   // Receive hook (services/inbound-gate.ts): a blocked sender's message is archived silently – no event, no workflow.
   const claim = inboundGate(app, { locationId, contactId: contact.id, channel: input.channel });
   if (claim) return (claim.archive(conversationId, msg.id), msg);
@@ -318,7 +341,7 @@ export async function notifyTeam(app: App, locationId: string, subject: string, 
   const loc = app.location(locationId)!;
   const target = to || loc.email;
   if (!target) return { status: 'skipped' };
-  return deliverEmail(loc, { to: target, subject, text: body, html: textToHtml(body) });
+  return withLocationLang(loc, () => deliverEmail(loc, { to: target, subject, text: body, html: textToHtml(body) }));
 }
 
 function preview(s: string) {

@@ -8,6 +8,7 @@ import { makeTranslator } from './translate.js';
  * the server's bad(), notFound(), HttpError and field-name calls; a message without an entry stays German.
  */
 export const ERRORS_EN: Record<string, string> = {
+  "Unbekannte Sprache": "Unknown language",
   // AI readiness notices
   "Die KI wird pro Sub-Account freigeschaltet: Einstellungen → KI-Assistent einschalten und unter „KI-Anbieter“ eine Verbindung hinterlegen (Anthropic, OpenAI oder jeder OpenAI-kompatible Dienst wie OpenRouter) – oder die Agentur hinterlegt eine Verbindung für alle.": "AI is enabled per sub-account: switch on Settings → AI assistant and add a connection under “AI providers” (Anthropic, OpenAI or any OpenAI-compatible service such as OpenRouter), or the agency adds a connection for everyone.",
   "Der KI-Assistent ist aus.": "The AI assistant is off.",
@@ -4775,6 +4776,35 @@ export const ERRORS_EN: Record<string, string> = {
   "Team-Chat": "Team chat",
   "Office (Dokumente, Tabellen, Präsentationen, PDF)": "Office (documents, spreadsheets, presentations, PDF)",
   "Einstellungen des Sub-Accounts": "Sub-account settings",
+  // ACH (United States)
+  "Kontoverbindung fehlt": "Bank account missing",
+  "Die Bankleitzahl (Routing Number) ist ungültig – sie hat neun Ziffern und eine Prüfziffer": "The routing number is not valid. It has nine digits; please check for a typo",
+  "Die Kontonummer fehlt oder ist ungültig (4 bis 17 Stellen)": "The account number is missing or not valid (4 to 17 digits)",
+  "Die Firmen-ID (Company ID) fehlt": "The company ID is missing",
+  "Die Firmen-ID (Company ID) hat zehn Zeichen – oder gib die neun Ziffern deiner EIN ein": "The company ID has ten characters. You can also enter the nine digits of your EIN",
+  "Eigenes Bankkonto fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)": "Your own bank account is missing (Settings tab here, or invoice settings)",
+  "Lastschriften gibt es nur in Dollar (Rechnung in {v0})": "ACH debits are only possible in dollars (invoice in {v0})",
+  "Erste Belastung eines online eingegebenen Kontos – Konto vorher prüfen (Testbuchung über $0, Regel von Nacha): {v0}": "First debit of an account that was entered online. Check the account first, for example with the $0 test file (Nacha rule): {v0}",
+  "Kein Konto gefunden oder Name passt nicht": "No account found, or the name does not match",
+  "Kontonummer ungültig": "Invalid account number",
+  "Privatkonto mit Firmen-Verfahren belastet (nicht erlaubt)": "Personal account debited as a business account (not allowed)",
+  "Rückgabe auf Wunsch der einreichenden Bank": "Returned at the request of the sending bank",
+  "Kunde hat die Erlaubnis widerrufen": "Customer revoked the authorization",
+  "Kunde hat die Zahlung gestoppt": "Customer stopped the payment",
+  "Guthaben noch nicht verfügbar": "Funds not yet available (uncollected)",
+  "Kunde hat die Belastung nicht erlaubt": "Customer says the debit was not authorized",
+  "Belastung entspricht nicht der Erlaubnis (Betrag oder Datum)": "Debit does not match the authorization (amount or date)",
+  "Kontoinhaber oder Vertreter verstorben": "Account holder or representative deceased",
+  "Angaben im Datensatz fehlerhaft": "Wrong details in the entry",
+  "Konto nimmt keine ACH-Belastungen an": "Account does not accept ACH debits",
+  "Empfänger hat die Gutschrift abgelehnt": "Payee refused the credit",
+  "Firma hat die Belastung nicht erlaubt": "Business says the debit was not authorized",
+  "Der {v0} ist kein Bankarbeitstag – nächster: {v1}": "{v0} is not a banking day. Next: {v1}",
+  "Der Betrag ist zu groß für eine ACH-Datei": "The amount is too large for an ACH file",
+  "Die Datei hat keine Zahlungen": "The file has no payments",
+  "Nur für aktive Mandate": "Only for active authorizations",
+  "Nicht verfügbar": "Not available",
+  "Name der Bank": "Bank name",
 };
 
 /** The English text of a German error message; unknown messages stay as they are. */

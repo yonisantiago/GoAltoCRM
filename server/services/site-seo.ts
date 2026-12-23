@@ -7,6 +7,7 @@
  * - `buildSchema(type, data, page)` turns a few form fields (and the page's FAQ blocks) into JSON-LD; `schemaScript` prints it
  *   safely for a `<script type="application/ld+json">` (no `</script>` break-out).
  */
+import { DEFAULT_CURRENCY } from '../core/region.js';
 
 export type SeoLevel = 'error' | 'warning' | 'info';
 export interface SeoIssue {
@@ -276,7 +277,7 @@ export function buildSchema(type: string, data: Record<string, unknown>, page: {
         description: d.description,
         image: img('image'),
         brand: d.brand ? { '@type': 'Brand', name: d.brand } : undefined,
-        offers: price ? { '@type': 'Offer', price, priceCurrency: /^[A-Z]{3}$/.test(d.currency) ? d.currency : 'EUR', availability: 'https://schema.org/InStock', url: page.url } : undefined,
+        offers: price ? { '@type': 'Offer', price, priceCurrency: /^[A-Z]{3}$/.test(d.currency) ? d.currency : DEFAULT_CURRENCY, availability: 'https://schema.org/InStock', url: page.url } : undefined,
       });
     }
     case 'Event': {

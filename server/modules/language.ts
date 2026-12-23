@@ -1,5 +1,6 @@
 import type { Module } from '../core/app.js';
 import { bad } from '../core/http.js';
+import { DEFAULT_CURRENCY, defaultLang, defaultTaxRate, defaultTimezone } from '../core/region.js';
 
 /**
  * Sprache der Oberfläche (i18n, Phase 1 – docs/translating.md): die Wahl jeder Person am Benutzer, die Browser-Sprache
@@ -15,10 +16,9 @@ import { bad } from '../core/http.js';
 
 export const UI_LOCALES = ['de', 'en', 'es'] as const;
 export type UiLocale = (typeof UI_LOCALES)[number];
-const DEFAULT: UiLocale = 'de';
 const isUiLocale = (v: unknown): v is UiLocale => typeof v === 'string' && (UI_LOCALES as readonly string[]).includes(v);
 
-/** `en-US,en;q=0.9,de;q=0.8` → the supported language with the highest weight (ties: order of the header); German when none. */
+/** `en-US,en;q=0.9,de;q=0.8` → the supported language with the highest weight (ties: order of the header); the installation's language (PGHL_DEFAULT_LANG) when none. */
 export function pickLocale(header: string | string[] | undefined): UiLocale {
   const raw = (Array.isArray(header) ? header.join(',') : (header ?? '')).slice(0, 1000);
   const ranked = raw
@@ -31,7 +31,7 @@ export function pickLocale(header: string | string[] | undefined): UiLocale {
     .filter((x) => x.base && x.q > 0)
     .sort((a, b) => b.q - a.q || a.i - b.i);
   const hit = ranked.find((x) => isUiLocale(x.base));
-  return hit ? (hit.base as UiLocale) : DEFAULT;
+  return hit ? (hit.base as UiLocale) : defaultLang();
 }
 
 export const languageModule: Module = {
@@ -45,7 +45,7 @@ export const languageModule: Module = {
     };
 
     // /api/me answers with the saved language, so the app starts in it without another request.
-    app.services.meFields = [...(app.services.meFields ?? []), (user: { id: string }) => ({ lang: saved(user.id) })];
+    app.services.meFields = [...(app.services.meFields ?? []), (user: { id: string }) => ({ lang: saved(user.id), region: { currency: DEFAULT_CURRENCY, tax_rate: defaultTaxRate(), timezone: defaultTimezone() } })];
 
     router.get('/api/language', 'public', (ctx) => ({ lang: pickLocale(ctx.req.headers['accept-language']), locales: UI_LOCALES }));
 

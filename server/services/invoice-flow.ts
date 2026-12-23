@@ -1,3 +1,4 @@
+import { decimalPoint, defaultTaxRate, defaultTimezone, euroHome, homeCountry, ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str } from '../core/http.js';
@@ -63,7 +64,7 @@ export type Inv = Record<string, any> & {
   snapshot: DocSnapshot | null;
 };
 
-export const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? 'Europe/Berlin';
+export const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? defaultTimezone();
 export const billingSettings = (app: App, loc: string): Record<string, any> => app.location(loc)?.settings.invoices ?? {};
 
 export function parseInv(row: any): Inv {
@@ -109,7 +110,7 @@ export function sellerOf(app: App, loc: string): { seller: SellerParty; bank: Ba
       street: clip(s.street || a.street, 150),
       postal_code: clip(s.postal_code || a.postal_code, 20),
       city: clip(s.city || a.city, 80),
-      country: clip(s.country, 40) || 'DE',
+      country: clip(s.country, 40) || homeCountry(),
       email: clip(s.contact_email || L.email, 150),
       phone: clip(s.contact_phone || L.phone, 40),
       contact_name: clip(s.contact_name, 100),
@@ -117,7 +118,7 @@ export function sellerOf(app: App, loc: string): { seller: SellerParty; bank: Ba
       tax_number: clip(s.tax_number || (legacy && !legacyIsVat ? legacy : ''), 40),
       footer: clip(s.footer, 400),
     },
-    bank: { iban: String(s.iban ?? '').replace(/\s+/g, '').toUpperCase(), bic: String(s.bic ?? '').replace(/\s+/g, '').toUpperCase(), bank: clip(s.bank, 100) },
+    bank: { iban: String(s.iban ?? '').replace(/\s+/g, '').toUpperCase(), bic: String(s.bic ?? '').replace(/\s+/g, '').toUpperCase(), bank: clip(s.bank, 100), ...(euroHome() ? {} : { routing: String(s.routing ?? '').replace(/\D/g, '').slice(0, 9), account: String(s.account ?? '').replace(/[^\d]/g, '').slice(0, 17), account_type: s.account_type === 'savings' ? ('savings' as const) : ('checking' as const), pay_note: String(s.pay_note ?? '').trim().slice(0, 400) }) },
   };
 }
 
@@ -581,7 +582,7 @@ function remainderCredit(app: App, loc: string, orig: Inv, mode: TaxMode): { ite
   if (!rates.length || rates.some(([, n]) => n < 0)) throw new HttpError(409, 'Die bisherigen Gutschriften verteilen sich anders auf die Steuersätze als die Rechnung – bitte den Rest von Hand gutschreiben');
   const items: LineItem[] = rates.map(([rate, n]) => ({
     name: `Restbetrag zu ${orig.number}`,
-    description: rates.length > 1 ? `Anteil mit ${String(rate).replace('.', ',')} % USt.` : '',
+    description: rates.length > 1 ? `Anteil mit ${String(rate).replace('.', decimalPoint())} % USt.` : '',
     qty: 1,
     price_cents: n,
     tax_rate: rate,
@@ -631,7 +632,7 @@ export function createCreditNote(app: App, loc: string, invoiceId: string, input
   } else {
     const source = input.items !== undefined ? input.items : input.copy ? orig.items : undefined;
     if (!Array.isArray(source) || !source.length) throw bad('Bitte die gutzuschreibenden Positionen angeben');
-    items = cleanItems(source, orig.items[0]?.tax_rate ?? 19, mode).map((it, i) => {
+    items = cleanItems(source, orig.items[0]?.tax_rate ?? defaultTaxRate(), mode).map((it, i) => {
       if (it.qty <= 0) throw bad(`Position ${i + 1}: die Menge muss größer als 0 sein`);
       if (it.price_cents < 0) throw bad(`Position ${i + 1}: der Preis darf nicht negativ sein (die Gutschrift macht daraus den Abzug)`);
       return it;
@@ -734,7 +735,7 @@ export function recordPayment(app: App, loc: string, invoiceId: string, input: P
       const base = inv.total_cents - (inv.deducted_cents ?? 0);
       const allowed = skontoCents(base, Number(inv.skonto_percent));
       const until = skontoDeadline(ymd(inv.issued_at, tzOf(app, loc)), Number(inv.skonto_days));
-      if (ymd(paid_at, tzOf(app, loc)) > until) throw bad(`Die Skonto-Frist ist am ${until.split('-').reverse().join('.')} abgelaufen`);
+      if (ymd(paid_at, tzOf(app, loc)) > until) throw bad(`Die Skonto-Frist ist am ${ymdText(until)} abgelaufen`);
       skonto = Math.max(0, open - amount);
       if (skonto > allowed) throw bad('Der Abzug ist höher als das vereinbarte Skonto');
       if (skonto === 0) throw bad('Es wurde nichts abgezogen – ohne Skonto einfach den vollen Betrag erfassen');

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { bad, str } from '../core/http.js';
 import { addDaysYmd, ymdInTz, zonedToUtc } from '../core/time.js';
@@ -14,7 +15,7 @@ import { monthlyValue, tierPrices, tiersOf, type Tier } from './community-tiers.
  * welcome of new members (DM, post, onboarding checklist), segments of members and broadcasts to them.
  */
 
-const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
 
 // --- segments ----------------------------------------------------------------------------------------------------------------
 
@@ -51,7 +52,7 @@ export function cleanSegment(app: App, g: { id: string; location_id: string }, i
 }
 
 /** SQL for contacts of a group (not banned) who match a segment – `contacts` is the table the caller selects from. */
-export function segmentSql(app: App, groupId: string, segment: Segment = {}, tz = 'Europe/Berlin', at = new Date()): { sql: string; params: any[] } {
+export function segmentSql(app: App, groupId: string, segment: Segment = {}, tz = defaultTimezone(), at = new Date()): { sql: string; params: any[] } {
   const conds = ['m.group_id = ?', 'm.contact_id = contacts.id', 'm.location_id = contacts.location_id', 'm.banned_at IS NULL'];
   const params: any[] = [groupId];
   if (segment.min_level && segment.min_level > 1) (conds.push('m.level >= ?'), params.push(segment.min_level));
@@ -154,7 +155,7 @@ export function analytics(app: App, g: { id: string; location_id: string; name: 
   // Money: monthly recurring revenue (net) of paying memberships; trials are listed apart.
   const tiers = new Map<string, Tier>(tiersOf(app, g.id).map((t) => [t.id, t]));
   const live = db.all<{ tier_id: string | null; status: string; billing: string; joined_at: string | null }>(`SELECT tier_id, status, billing, joined_at FROM community_memberships WHERE group_id = ? AND status IN ('active','trialing','past_due')`, g.id);
-  let currency = 'EUR';
+  let currency = DEFAULT_CURRENCY;
   let mrr = 0;
   let trialMrr = 0;
   let oneTime = 0;

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { LocationRow, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, clampLimit, notFound, num, str, text, type Ctx } from '../core/http.js';
@@ -150,7 +151,7 @@ export const voiceOutboundModule: Module = {
     const settingsOf = (loc: string): Settings => ({ ...DEFAULTS, ...(parseJson(db.get('SELECT data FROM voice_ai_outbound_settings WHERE location_id = ?', loc), ['data'])?.data ?? {}) });
     const rowOf = (key: string | null | undefined) => (key ? db.get<Outbound>('SELECT * FROM voice_ai_outbound WHERE id = ?', key) : undefined);
     const callOf = (callId: string | null) => (callId ? db.get<any>('SELECT * FROM calls WHERE id = ?', callId) : undefined);
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
     /** Calls placed today (sub-account time zone) – what the daily limit counts. */
     const placedToday = (loc: string) => {
       const start = zonedToUtc(ymdInTz(new Date(), tzOf(loc)), '00:00', tzOf(loc)).toISOString();

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
@@ -83,7 +84,7 @@ export function withDay(orig: string | null | undefined, ymd: string, tz: string
 export const todayIn = (tz: string, at = new Date()) => ymdInTz(at, tz);
 /** Is a stored due date past? A date without a time is overdue the day after (in the zone), a timed one at its time. */
 export const isOverdue = (iso: string | null | undefined, tz: string, at = new Date()): boolean => !!iso && (isDateOnly(iso) ? iso.slice(0, 10) < todayIn(tz, at) : Date.parse(iso) < at.getTime());
-export const tzOf = (app: App, loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+export const tzOf = (app: App, loc: string) => app.location(loc)?.timezone || defaultTimezone();
 export { addDays };
 
 export function cleanPriority(v: unknown): number {

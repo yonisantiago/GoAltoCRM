@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../../../server/core/region';
 import { useState } from 'react';
 import { ago, api, d } from '../api';
 import { Badge, Check, Empty, Field, Input, Link, Modal, Select, Spinner, TagInput, Textarea, act, confirmAsk, useLoad } from '../ui';
@@ -590,7 +591,7 @@ function Coupons({ group, data }: { group: any; data: any }) {
           code: f.code,
           label: f.label,
           kind: f.kind,
-          ...(f.kind === 'percent' ? { percent_off: Number(f.value) } : { amount_off_cents: Math.round(Number(String(f.value).replace(',', '.')) * 100) }),
+          ...(f.kind === 'percent' ? { percent_off: Number(f.value) } : { amount_off_cents: Math.round(Number(String(f.value).replace(ALL, toDot)) * 100) }),
           duration: f.duration,
           months: Number(f.months),
           max_uses: f.max_uses === '' ? null : Number(f.max_uses),

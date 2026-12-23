@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, clampLimit, html, notFound, redirect, str, type Ctx, type RawResult } from '../core/http.js';
@@ -58,7 +59,7 @@ CREATE TABLE pay_accounts (
 );
 CREATE TABLE pay_sessions (
   id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, provider TEXT NOT NULL DEFAULT '', purpose TEXT NOT NULL, ref_id TEXT NOT NULL,
-  amount_cents INTEGER NOT NULL, gift_cents INTEGER NOT NULL DEFAULT 0, gift_card_id TEXT, currency TEXT NOT NULL DEFAULT 'EUR', description TEXT NOT NULL DEFAULT '',
+  amount_cents INTEGER NOT NULL, gift_cents INTEGER NOT NULL DEFAULT 0, gift_card_id TEXT, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', description TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open', provider_ref TEXT NOT NULL DEFAULT '', capture_ref TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', method TEXT NOT NULL DEFAULT '',
   refunded_cents INTEGER NOT NULL DEFAULT 0, received_cents INTEGER NOT NULL DEFAULT 0, meta TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL, paid_at TEXT, updated_at TEXT NOT NULL

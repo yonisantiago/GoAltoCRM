@@ -1,6 +1,7 @@
+import { decimalPoint, euroHome, withSign } from '../../../server/core/region';
 import { useState } from 'react';
 import { defaultInput } from '../../../server/services/calc-engine';
-import { EST_YEARS, SOLI_FREIGRENZE } from '../../../server/services/calc-tax';
+import { EST_YEARS, SOLI_FREIGRENZE, US_TAX } from '../../../server/services/calc-tax';
 import { Chk, N, NumList, Sec, Sel, T, useCalc } from './CalcKit';
 import { intlLocale, useT } from '../i18n';
 
@@ -11,7 +12,7 @@ import { intlLocale, useT } from '../i18n';
  */
 
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
-const pct = (v: number) => `${Math.round(v * 10) / 10}`.replace('.', ',');
+const pct = (v: number) => `${Math.round(v * 10) / 10}`.replace('.', decimalPoint());
 
 function Remove({ onClick, label, disabled }: { onClick: () => void; label: string; disabled?: boolean }) {
   return (
@@ -40,7 +41,7 @@ function Plans() {
     });
     setOpen([i + d]);
   };
-  const price = (v: number) => `${new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(v)} €`;
+  const price = (v: number) => withSign(new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(v));
   return (
     <>
       {plans.map((pl, i) => (
@@ -148,6 +149,7 @@ function PricingSection() {
   const t = useT('calc');
   return (
     <Sec title={t('Preismodell')} tour="calc-pricing" open hint={t('Tarife, Staffeln, Rabatt')}>
+      {euroHome() && (
       <Sel
         p="pricing.price_basis"
         label={t('Preise sind')}
@@ -156,6 +158,7 @@ function PricingSection() {
           ['gross', t('Brutto (inkl. USt)')],
         ]}
       />
+      )}
       <p className="muted small calc-note">{t('Pro Tarif: Grundpreis plus Stufenpreis je Einheit über den inklusiven hinaus, begrenzt durch den Deckel. Einheiten sind Standorte, Plätze oder Kunden-Accounts.')}</p>
       <Plans />
       <h4>{t('Jahreszahlung')}</h4>
@@ -204,8 +207,8 @@ function CustomersSection() {
         <N p="customers.avg_units" label={t('Ø Einheiten je Kunde')} unit={t('Stück')} />
         <N p="customers.churn" label={t('Kündigungen')} />
         <N p="customers.max_lifetime_months" label={t('Höchste Laufzeit')} />
-        <N p="customers.b2b_share" label={t('Geschäftskunden')} />
-        <N p="customers.eu_share" label={t('Kunden im EU-Ausland')} />
+        {euroHome() && <N p="customers.b2b_share" label={t('Geschäftskunden')} />}
+        {euroHome() && <N p="customers.eu_share" label={t('Kunden im EU-Ausland')} />}
       </div>
       <h4>{t('Verteilung der Einheiten')}</h4>
       <p className="muted small calc-note">{t('Genauer als ein Durchschnitt: Deckel und inklusive Einheiten wirken nicht linear. Leer lassen = alle Kunden haben den Durchschnitt.')}</p>
@@ -363,6 +366,46 @@ const EST_FIELDS: [string, string][] = [
   ['sub5', 'Reichensteuersatz: Abzug'],
 ];
 
+/** Taxes in the United States: sole proprietor / LLC on the personal return, or a C corporation. */
+function UsTaxSection() {
+  const t = useT('calc');
+  const { input } = useCalc();
+  const form = input.tax.legal_form;
+  return (
+    <Sec title={t('Steuern')} tour="calc-tax" hint={t('Bund und Bundesstaat – Schätzung')}>
+      <p className="calc-disclaimer-s">{t('Schätzung, keine Steuerberatung. Gerechnet mit den Sätzen des Bundes für {year}; Umsatzsteuer (Sales Tax), Gutschriften und Sonderfälle sind nicht enthalten.', { year: US_TAX.year })}</p>
+      <Sel
+        p="tax.legal_form"
+        label={t('Rechtsform')}
+        options={[
+          ['us_sole', t('Einzelunternehmen / LLC (private Steuererklärung)')],
+          ['us_corp', t('C Corporation')],
+          ['keine', t('Keine Steuern (Ergebnis vor Steuern)')],
+        ]}
+      />
+      {form === 'us_sole' && (
+        <>
+          <Chk p="tax.joint" label={t('Gemeinsame Steuererklärung (verheiratet)')} />
+          <Chk p="tax.us.qbi" label={t('20 % QBI-Abzug')} />
+          <div className="calc-grid-f">
+            <N p="tax.us.state_rate" label={t('Steuersatz des Bundesstaats')} />
+            <N p="tax.other_income" label={t('Weitere Einkünfte')} />
+            <N p="tax.deductions" label={t('Weitere Abzüge')} />
+            <N p="tax.vorsorge_monat" label={t('Kranken- und Altersvorsorge')} />
+          </div>
+        </>
+      )}
+      {form === 'us_corp' && (
+        <div className="calc-grid-f">
+          <N p="tax.us.state_rate" label={t('Steuersatz des Bundesstaats')} />
+          <N p="tax.us.distribution_pct" label={t('Ausschüttung an den Inhaber')} />
+          <N p="tax.us.dividend_rate" label={t('Steuer auf Dividenden')} />
+        </div>
+      )}
+    </Sec>
+  );
+}
+
 function TaxSection() {
   const t = useT('calc');
   const { input, set, update } = useCalc();
@@ -491,10 +534,10 @@ export function CalcInputs() {
     <div className="calc-sections" data-tour="calc-inputs">
       <PricingSection />
       <CustomersSection />
-      <VatSection />
+      {euroHome() && <VatSection />}
       <CostsSection />
       <FixedSection />
-      <TaxSection />
+      {euroHome() ? <TaxSection /> : <UsTaxSection />}
       <MatrixSection />
     </div>
   );

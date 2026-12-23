@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, notFound, num, str, type Ctx } from '../core/http.js';
@@ -639,7 +640,7 @@ export const communityModule: Module = {
       const e: Record<string, any> = { id: id(), location_id: ctx.locationId, group_id: g.id, title: '', description: '', link: '', ...eventFields({ title: b.title ?? '', ...b }), created_at: now(), updated_at: now() };
       db.insert('community_events', e);
       if (b.notify) {
-        const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+        const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
         const when = formatInTz(e.starts_at, tz, { weekday: 'short', year: undefined });
         const all = db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id).map((r) => r.contact_id);
         notify(app, g, all, { kind: 'event', text: `Neuer Termin: ${e.title} (${when})`, actor: ctx.user?.name ?? 'Team' });

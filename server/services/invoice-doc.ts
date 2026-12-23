@@ -3,6 +3,7 @@
  * values – no database. The same function renders drafts (previews) and finalised documents (PDF, HTML, e-invoice).
  */
 
+import { DEFAULT_CURRENCY, defaultTimezone } from '../core/region.js';
 import type { BankInfo, BuyerParty, DocSnapshot, SellerParty } from './einvoice-model.js';
 import { calcTotals, cleanYmd, sha256Hex, canonicalJson, ymd, type CreditType, type Deduction, type InvType, type LineItem, type Skonto, type TaxMode } from './invoice-model.js';
 
@@ -34,7 +35,7 @@ export interface ComposeInput {
 }
 
 export function composeSnapshot(i: ComposeInput): DocSnapshot {
-  const tz = i.tz ?? 'Europe/Berlin';
+  const tz = i.tz ?? defaultTimezone();
   const tax_mode = i.tax_mode ?? 'standard';
   const calc = i.calc ?? 'group';
   const issued_ymd = ymd(i.issued_at, tz);
@@ -51,7 +52,7 @@ export function composeSnapshot(i: ComposeInput): DocSnapshot {
     issued_at: i.issued_at,
     issued_ymd,
     due_ymd: i.due_at ? ymd(i.due_at, tz) : '',
-    currency: i.currency ?? 'EUR',
+    currency: i.currency ?? DEFAULT_CURRENCY,
     title: i.title ?? '',
     notes: i.notes ?? '',
     tax_mode,

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useEffect, useState } from 'react';
 import { Icon, type IconName } from '../icons';
 import { api, currentLocation, dt, name } from '../api';
@@ -304,7 +305,7 @@ export function TelephonySettings() {
   if (!s) return <Spinner />;
   const set = (p: any) => setS({ ...s, ...p });
   const setDay = (k: string, p: any) => set({ hours: { ...s.hours, [k]: { ...s.hours[k], ...p } } });
-  const tz = session.locations.find((l) => l.id === session.locationId)?.timezone ?? 'Europe/Berlin';
+  const tz = session.locations.find((l) => l.id === session.locationId)?.timezone ?? defaultTimezone();
   const save = async () => {
     const { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, greeting, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_announce_text, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail } = s;
     const r = await act(

@@ -1,3 +1,4 @@
+import { euroHome, routingOk } from '../core/region.js';
 import { existsSync, readFileSync } from 'node:fs';
 import type { Module, App } from '../core/app.js';
 import { HttpError, bad, notFound, str, type RawResult } from '../core/http.js';
@@ -173,6 +174,20 @@ export function cleanInvoiceSettings(app: App, loc: string, b: Record<string, an
     const v = String(b.contact_email ?? '').trim();
     if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw bad('E-Mail des Ansprechpartners: bitte eine gültige Adresse angeben');
     out.contact_email = v;
+  }
+  if (!euroHome()) {
+    if (b.routing !== undefined) {
+      const v = String(b.routing ?? '').replace(/\D/g, '');
+      if (v && !routingOk(v)) throw bad('Die Bankleitzahl (Routing Number) ist ungültig – sie hat neun Ziffern und eine Prüfziffer');
+      out.routing = v;
+    }
+    if (b.account !== undefined) {
+      const v = String(b.account ?? '').replace(/[\s-]/g, '');
+      if (v && !/^\d{4,17}$/.test(v)) throw bad('Die Kontonummer fehlt oder ist ungültig (4 bis 17 Stellen)');
+      out.account = v;
+    }
+    if (b.account_type !== undefined) out.account_type = b.account_type === 'savings' ? 'savings' : 'checking';
+    if (b.pay_note !== undefined) out.pay_note = String(b.pay_note ?? '').trim().slice(0, 400);
   }
   if (b.iban !== undefined) {
     const v = normalizeIban(b.iban);

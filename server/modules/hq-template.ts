@@ -1,5 +1,6 @@
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
+import { defaultLang } from '../core/region.js';
 import { id, now } from '../core/util.js';
 import { HQ_TEMPLATE, type BuiltinTemplate, type TemplateExtras } from '../services/hq-template.js';
 import { packWidgets } from '../services/report-templates.js';
@@ -101,7 +102,8 @@ export const hqTemplateModule: Module = {
   ],
   register(app) {
     const { db, router } = app;
-    app.services.builtinTemplates = [...templatesOf(app), HQ_TEMPLATE];
+    // The package sells and runs the original German HyperLevel Cloud (its plans, prices and texts): only for German installations.
+    app.services.builtinTemplates = [...templatesOf(app), ...(defaultLang() === 'de' ? [HQ_TEMPLATE] : [])];
 
     const applied = (locationId: string, templateId: string) => db.get<{ created_at: string }>('SELECT created_at FROM template_applications WHERE location_id = ? AND template_id = ? ORDER BY created_at DESC LIMIT 1', locationId, templateId)?.created_at ?? null;
     const find = (tid: string) => {

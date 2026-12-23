@@ -1,3 +1,4 @@
+import { ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { bad, notFound, num, str } from '../core/http.js';
 import { addDaysYmd, zonedToUtc } from '../core/time.js';
@@ -588,7 +589,7 @@ export function announceCreated(app: App, t: TaskOut, actor: Actor, opts: { auto
 function notifyAssigned(app: App, t: TaskOut, userIds: string[], actor: Actor) {
   for (const u of userIds) {
     if (u === actor.id) continue;
-    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'assigned', title: `Neue Aufgabe für dich: ${t.title}`, body: `${actor.name} hat dir eine Aufgabe zugewiesen${t.due_at ? ` · fällig ${t.due_at.slice(0, 10).split('-').reverse().join('.')}` : ''}`, taskId: t.id, projectId: t.project_id, ref: `assigned:${t.id}:${u}` });
+    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'assigned', title: `Neue Aufgabe für dich: ${t.title}`, body: `${actor.name} hat dir eine Aufgabe zugewiesen${t.due_at ? ` · fällig ${ymdText(t.due_at.slice(0, 10))}` : ''}`, taskId: t.id, projectId: t.project_id, ref: `assigned:${t.id}:${u}` });
   }
 }
 

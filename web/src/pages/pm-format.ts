@@ -1,5 +1,6 @@
 /** Dates, durations and money of the planner – pure helpers (no React, no browser APIs), unit-tested in tests/pm-web.test.ts.
  * Texts and formats follow the UI language (German texts are message ids of the pm catalog). */
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { getLocale, intlLocale, tr } from '../i18n';
 import { SOURCE_LOCALE } from '../i18n/registry';
 
@@ -102,7 +103,7 @@ export const fmtHours = (seconds: number) => {
 };
 /** "1:30", "1,5", "90m", "2h", "45" (minutes) → minutes; null when it is not a duration. */
 export function parseDuration(text: string): number | null {
-  const t = text.trim().toLowerCase().replace(',', '.');
+  const t = text.trim().toLowerCase().replace(ALL, toDot);
   if (!t) return null;
   let m = /^(\d+):(\d{1,2})$/.exec(t);
   if (m) return Number(m[1]) * 60 + Number(m[2]);
@@ -115,8 +116,8 @@ export function parseDuration(text: string): number | null {
   return null;
 }
 export const eurosToCents = (v: string): number | null => {
-  const n = Number(v.replace(',', '.'));
+  const n = Number(v.replace(ALL, toDot));
   return v.trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
 /** For an input field: "12,5" in German (as before), "12.5" in English – eurosToCents reads both. */
-export const centsToEuros = (c: number | null | undefined) => (c || c === 0 ? (getLocale() === SOURCE_LOCALE ? String(c / 100).replace('.', ',') : String(c / 100)) : '');
+export const centsToEuros = (c: number | null | undefined) => (c || c === 0 ? (getLocale() === SOURCE_LOCALE ? String(c / 100).replace('.', decimalPoint()) : String(c / 100)) : '');

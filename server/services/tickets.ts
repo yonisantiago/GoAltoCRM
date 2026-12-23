@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, notFound, num, str } from '../core/http.js';
@@ -85,7 +86,7 @@ export function setHelpdeskState(app: App, locationId: string, patch: Record<str
 }
 
 export function workCalendar(app: App, locationId: string, s = loadHelpdeskSettings(app, locationId)): WorkCalendar {
-  return { hours: s.business_hours, tz: validTz(app.location(locationId)?.timezone || 'Europe/Berlin'), holidays: s.holidays };
+  return { hours: s.business_hours, tz: validTz(app.location(locationId)?.timezone || defaultTimezone()), holidays: s.holidays };
 }
 
 // --- people & pipelines -------------------------------------------------------------------

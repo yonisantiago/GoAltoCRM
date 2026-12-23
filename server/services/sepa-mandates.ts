@@ -2,10 +2,13 @@ import type { App } from '../core/app.js';
 import { HttpError, bad, notFound } from '../core/http.js';
 import { ymdInTz } from '../core/time.js';
 import { id, now, token } from '../core/util.js';
+import { achHome, bankSay, placeLine } from '../core/region.js';
+import { achKey, authorizationText } from './ach.js';
+import { centsToMoney } from '../core/util.js';
 import { getContact, logActivity } from './contacts.js';
 import { sellerOf } from './invoice-flow.js';
 import {
-  DEFAULT_SETTINGS,
+  defaultSettings,
   KIND_LABELS,
   NON_EEA,
   SCHEME_LABELS,
@@ -27,6 +30,7 @@ import {
   normalizeBic,
   refCheck,
   textHash,
+  schemeLabel,
   type MandateKind,
   type MandateStatus,
   type Scheme,
@@ -45,11 +49,11 @@ const clip = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').tri
 
 export function settingsOf(app: App, loc: string): SepaSettings {
   const row = app.db.get<{ data: string }>('SELECT data FROM sepa_settings WHERE location_id = ?', loc);
-  if (!row) return { ...DEFAULT_SETTINGS };
+  if (!row) return defaultSettings();
   try {
-    return cleanSettings(JSON.parse(row.data), DEFAULT_SETTINGS);
+    return cleanSettings(JSON.parse(row.data), defaultSettings());
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return defaultSettings();
   }
 }
 
@@ -67,6 +71,7 @@ export function saveSettings(app: App, loc: string, patch: Record<string, any>):
 export interface Creditor {
   name: string;
   address: string;
+  contact: string;
   creditor_id: string;
   iban: string;
   bic: string;
@@ -77,10 +82,11 @@ export interface Creditor {
 /** Who collects: the SEPA settings, falling back to sender and bank of the invoice settings. */
 export function creditorOf(app: App, loc: string, s: SepaSettings = settingsOf(app, loc)): Creditor {
   const { seller, bank } = sellerOf(app, loc);
-  const iban = s.iban || bank.iban;
+  const iban = s.iban || (achHome() ? achKey(bank) : bank.iban);
   const out: Creditor = {
     name: s.creditor_name || seller.name,
-    address: [seller.street, [seller.postal_code, seller.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    address: [seller.street, placeLine(seller.postal_code, seller.city)].filter(Boolean).join(', '),
+    contact: [seller.email, seller.phone].filter(Boolean).join(', '),
     creditor_id: s.creditor_id,
     iban,
     bic: s.iban ? s.bic : s.bic || bank.bic,
@@ -89,7 +95,7 @@ export function creditorOf(app: App, loc: string, s: SepaSettings = settingsOf(a
   if (!out.creditor_id) out.problems.push('Gläubiger-ID fehlt (SEPA → Einstellungen)');
   else if (!creditorIdCheck(out.creditor_id).valid) out.problems.push('Die Gläubiger-ID ist ungültig');
   const i = ibanInfo(iban);
-  if (!i.ok) out.problems.push(iban ? `Empfänger-Konto: ${i.reason}` : 'Empfänger-IBAN fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)');
+  if (!i.ok) out.problems.push(iban ? `Empfänger-Konto: ${i.reason}` : achHome() ? 'Eigenes Bankkonto fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)' : 'Empfänger-IBAN fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)');
   if (!out.name) out.problems.push('Name des Zahlungsempfängers fehlt');
   return out;
 }
@@ -162,7 +168,7 @@ export function mandateOut(app: App, m: MandateRow, opts: { today?: string; full
     contact: c ? { id: m.contact_id, name: [c.first_name, c.last_name].filter(Boolean).join(' ') || c.company || c.email || 'Kontakt', company: c.company ?? '', email: c.email ?? '' } : null,
     reference: m.reference,
     scheme: m.scheme,
-    scheme_label: SCHEME_LABELS[m.scheme] ?? m.scheme,
+    scheme_label: schemeLabel(m.scheme),
     kind: m.kind,
     kind_label: KIND_LABELS[m.kind] ?? m.kind,
     status,
@@ -216,6 +222,9 @@ function takeReference(app: App, loc: string, raw: unknown, s: SepaSettings): st
 }
 
 export interface AccountInput {
+  routing?: unknown;
+  account?: unknown;
+  account_type?: unknown;
   holder?: unknown;
   iban?: unknown;
   bic?: unknown;
@@ -228,6 +237,7 @@ export interface AccountInput {
 /** Holder, IBAN, optional BIC and address of the debtor – validated (BIC and town/country are mandatory outside the EEA). */
 export function cleanAccount(i: AccountInput): { holder: string; iban: string; bic: string; street: string; postal_code: string; city: string; country: string } {
   const holder = clip(i.holder, 70);
+  if (achHome()) i = { ...i, iban: i.iban || achKey(i as Record<string, unknown>), bic: '', country: i.country || 'US' };
   if (!holder) throw bad('Bitte den Namen des Kontoinhabers angeben');
   const info = ibanInfo(i.iban);
   if (!info.ok) throw bad(info.reason!);
@@ -247,8 +257,20 @@ function contactOrFail(app: App, loc: string, contactId: unknown) {
   return c;
 }
 
-const textFor = (app: App, loc: string, s: SepaSettings, ref: string, scheme: Scheme, kind: MandateKind) => {
+export const textFor = (app: App, loc: string, s: SepaSettings, ref: string, scheme: Scheme, kind: MandateKind) => {
   const cr = creditorOf(app, loc, s);
+  if (achHome())
+    return authorizationText({
+      name: cr.name,
+      address: cr.address,
+      contact: cr.contact,
+      company_id: cr.creditor_id || '–',
+      reference: ref,
+      business: scheme === 'B2B',
+      single: kind === 'OOFF',
+      notice_days: s.prenotify_days,
+      return_fee: s.return_fee_cents ? centsToMoney(s.return_fee_cents, 'USD') : '',
+    });
   return mandateText({ creditor_name: cr.name, creditor_address: cr.address, creditor_id: cr.creditor_id || '(Gläubiger-ID folgt)', reference: ref, scheme, kind, prenotify_days: s.prenotify_days });
 };
 
@@ -285,7 +307,7 @@ export function createMandate(app: App, loc: string, body: Record<string, any>, 
     updated_at: t,
   };
   app.db.insert('sepa_mandates', row);
-  logActivity(app, loc, c.id, 'sepa.mandate', `SEPA-Mandat ${ref} erfasst (${SCHEME_LABELS[scheme]}, ${KIND_LABELS[kind].toLowerCase()})`);
+  logActivity(app, loc, c.id, 'sepa.mandate', bankSay(`SEPA-Mandat ${ref} erfasst (${SCHEME_LABELS[scheme]}, ${KIND_LABELS[kind].toLowerCase()})`, `ACH authorization ${ref} recorded`, `Autorización ACH ${ref} registrada`));
   app.events.emit(loc, 'sepa.mandate_signed', { contactId: c.id, mandate: { id: row.id, reference: ref, scheme, kind, source: row.source } });
   return mustMandate(app, loc, row.id);
 }
@@ -318,7 +340,7 @@ export function requestMandate(app: App, loc: string, body: Record<string, any>,
     updated_at: t,
   };
   app.db.insert('sepa_mandates', row);
-  logActivity(app, loc, c.id, 'sepa.mandate', `Online-SEPA-Mandat ${ref} angefordert`);
+  logActivity(app, loc, c.id, 'sepa.mandate', bankSay(`Online-SEPA-Mandat ${ref} angefordert`, `Online ACH authorization ${ref} requested`, `Autorización ACH en línea ${ref} solicitada`));
   return mustMandate(app, loc, row.id);
 }
 
@@ -352,7 +374,7 @@ export function signOnline(app: App, m: MandateRow, input: SignInput, proof: { i
   ).changes;
   if (!changed) throw new HttpError(409, 'Dieses Mandat wurde schon erteilt');
   const out = mustMandate(app, loc, m.id);
-  if (out.contact_id) logActivity(app, loc, out.contact_id, 'sepa.mandate', `SEPA-Mandat ${out.reference} online erteilt (${maskIban(out.iban)})`);
+  if (out.contact_id) logActivity(app, loc, out.contact_id, 'sepa.mandate', bankSay(`SEPA-Mandat ${out.reference} online erteilt (${maskIban(out.iban)})`, `ACH authorization ${out.reference} given online (${maskIban(out.iban)})`, `Autorización ACH ${out.reference} otorgada en línea (${maskIban(out.iban)})`));
   app.events.emit(loc, 'sepa.mandate_signed', { contactId: out.contact_id, mandate: { id: out.id, reference: out.reference, scheme: out.scheme, kind: out.kind, source: 'online' } });
   return out;
 }
@@ -383,7 +405,7 @@ export function endMandate(app: App, loc: string, mandateId: string, status: 're
   if (['revoked', 'used', 'final'].includes(m.status) && status === 'revoked') throw new HttpError(409, 'Dieses Mandat ist schon beendet');
   const t = now();
   app.db.run(`UPDATE sepa_mandates SET status = ?, ended_at = ?, end_reason = ?, capture_token = CASE WHEN ? = 'revoked' THEN NULL ELSE capture_token END, updated_at = ? WHERE id = ?`, status, t, clip(reason, 300), status, t, m.id);
-  if (m.contact_id) logActivity(app, loc, m.contact_id, 'sepa.mandate', `SEPA-Mandat ${m.reference} ${status === 'revoked' ? 'widerrufen' : 'gesperrt'}${reason ? `: ${clip(reason, 120)}` : ''}`);
+  if (m.contact_id) logActivity(app, loc, m.contact_id, 'sepa.mandate', `${bankSay(`SEPA-Mandat ${m.reference} ${status === 'revoked' ? 'widerrufen' : 'gesperrt'}`, `ACH authorization ${m.reference} ${status === 'revoked' ? 'revoked' : 'blocked'}`, `Autorización ACH ${m.reference} ${status === 'revoked' ? 'revocada' : 'bloqueada'}`)}${reason ? `: ${clip(reason, 120)}` : ''}`);
   return mustMandate(app, loc, m.id);
 }
 
@@ -397,6 +419,7 @@ export function reactivateMandate(app: App, loc: string, mandateId: string): Man
 
 /** Marks active mandates as expired once 36 months passed without a collection (one statement for all sub-accounts). */
 export function expireSweep(app: App, todayUtc: string): number {
+  if (achHome()) return 0;
   const cutoff = (() => {
     const [y, mo, d] = todayUtc.split('-').map(Number);
     return new Date(Date.UTC(y - 3, mo - 1, d)).toISOString().slice(0, 10);

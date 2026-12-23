@@ -96,7 +96,6 @@ export default {
   'Alle Bereiche anzeigen ({n} ausgeblendet)': 'Mostrar todas las áreas ({n} ocultas)',
   'Alle Bereiche anzeigen ({n})': 'Mostrar todas las áreas ({n})',
   Darstellung: 'Apariencia',
-  'Darstellung anpassen': 'Personalizar apariencia',
   // project switcher, command palette
   Idee: 'Idea',
   'In Entwicklung': 'En desarrollo',
@@ -212,4 +211,18 @@ export default {
   'Demo öffnen': 'Abrir demo',
   'Felder ausfüllen': 'Rellena los campos',
   'Version dieser Installation': 'Versión de esta instalación',
+  Quellcode: 'Código fuente',
+  // quick look (theme/QuickLook.tsx)
+  'Zu Hell wechseln': 'Cambiar a modo claro',
+  'Zu Dunkel wechseln': 'Cambiar a modo oscuro',
+  'Farben und Darstellung': 'Colores y apariencia',
+  'Hell oder Dunkel': 'Claro u oscuro',
+  'Hell': 'Claro',
+  'Dunkel': 'Oscuro',
+  'System': 'Sistema',
+  'Farbpalette': 'Paleta de colores',
+  'Akzentfarbe': 'Color de acento',
+  'Automatisch': 'Automático',
+  'Alle Darstellungsoptionen': 'Todas las opciones de apariencia',
+  'Bankzahlungen (ACH)': 'Pagos bancarios',
 } satisfies Catalog;

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound } from '../core/http.js';
@@ -74,7 +75,7 @@ export const getQuote = (app: App, loc: string, qid: string): QuoteRow | undefin
 export const quoteByToken = (app: App, tok: string): QuoteRow | undefined => parse(app.db.get('SELECT * FROM deal_quotes WHERE public_token = ?', tok));
 
 export const quoteUrl = (app: App, q: Pick<QuoteRow, 'public_token'>) => `${app.baseUrl()}/q/${q.public_token}`;
-const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? 'Europe/Berlin';
+const tzOf = (app: App, loc: string) => app.location(loc)?.timezone ?? defaultTimezone();
 const todayOf = (app: App, loc: string) => ymdInTz(new Date(), tzOf(app, loc));
 
 const asHttp = <T>(fn: () => T): T => {
@@ -121,7 +122,7 @@ export function createQuote(app: App, loc: string, dealId: string, o: { userId?:
     number: '',
     title: String(o.title ?? '').trim().slice(0, 200) || deal.name || 'Angebot',
     status: 'draft',
-    currency: deal.currency || 'EUR',
+    currency: deal.currency || DEFAULT_CURRENCY,
     tax_mode: settings.tax_mode,
     intro: '',
     terms: '',
@@ -224,7 +225,7 @@ const totalsOut = (t: SalesTotals) => ({ list_cents: t.list_cents, discount_cent
 export function dueOnAccept(q: Pick<QuoteRow, 'payment' | 'tax_mode' | 'doc'>, totals: SalesTotals): { kind: 'deposit' | 'full'; label: string; total_cents: number; net_cents: number } | null {
   if (q.payment.mode === 'full') return { kind: 'full', label: 'Gesamtbetrag', total_cents: totals.total_cents, net_cents: totals.subtotal_cents };
   if (q.payment.mode !== 'deposit') return null;
-  const label = q.payment.type === 'percent' ? `Anzahlung ${String(q.payment.value).replace('.', ',')} %` : 'Anzahlung';
+  const label = q.payment.type === 'percent' ? `Anzahlung ${String(q.payment.value).replace('.', decimalPoint())} %` : 'Anzahlung';
   const d = depositLines(totals, q.payment, label, q.tax_mode);
   return { kind: 'deposit', label, total_cents: d.totals.total_cents, net_cents: d.totals.subtotal_cents };
 }
@@ -447,7 +448,7 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
       items: quoteDocItems(q.doc, selection),
       currency: q.currency,
       tax_mode: q.tax_mode,
-      notes: [q.terms.trim(), `Angenommen am ${new Date().toLocaleDateString('de-DE', { timeZone: location.timezone })} von ${name}.`].filter(Boolean).join('\n\n'),
+      notes: [q.terms.trim(), `Angenommen am ${new Date().toLocaleDateString(contentLocale(), { timeZone: location.timezone })} von ${name}.`].filter(Boolean).join('\n\n'),
     });
     const contract = createSignedContract(app, { locationId: loc, contactId: q.contact_id, title: `Angebot ${q.number}: ${q.title}`, content: text, signerName: name, signature: input.signature, ip: input.ip, userAgent: input.userAgent });
     app.db.run(`UPDATE invoices SET status = 'accepted', sent_at = COALESCE(sent_at, ?), updated_at = ? WHERE id = ?`, now(), now(), estimate.id);

@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import type { App } from '../core/app.js';
 import { HttpError } from '../core/http.js';
@@ -86,7 +87,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
     plural: 'Wiki-Seiten',
     area: 'wiki',
     volatile: ['updated_at', 'version', 'updated_by', 'updated_by_name', 'text', 'position', 'kb_version'],
-    fields: { title: F('Titel'), body: F('Inhalt', (v) => `${String(v ?? '').length.toLocaleString('de-DE')} Zeichen`), icon: F('Symbol'), trashed_at: F('Im Papierkorb seit', 'datetime') },
+    fields: { title: F('Titel'), body: F('Inhalt', (v) => `${String(v ?? '').length.toLocaleString(contentLocale())} Zeichen`), icon: F('Symbol'), trashed_at: F('Im Papierkorb seit', 'datetime') },
     snapshot(id, ctx) {
       const row = db.get<Row>('SELECT id, location_id, space_id, parent_id, position, title, icon, body, trashed_at FROM wiki_pages WHERE id = ?' + (ctx?.locationId ? ' AND location_id = ?' : ''), id, ...(ctx?.locationId ? [ctx.locationId] : []));
       return row ? { v: 1, entity: 'wiki_pages', id, row: encodeRow(row) } : null;

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Module } from '../core/app.js';
@@ -11,6 +12,7 @@ import { actorOf, asUser, isBot, teamUsers } from '../services/collab-actor.js';
 import { registerCardKind, resolveEmbeds, type EmbedCard } from '../services/collab-cards.js';
 import { createFts } from '../services/collab-fts.js';
 import { CARD_KINDS, extractRefs, firstHeading, htmlToMarkdown, lineDiff, markdownToText, portableMarkdown, renderMarkdown, renderChat, taskCount, toggleTask } from '../services/wiki-markdown.js';
+import { teamStarter } from '../i18n/starter.js';
 import { WIKI_TEMPLATES, fillTemplate, templateByKey } from '../services/wiki-templates.js';
 import { dataLang, localizeData } from '../i18n/data.js';
 import { WIKI_TEMPLATE_TEXTS } from '../i18n/data/templates-wiki.js';
@@ -199,7 +201,7 @@ export const wikiModule: Module = {
         subtitle: p.text.replace(/\s+/g, ' ').slice(0, 140),
         badge: { text: s.name, tone: 'blue' },
         fields: [
-          ['Zuletzt geändert', new Date(p.updated_at).toLocaleString('de-DE', { timeZone: a.location(ctx.locationId)?.timezone || 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
+          ['Zuletzt geändert', new Date(p.updated_at).toLocaleString(contentLocale(), { timeZone: a.location(ctx.locationId)?.timezone || defaultTimezone(), day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
           ['Von', p.updated_by_name || '–'],
         ],
         url: `/app/wiki/${p.id}`,
@@ -288,7 +290,7 @@ export const wikiModule: Module = {
       const probe: Record<string, string> = { contact: '/api/contacts', company: '/api/companies', deal: '/api/opportunities', task: '/api/tasks', ticket: '/api/tickets', pipeline: '/api/opportunities', canvas: '/api/canvas', doc: '/api/docs', wiki: '/api/wiki' };
       if (!probe[kind]) return [];
       if (!areaAllowed(app, ctx, probe[kind])) throw new HttpError(403, 'Kein Zugriff auf diesen Bereich');
-      const eurFmt = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
+      const eurFmt = (v: number) => new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: DEFAULT_CURRENCY, maximumFractionDigits: 0 }).format(v || 0);
       switch (kind) {
         case 'contact':
           return db
@@ -371,9 +373,9 @@ export const wikiModule: Module = {
       const b = ctx.body ?? {};
       const spaceId = str(b.space_id, 'Bereich', { required: true, max: 40 });
       const { space } = loadSpace(app, ctx, spaceId, 'edit');
-      const tpl = b.template ? templateByKey(String(b.template)) : undefined;
+      const tpl = b.template ? teamStarter(ctx, templateByKey(String(b.template))) : undefined;
       if (b.template && !tpl) throw bad('Unbekannte Vorlage');
-      const vars = { datum: new Date().toLocaleDateString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }), autor: actorOf(app, ctx).name, projekt: app.location(ctx.locationId)?.name ?? '' };
+      const vars = { datum: new Date().toLocaleDateString(contentLocale(), { timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone(), day: '2-digit', month: '2-digit', year: 'numeric' }), autor: actorOf(app, ctx).name, projekt: app.location(ctx.locationId)?.name ?? '' };
       const page = createPage(app, ctx, {
         spaceId: space.id,
         parentId: b.parent_id || null,

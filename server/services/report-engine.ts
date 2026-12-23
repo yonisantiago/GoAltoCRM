@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, decimalPoint } from '../core/region.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Db, Param } from '../core/db.js';
 import { addDaysYmd, localDayStart, tzOffsetMinutes, ymdInTz, zonedToUtc } from '../core/time.js';
@@ -888,14 +889,14 @@ export function fieldValues(rc: RunContext, sourceKey: string, fieldKey: string,
 
 // --- output -------------------------------------------------------------------------------------
 
-const nf = (digits: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+const nf = (digits: number) => new Intl.NumberFormat(contentLocale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
 /** de-DE display of a measure value. */
 export function formatValue(v: number | null | undefined, format: Format): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '–';
   switch (format) {
     case 'money':
-      return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
+      return new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: DEFAULT_CURRENCY, maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
     case 'percent':
       return `${nf(1).format(v)} %`;
     case 'days':
@@ -920,7 +921,7 @@ const csvCell = (raw: string) => {
   const v = csvSafe(raw);
   return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 };
-const csvNum = (v: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', ','));
+const csvNum = (v: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', decimalPoint()));
 
 /** CSV for Excel (semicolon, decimal comma, BOM). */
 export function toCsv(r: ReportResult): string {

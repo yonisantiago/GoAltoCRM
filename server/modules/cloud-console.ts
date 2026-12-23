@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, str, text } from '../core/http.js';
 import { csvSafe, toCsv } from '../core/csv.js';
@@ -162,7 +163,7 @@ export const cloudConsoleModule: Module = {
       const list = rows().map(tenantOut);
       const csv = toCsv([
         ['Firma', 'E-Mail', 'Tarif', 'Intervall', 'Status', 'Abrechnung', 'MRR (EUR)', 'Testphase bis', 'Laufzeit bis', 'Geschenkt', 'Angelegt'],
-        ...list.map((r) => [csvSafe(r.name), csvSafe(r.email), r.plan_name, r.interval === 'year' ? 'jährlich' : 'monatlich', r.phase_label, r.stripe ? 'Stripe' : 'manuell', (r.mrr_cents / 100).toFixed(2).replace('.', ','), fmtDay(r.trial_end), fmtDay(r.current_period_end), r.comped ? 'ja' : 'nein', fmtDay(r.created_at)]),
+        ...list.map((r) => [csvSafe(r.name), csvSafe(r.email), r.plan_name, r.interval === 'year' ? 'jährlich' : 'monatlich', r.phase_label, r.stripe ? 'Stripe' : 'manuell', (r.mrr_cents / 100).toFixed(2).replace('.', decimalPoint()), fmtDay(r.trial_end), fmtDay(r.current_period_end), r.comped ? 'ja' : 'nein', fmtDay(r.created_at)]),
       ]);
       const r = text(`﻿${csv}`, 'text/csv; charset=utf-8');
       r.headers['content-disposition'] = `attachment; filename="cloud-kunden-${new Date().toISOString().slice(0, 10)}.csv"`;

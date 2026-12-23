@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, d } from '../api';
 import { Icon } from '../icons';
@@ -564,7 +565,7 @@ function HrSettings({ onChange }: { onChange: () => void }) {
   const set = (k: string) => (v: any) => setF((x: any) => ({ ...x, [k]: v }));
   const canEdit = s.data.can_edit_sensitive_users;
   const save = async () => {
-    const body: any = { default_state: f.default_state, default_vacation_days: Number(f.default_vacation_days.replace(',', '.')), carryover_expiry: f.carryover_expiry, carryover_max_days: f.carryover_max_days === '' ? null : Number(f.carryover_max_days.replace(',', '.')), sick_auto_approve: f.sick_auto_approve };
+    const body: any = { default_state: f.default_state, default_vacation_days: Number(f.default_vacation_days.replace(ALL, toDot)), carryover_expiry: f.carryover_expiry, carryover_max_days: f.carryover_max_days === '' ? null : Number(f.carryover_max_days.replace(ALL, toDot)), sick_auto_approve: f.sick_auto_approve };
     if (canEdit) body.sensitive_user_ids = f.sensitive_user_ids;
     if (await act(() => api.put('/api/hr/settings', body), tx('Gespeichert'))) (void s.reload(), onChange());
   };

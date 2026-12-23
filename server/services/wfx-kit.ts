@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { lookup, render } from '../core/template.js';
 import type { ActionOutcome, ActionResult, FlowCtx, RunState } from './workflow-engine.js';
@@ -212,7 +213,7 @@ export function requireText(v: unknown, label: string): string {
 }
 
 /** The sub-account's time zone. */
-export const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+export const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
 
 /** `def`s of one module as the registry shapes the engine and the editor use. */
 export function registerActions(app: App, defs: ActionDef[]) {

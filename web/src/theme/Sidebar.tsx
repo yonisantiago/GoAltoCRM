@@ -7,6 +7,7 @@ import { ChatBadge } from '../pages/collab-badge';
 import { ProjectSwitcher, toggleFav, useFavs } from '../nav';
 import { useT } from '../i18n';
 import { LanguageMenu } from '../i18n/LanguageMenu';
+import { ModeToggle, PaletteMenu } from './QuickLook';
 import { peersByRoute, usePresence } from '../presence/store';
 import type { Session } from '../session';
 import { BASE, act, navigate } from '../ui';
@@ -340,9 +341,8 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
             <span className="side-avatar" title={session.user.name} {...tipFor(session.user.name)}>
               {initial}
             </span>
-            <button className="side-iconbtn" onClick={() => navigate('settings/appearance')} aria-label={t('Darstellung')} {...tipFor(t('Darstellung'))}>
-              <Icon name="palette" size={17} />
-            </button>
+            <ModeToggle tip={tipFor} />
+            <PaletteMenu tip={tipFor} />
             <LanguageMenu tip={tipFor} />
             <button className="side-iconbtn" onClick={() => void logout()} aria-label={t('Abmelden')} {...tipFor(t('Abmelden'))}>
               <Icon name="logout" size={17} />
@@ -355,9 +355,8 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
                 {session.user.name}
               </span>
               <LanguageMenu />
-              <button className="side-iconbtn" onClick={() => navigate('settings/appearance')} aria-label={t('Darstellung anpassen')} title={t('Darstellung anpassen')} data-tour="nav-appearance">
-                <Icon name="palette" size={17} />
-              </button>
+              <ModeToggle />
+              <PaletteMenu />
             </div>
             <a
               href="#"

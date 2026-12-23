@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
@@ -155,7 +156,7 @@ const cleanIcon = (v: unknown) => {
 };
 const cleanBody = (v: unknown) => {
   const s = String(v ?? '').replace(/\r\n?/g, '\n');
-  if (s.length > MAX_SOURCE) throw bad(`Die Seite ist zu lang (höchstens ${MAX_SOURCE.toLocaleString('de-DE')} Zeichen)`);
+  if (s.length > MAX_SOURCE) throw bad(`Die Seite ist zu lang (höchstens ${MAX_SOURCE.toLocaleString(contentLocale())} Zeichen)`);
   return s;
 };
 export { cleanTitle, cleanBody, cleanIcon };
@@ -335,7 +336,7 @@ export function purgeIds(app: App, pageIds: string[]) {
 export function restoreVersion(app: App, ctx: Ctx, page: PageRow, space: SpaceRow, versionId: string): PageRow {
   const v = app.db.get<any>('SELECT * FROM wiki_versions WHERE id = ? AND page_id = ?', versionId, page.id);
   if (!v) throw notFound('Version nicht gefunden');
-  const label = `Wiederhergestellt aus Version vom ${new Date(v.saved_at).toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`;
+  const label = `Wiederhergestellt aus Version vom ${new Date(v.saved_at).toLocaleString(contentLocale(), { timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone() })}`;
   return updatePage(app, ctx, page, space, { title: v.title, body: v.body }, { force: true, note: label });
 }
 

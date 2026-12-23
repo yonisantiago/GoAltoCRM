@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useState } from 'react';
 import { api, d, name } from '../api';
 import { Check, Empty, Input, Link, PageHead, Spinner, Tabs, act, useLoad } from '../ui';
@@ -17,7 +18,7 @@ export function Tasks() {
   const [due, setDue] = useState('');
   // "Today" is the sub-account's date (a task due yesterday turns red after midnight there, not after midnight UTC).
   const session = useSession();
-  const tz = session.locations.find((l) => l.id === session.locationId)?.timezone ?? 'Europe/Berlin';
+  const tz = session.locations.find((l) => l.id === session.locationId)?.timezone ?? defaultTimezone();
   const today = todayIn(tz);
   // The task shown next to the list on a wide window (iPad); in a narrow one it replaces the list.
   const [sel, setSel] = useState<any>(null);

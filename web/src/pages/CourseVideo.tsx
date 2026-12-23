@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useRef, useState } from 'react';
 import { api, currentLocation, dt } from '../api';
 import { Badge, Empty, Field, Input, Modal, Select, Spinner, Textarea, act, confirmAsk, toast, toastError, useLoad } from '../ui';
@@ -39,7 +40,7 @@ export const mmss = (sec: number) => {
   return h ? `${h}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
 };
 export const chaptersToText = (list: Chapter[] | undefined) => (list ?? []).map((c) => `${mmss(c.t)} ${c.title}`).join('\n');
-const dec = (n: string) => (getLocale() === SOURCE_LOCALE ? n.replace('.', ',') : n);
+const dec = (n: string) => (getLocale() === SOURCE_LOCALE ? n.replace('.', decimalPoint()) : n);
 const mb = (n: number) => (n >= 1024 * 1024 * 1024 ? `${dec((n / 1024 / 1024 / 1024).toFixed(1))} GB` : `${dec(Math.max(0.1, n / 1024 / 1024).toFixed(1))} MB`);
 
 export const useMediaInfo = () => useLoad(() => api.get<MediaInfo>('/api/courses/media/info'), []);

@@ -197,6 +197,8 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 const TAX_TEXT: Record<string, string> = {
   einzelunternehmen: 'Einzelunternehmen: Einkommensteuer nach § 32a EStG (Grundtarif oder Splitting) auf Gewinn plus weitere Einkünfte, abzüglich Vorsorge und Abzügen; dazu Soli und optional Kirchensteuer. Die Gewerbesteuer wird nach § 35 EStG zum Teil auf die Einkommensteuer angerechnet.',
   kapitalgesellschaft: 'GmbH/UG: Körperschaftsteuer plus Soli auf den Gewinn und Gewerbesteuer ohne Freibetrag. Bei einer Ausschüttung kommt die Abgeltungsteuer beim Inhaber dazu.',
+  us_sole: 'Einzelunternehmen oder LLC: Self-Employment-Steuer (Social Security und Medicare) auf den Gewinn plus die Einkommensteuer, die der Gewinn zusätzlich auslöst, mit Standardabzug und – wenn eingeschaltet – 20 % QBI-Abzug. Dazu pauschal die Steuer deines Bundesstaats.',
+  us_corp: 'C Corporation: 21 % Körperschaftsteuer des Bundes nach Abzug der Steuer des Bundesstaats. Auf ausgezahlte Dividenden zahlt der Inhaber noch einmal Steuer.',
   keine: 'Ohne Steuern gerechnet: der Nettogewinn ist hier das Ergebnis vor Steuern.',
 };
 
@@ -274,9 +276,10 @@ export function Detail({ input, res, period, focusLabel, onReset, isCell }: { in
               ['EBIT (Gewinn vor Steuern)', eur(f.cell.y.ebit)],
               ...(input.tax.legal_form === 'einzelunternehmen' ? [['Zu versteuerndes Einkommen (mit weiteren Einkünften)', eur(t.zve)], ['Einkommensteuer auf den Gewinn', eur(t.est)], ...(t.s35 > 0 ? [['darin: Anrechnung der Gewerbesteuer (§ 35 EStG)', `− ${eur(t.s35)}`]] : []), ['Solidaritätszuschlag', eur(t.soli)], ['Kirchensteuer', eur(t.church)]] : []),
               ...(input.tax.legal_form === 'kapitalgesellschaft' ? [['Körperschaftsteuer', eur(t.kst)], ['Solidaritätszuschlag', eur(t.soli)], ['Steuer auf Ausschüttung', eur(t.dividend_tax)]] : []),
-              ...(input.tax.legal_form !== 'keine' ? [['Gewerbesteuer', eur(t.gewst)]] : []),
+              ...(t.us ? [...(input.tax.legal_form === 'us_sole' ? [['Zu versteuerndes Einkommen (mit weiteren Einkünften)', eur(t.zve)], ['Self-Employment-Steuer', eur(t.se ?? 0)], ['Einkommensteuer (Bund)', eur(t.est)]] : [['Körperschaftsteuer (Bund)', eur(t.kst)], ['Steuer auf Dividenden', eur(t.dividend_tax)]]), ['Steuer des Bundesstaats', eur(t.gewst)]] : []),
+              ...(input.tax.legal_form !== 'keine' && !t.us ? [['Gewerbesteuer', eur(t.gewst)]] : []),
               ['Steuern gesamt', eur(t.total)],
-              ['Vorsorge (Kranken-/Rentenversicherung)', eur(f.cell.y.vorsorge)],
+              [t.us ? 'Kranken- und Altersvorsorge' : 'Vorsorge (Kranken-/Rentenversicherung)', eur(f.cell.y.vorsorge)],
               ['Nettogewinn', eur(f.cell.y.net_profit)],
             ]}
           />

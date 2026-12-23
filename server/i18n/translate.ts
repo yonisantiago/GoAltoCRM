@@ -1,3 +1,6 @@
+import '../core/ach-terms.js';
+import { homeMoney } from '../core/region.js';
+
 /**
  * A translator for texts the server builds in German, with values inside. Keys are the German texts; `{v0}`,
  * `{v1}` … stand for the values of a template literal (in order). A text matches a key exactly, or a key's fixed parts
@@ -30,7 +33,7 @@ export function makeTranslator(map: Record<string, string>): Translator {
   const t = (de: string, depth: number): string => {
     if (!de) return de;
     const exact = map[de];
-    if (exact !== undefined) return exact;
+    if (exact !== undefined) return homeMoney(exact);
     // the patterns' lazy gaps backtrack: a very long text (a pasted value inside a message) stays as it is
     if (depth > 3 || de.length > MAX_LENGTH) return de;
     for (const p of compiled()) {
@@ -42,7 +45,7 @@ export function makeTranslator(map: Record<string, string>): Translator {
       });
       // a value we cannot translate keeps the whole text German rather than mixing the two languages
       if (vals.some((v) => v.german)) continue;
-      return p.en.replace(/\{v(\d)\}/g, (_, i: string) => vals[Number(i)]?.en ?? '');
+      return homeMoney(p.en).replace(/\{v(\d)\}/g, (_, i: string) => vals[Number(i)]?.en ?? '');
     }
     if (de.includes(' · ')) return de.split(' · ').map((x) => t(x, depth + 1)).join(' · ');
     return de;

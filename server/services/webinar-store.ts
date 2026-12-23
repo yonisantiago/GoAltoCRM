@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { formatInTz, isValidTz } from '../core/time.js';
@@ -78,7 +79,7 @@ export function getWebinar(app: App, key: { id?: string; slug?: string }, locati
 
 export const getRegistration = (app: App, id: string): Registration | undefined => app.db.get<Registration>('SELECT * FROM webinar_registrations WHERE id = ?', id);
 
-export const locationTz = (app: App, locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+export const locationTz = (app: App, locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
 /** The zone the webinar's own times are in. */
 export const webinarTz = (app: App, w: Webinar) => zoneOf(w.schedule, locationTz(app, w.location_id));
 
@@ -105,11 +106,11 @@ export function linksOf(app: App, w: Pick<Webinar, 'slug'>, regId: string) {
 
 /** "Donnerstag, 5. November 2026 um 19:00 MEZ" in the viewer's zone. */
 export function whenText(startIso: string, tz: string): string {
-  const zone = isValidTz(tz) ? tz : 'Europe/Berlin';
+  const zone = isValidTz(tz) ? tz : defaultTimezone();
   return formatInTz(startIso, zone, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 }
 export function timeText(startIso: string, tz: string): string {
-  const zone = isValidTz(tz) ? tz : 'Europe/Berlin';
+  const zone = isValidTz(tz) ? tz : defaultTimezone();
   return formatInTz(startIso, zone, { weekday: undefined, day: undefined, month: undefined, year: undefined, hour: '2-digit', minute: '2-digit' });
 }
 export const clock = (s: number) => {

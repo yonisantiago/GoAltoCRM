@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultCountryCode } from './region.js';
 import { randomBytes, scrypt, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -120,13 +121,15 @@ export function normalizeEmail(e: unknown): string {
  * often written after the country code – "+49 (0)30 1234567", "+49 0170 …" – is dropped: it is not dialled from abroad, and
  * "+490301234567" neither reached anybody nor matched the same contact stored as +49301234567.
  */
-export function normalizePhone(p: unknown, defaultCc = '+49'): string {
+export function normalizePhone(p: unknown, defaultCc = defaultCountryCode()): string {
   if (typeof p !== 'string' || !p.trim()) return '';
   let s = p
     .trim()
     .replace(/^((?:\+|00)\s*\d{1,3})\s*\(\s*0\s*\)/, '$1')
     .replace(/[^\d+]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
+  // North America: ten digits, or eleven with the 1 in front (area codes never begin with 0 or 1).
+  else if (defaultCc === '+1' && /^1?[2-9]\d{9}$/.test(s)) s = '+1' + s.slice(-10);
   else if (s.startsWith('0') && defaultCc) s = defaultCc + s.slice(1);
   else if (!s.startsWith('+') && s.length > 6) s = '+' + s;
   // Germany, Austria and Switzerland never keep the trunk 0 in the international form (Italy does, so this is not general).
@@ -137,6 +140,6 @@ export function uniq<T>(xs: T[]): T[] {
   return [...new Set(xs)];
 }
 
-export function centsToMoney(cents: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format((cents || 0) / 100);
+export function centsToMoney(cents: number, currency = DEFAULT_CURRENCY): string {
+  return new Intl.NumberFormat(contentLocale(), { style: 'currency', currency }).format((cents || 0) / 100);
 }

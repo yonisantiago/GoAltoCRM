@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useState } from 'react';
 import { api } from '../api';
 import { Avatar, addDay, fmtShort, fmtWeekday, fmtMinutes, isWeekend, mondayOf, todayIn, useStored, type Meta, type ProjectDetail } from './PmKit';
@@ -28,7 +29,7 @@ interface Workload {
 
 const hoursText = (min: number) => {
   const h = Math.round((min / 60) * 10) / 10;
-  return h ? `${String(h).replace('.', ',')}` : '';
+  return h ? `${String(h).replace('.', decimalPoint())}` : '';
 };
 
 export function PmWorkload({ project, meta, version }: { project: ProjectDetail; meta: Meta; version: number }) {

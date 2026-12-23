@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { bad, clampLimit, notFound, type Ctx } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -107,7 +108,7 @@ export const dunningModule: Module = {
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL, product_id TEXT, product_name TEXT NOT NULL DEFAULT '',
         stripe_subscription TEXT NOT NULL, stripe_customer TEXT NOT NULL DEFAULT '', stripe_invoice TEXT NOT NULL DEFAULT '', plan_subscription_id TEXT,
-        status TEXT NOT NULL DEFAULT 'open', amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR',
+        status TEXT NOT NULL DEFAULT 'open', amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         attempts INTEGER NOT NULL DEFAULT 1, next_attempt_at TEXT, first_failed_at TEXT NOT NULL, last_failed_at TEXT NOT NULL,
         reminders TEXT NOT NULL DEFAULT '[]', own_retries TEXT NOT NULL DEFAULT '[]', access_paused INTEGER NOT NULL DEFAULT 0,
         final_at TEXT, recovered_at TEXT, closed_reason TEXT NOT NULL DEFAULT '', cancel_done INTEGER NOT NULL DEFAULT 0,
@@ -259,13 +260,13 @@ export const dunningModule: Module = {
           next_attempt_at: next, first_failed_at: now(), last_failed_at: now(), reminders: [], own_retries: [], access_paused: 0, reason: action ? 'action_required' : String(inv.last_finalization_error?.code ?? 'payment_failed'), tag: found.tag, created_at: now(), updated_at: now(),
         });
         c = openCase(loc, subId)!;
-        caseEvent(c, 'started', action ? 'Zahlung braucht eine Bestätigung (z. B. 3-D Secure)' : `Versuch ${c.attempts}${next ? `, nächster ${new Date(next).toLocaleDateString('de-DE')}` : ', Stripe versucht es nicht mehr'}`);
+        caseEvent(c, 'started', action ? 'Zahlung braucht eine Bestätigung (z. B. 3-D Secure)' : `Versuch ${c.attempts}${next ? `, nächster ${new Date(next).toLocaleDateString(contentLocale())}` : ', Stripe versucht es nicht mehr'}`);
         if (found.contactId) logActivity(app, loc, found.contactId, 'dunning.started', `Zahlung für „${found.productName}“ fehlgeschlagen (${money(amount, c.currency)}) – Mahnwesen gestartet`);
         app.events.emit(loc, 'dunning.started', eventData(c, { reason: c.reason }));
         auditLog(app, undefined, loc, 'dunning.started', `Fall eröffnet: ${found.productName} (${money(amount, c.currency)})`, c.id);
       } else {
         db.run('UPDATE dunning_cases SET attempts = ?, next_attempt_at = ?, last_failed_at = ?, amount_cents = ?, stripe_invoice = ?, updated_at = ? WHERE id = ?', Math.max(c.attempts, Number(inv.attempt_count) || c.attempts), next, now(), amount || c.amount_cents, String(inv.id ?? c.stripe_invoice), now(), c.id);
-        caseEvent(c, 'failed_again', `Versuch ${inv.attempt_count ?? c.attempts + 1}${next ? `, nächster ${new Date(next).toLocaleDateString('de-DE')}` : ''}`);
+        caseEvent(c, 'failed_again', `Versuch ${inv.attempt_count ?? c.attempts + 1}${next ? `, nächster ${new Date(next).toLocaleDateString(contentLocale())}` : ''}`);
       }
       const fresh = db.get<Case>('SELECT * FROM dunning_cases WHERE id = ?', c.id)!;
       if (created && s.reminder_days.includes(0)) void notify(fresh, 'first').catch((e) => console.error('[dunning]', (e as Error).message));
@@ -544,7 +545,7 @@ export const dunningModule: Module = {
     });
 
     // --- workflows -----------------------------------------------------------------------------------------------------------
-    const sample = { caseId: 'c1', productId: 'p1', product: { id: 'p1', name: 'Mitgliedschaft' }, subscription: 'sub_1', amount_cents: 2900, currency: 'EUR', attempts: 1, billing_url: 'https://example.com/abo/…' };
+    const sample = { caseId: 'c1', productId: 'p1', product: { id: 'p1', name: 'Mitgliedschaft' }, subscription: 'sub_1', amount_cents: 2900, currency: DEFAULT_CURRENCY, attempts: 1, billing_url: 'https://example.com/abo/…' };
     registerTriggers(app, [
       { type: 'dunning.started', label: 'Zahlung fehlgeschlagen (Abo/Rate)', category: 'payments', summary: 'Eine Abo- oder Raten-Zahlung ging nicht durch – ein Mahnfall wurde eröffnet.', doc: 'Läuft einmal je Fall. {{event.billing_url}} ist der signierte Link zur Abo-Verwaltung (Karte aktualisieren), {{event.product.name}} das Produkt, {{event.amount_cents}} der Betrag. Das Mahnwesen schickt selbst schon eine E-Mail – hier kannst du zusätzlich z. B. eine Aufgabe anlegen oder per WhatsApp erinnern.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample, keywords: 'mahnwesen zahlung fehlgeschlagen abo karte dunning' },
       { type: 'dunning.final_failed', label: 'Mahnwesen: Zahlung endgültig fehlgeschlagen', category: 'payments', summary: 'Stripe versucht es nicht mehr oder die Frist ist um – der Zugang wurde pausiert (je nach Einstellung).', doc: '{{event.access}} sagt, ob der Zugang pausiert wurde (paused, revoked) oder aktiv blieb, {{event.why}} den Grund.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample: { ...sample, access: 'paused', why: 'Stripe versucht es nicht mehr' }, keywords: 'mahnwesen pausiert endgültig dunning zugang' },
@@ -578,7 +579,7 @@ export const dunningModule: Module = {
           if (!run.contact_id) throw new Error('Kein Kontakt');
           const url = billingUrl(run.location_id, run.contact_id);
           const channel = step.channel === 'sms' ? 'sms' : 'email';
-          const full = { ...vars, dunning: { url, product: vars.event?.product?.name ?? '', amount: vars.event?.amount_cents ? money(Number(vars.event.amount_cents), String(vars.event.currency ?? 'EUR')) : '', days_left: 0 } };
+          const full = { ...vars, dunning: { url, product: vars.event?.product?.name ?? '', amount: vars.event?.amount_cents ? money(Number(vars.event.amount_cents), String(vars.event.currency ?? DEFAULT_CURRENCY)) : '', days_left: 0 } };
           const m = await sendToContact(app, run.location_id, { contactId: run.contact_id, channel, subject: channel === 'email' ? fill(requireText(step.subject, 'Betreff'), full) : undefined, body: fill(requireText(step.body, 'Text'), full), source: 'Workflow', ignoreDnd: true, purpose: 'transactional' });
           if (m.status === 'failed') throw new Error(String(m.error));
           return { result: `Link per ${channel === 'sms' ? 'SMS' : 'E-Mail'} gesendet`, vars: { billing_url: url } };

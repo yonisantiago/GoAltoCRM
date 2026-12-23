@@ -1,3 +1,4 @@
+import { defaultTaxRate, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad } from '../core/http.js';
 import { formatInTz, ymdInTz } from '../core/time.js';
@@ -194,7 +195,7 @@ export async function resolvePendingLinks(app: App) {
     app.db.run(`UPDATE appointments SET meeting_url = ?, meeting_state = '' WHERE id = ?`, url, a.id);
     if (a.contact_id) {
       const cal = app.db.get<any>('SELECT timezone, name FROM calendars WHERE id = ?', a.calendar_id);
-      track(app, sendToContact(app, a.location_id, { contactId: a.contact_id, channel: 'email', subject: `Dein Video-Link: ${cal?.name ?? 'Termin'}`, body: `Hallo,\n\nhier ist der Link zu deinem Termin am ${formatInTz(a.start_at, cal?.timezone ?? 'Europe/Berlin')}:\n${url}\n\nTermin verwalten: ${app.baseUrl()}/book/manage/${a.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
+      track(app, sendToContact(app, a.location_id, { contactId: a.contact_id, channel: 'email', subject: `Dein Video-Link: ${cal?.name ?? 'Termin'}`, body: `Hallo,\n\nhier ist der Link zu deinem Termin am ${formatInTz(a.start_at, cal?.timezone ?? defaultTimezone())}:\n${url}\n\nTermin verwalten: ${app.baseUrl()}/book/manage/${a.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
     }
   }
 }
@@ -262,7 +263,7 @@ export const calendarById = parseCal;
 /** The invoice of a paid booking (for the books and the customer), created after the money arrived. */
 function createPaidInvoice(app: App, cal: CalendarRow, cfg: TeamCalConfig, hold: HoldRow, contactId: string) {
   const s = app.location(hold.location_id)?.settings.invoices ?? {};
-  const rate = cfg.payment.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? 19));
+  const rate = cfg.payment.tax_rate ?? (s.small_business ? 0 : Number(s.tax_rate ?? defaultTaxRate()));
   const title = cfg.payment.title || cal.name;
   const when = `${formatInTz(hold.start_at, cal.timezone)} (${cal.timezone})`;
   const inv = createInvoice(app, hold.location_id, {

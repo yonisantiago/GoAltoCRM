@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, type Ctx } from '../core/http.js';
 import type { CardData } from './canvas-render.js';
@@ -22,7 +23,7 @@ export interface EmbedCard extends CardData {
 }
 export type EmbedRef = { kind: string; id: string };
 
-const dt = (iso: string | null | undefined, tz: string) => (iso ? new Date(iso).toLocaleString('de-DE', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
+const dt = (iso: string | null | undefined, tz: string) => (iso ? new Date(iso).toLocaleString(contentLocale(), { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
 
 type Resolver = (app: App, ctx: Ctx, id: string, tz: string) => EmbedCard | Promise<EmbedCard>;
 
@@ -74,7 +75,7 @@ export function registerCardKind(app: App, kind: CardKind, fn: Resolver) {
 /** Resolves many references at once: `{ "kind:id": card }` (at most 100, duplicates once). */
 export async function resolveEmbeds(app: App, ctx: Ctx, refs: EmbedRef[]): Promise<Record<string, EmbedCard>> {
   const out: Record<string, EmbedCard> = {};
-  const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+  const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
   const crm: { kind: string; id: string }[] = [];
   const seen = new Set<string>();
   for (const r of refs.slice(0, 100)) {

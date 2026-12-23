@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { randomUUID } from 'node:crypto';
 import type { App } from '../core/app.js';
 import type { Row } from '../core/db.js';
@@ -179,7 +180,7 @@ export function targets(app: App, cfg = getConfig(app), state = getState(app)): 
   const home = homeId(cfg, state);
   return app.db.all('SELECT id, name, timezone FROM locations ORDER BY name').map((l) => {
     const r = rows.get(l.id);
-    const base = { location_id: l.id, name: l.name, timezone: l.timezone || 'Europe/Berlin' };
+    const base = { location_id: l.id, name: l.name, timezone: l.timezone || defaultTimezone() };
     if (cfg.layout === 'sections') {
       const mode = (r?.section_mode ?? cfg.default_mode) as Mode;
       return { ...base, mode, project_id: home, project_name: homeName(cfg), section_id: r?.section_id ?? null, section_name: r?.section_name ?? '', ready: mode !== 'off' && !!home && !!r?.section_id };
@@ -327,7 +328,7 @@ function applyPull(app: App, cfg: TodoistConfig, state: TodoistState, res: { ite
     if (item.section_id) return bySection.get(item.section_id);
     return cfg.unsectioned_location_id ? byLocation.get(cfg.unsectioned_location_id) : undefined;
   };
-  const userTz = (t?: Target) => cfg.account?.tz || t?.timezone || 'Europe/Berlin';
+  const userTz = (t?: Target) => cfg.account?.tz || t?.timezone || defaultTimezone();
 
   db.tx(() => {
     for (const item of items) {
@@ -582,7 +583,7 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
   const work = pendingWork(app, cfg, state);
   const cmds: Command[] = [];
   const after: ((status: Record<string, CommandStatus>, tempIds: Record<string, string>) => void)[] = [];
-  const tz = (locationId: string) => all.get(locationId)?.timezone || 'Europe/Berlin';
+  const tz = (locationId: string) => all.get(locationId)?.timezone || defaultTimezone();
   const gone = new Set<string>();
   const lostContainer = (locationId: string) => {
     const t = all.get(locationId);

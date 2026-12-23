@@ -1,3 +1,5 @@
+import { ALL, decimalPoint, toDot, toDotGrouped } from '../../../server/core/region';
+import { defaultCurrency } from '../region';
 import { useState } from 'react';
 import { api, money } from '../api';
 import { MoreFields } from '../areas/fields';
@@ -23,11 +25,11 @@ const toLocal = (iso: string | null | undefined) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
-const euros = (cents: number) => (cents ? (cents / 100).toFixed(2).replace('.', ',') : '');
+const euros = (cents: number) => (cents ? (cents / 100).toFixed(2).replace('.', decimalPoint()) : '');
 /** "12,50", "1.250,00" or "12.50" → cents. */
 const cents = (v: string) => {
   const s = String(v).trim();
-  return Math.round(Number((s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0) * 100);
+  return Math.round(Number((s.includes(',') ? s.replace(ALL, toDotGrouped) : s) || 0) * 100);
 };
 
 const blankType = (name = ''): TType => ({ name, description: '', price: '', quota: '', sale_start: '', sale_end: '', max_per_order: '', active: true });
@@ -55,7 +57,7 @@ export function TicketEvents() {
     <div>
       <p className="muted">{t('Events mit Ticketarten: Käufer wählen Ticketart und Anzahl, jedes Ticket hat einen eigenen QR-Code für den Einlass.')}</p>
       <div className="actions">
-        <button className="tx-btn primary" onClick={() => setEdit({ name: '', starts_at: '', ends_at: '', venue: '', description: '', currency: 'EUR', tax_rate: '', slug: '', active: true, types: [blankType(t('Standard'))] })}>
+        <button className="tx-btn primary" onClick={() => setEdit({ name: '', starts_at: '', ends_at: '', venue: '', description: '', currency: defaultCurrency(), tax_rate: '', slug: '', active: true, types: [blankType(t('Standard'))] })}>
           + {t('Event')}
         </button>
       </div>
@@ -163,7 +165,7 @@ function EventEditor({ ev, onClose, onSaved }: { ev: Ev; onClose: () => void; on
       venue: e.venue,
       description: e.description,
       currency: e.currency,
-      tax_rate: e.tax_rate === '' ? null : Number(e.tax_rate.replace(',', '.')),
+      tax_rate: e.tax_rate === '' ? null : Number(e.tax_rate.replace(ALL, toDot)),
       active: e.active,
       ...(e.slug && e.slug !== ev.slug ? { slug: e.slug } : {}),
       types: e.types.map((x) => ({
@@ -203,7 +205,7 @@ function EventEditor({ ev, onClose, onSaved }: { ev: Ev; onClose: () => void; on
           <Input value={e.venue} onChange={(x) => setE({ ...e, venue: x })} />
         </Field>
       </div>
-      <MoreFields id="ticket-event-more" values={[e.description, e.ends_at, e.currency !== 'EUR' ? e.currency : '', e.tax_rate, e.active ? '' : 'x']}>
+      <MoreFields id="ticket-event-more" values={[e.description, e.ends_at, e.currency !== defaultCurrency() ? e.currency : '', e.tax_rate, e.active ? '' : 'x']}>
         <Field label={t('Beschreibung')}>
           <Textarea value={e.description} onChange={(x) => setE({ ...e, description: x })} rows={3} />
         </Field>
@@ -212,7 +214,7 @@ function EventEditor({ ev, onClose, onSaved }: { ev: Ev; onClose: () => void; on
             <Input type="datetime-local" value={e.ends_at} onChange={(x) => setE({ ...e, ends_at: x })} />
           </Field>
           <Field label={t('Währung')}>
-            <Select value={e.currency} onChange={(x) => setE({ ...e, currency: x })} options={['EUR', 'CHF', 'USD', 'GBP']} />
+            <Select value={e.currency} onChange={(x) => setE({ ...e, currency: x })} options={['USD', 'EUR', 'CHF', 'GBP']} />
           </Field>
           <Field label={t('Steuersatz in %')} hint={t('Leer = Standard der Rechnungen')}>
             <Input value={e.tax_rate} inputMode="decimal" onChange={(x) => setE({ ...e, tax_rate: x })} />
@@ -232,7 +234,7 @@ function EventEditor({ ev, onClose, onSaved }: { ev: Ev; onClose: () => void; on
               <Input value={x.name} onChange={(v) => setType(i, { name: v })} placeholder={t('z. B. Stehplatz, VIP')} />
             </Field>
             <Field label={t('Preis ({cur}, brutto)', { cur: e.currency })} hint={t('Leer oder 0 = kostenlos')}>
-              <Input value={x.price} inputMode="decimal" onChange={(v) => setType(i, { price: v })} placeholder="0,00" />
+              <Input value={x.price} inputMode="decimal" onChange={(v) => setType(i, { price: v })} placeholder={`0${decimalPoint()}00`} />
             </Field>
             <Field label={t('Kontingent')} hint={t('Leer = unbegrenzt')}>
               <Input type="number" min={0} value={x.quota} onChange={(v) => setType(i, { quota: v })} />

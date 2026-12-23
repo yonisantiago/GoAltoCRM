@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
@@ -101,7 +102,7 @@ export function ensureSupport(app: App): { locationId: string; pipelineId: strin
   let created = false;
   if (!loc) {
     const brand = getBranding(app).name || 'HyperLevel';
-    const row = createLocation(app.db, `${brand} Support`, 'Europe/Berlin');
+    const row = createLocation(app.db, `${brand} Support`, defaultTimezone());
     loc = row.id;
     created = true;
     // A fresh support desk: no satisfaction survey after every fixed bug.

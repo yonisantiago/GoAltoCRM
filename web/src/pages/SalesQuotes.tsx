@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, d, name } from '../api';
 import { Badge, Check, Copy, Empty, Field, Input, Modal, Select, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
@@ -45,7 +46,7 @@ function Totals({ t, currency }: { t: any; currency: string }) {
       </div>
       {t.groups.filter((g: any) => g.rate > 0).map((g: any) => (
         <div className="muted" key={g.rate}>
-          <span>{tx('USt')} {String(g.rate).replace('.', ',')} %</span>
+          <span>{tx('USt')} {String(g.rate).replace('.', decimalPoint())} %</span>
           <span>{eur(g.tax_cents, currency)}</span>
         </div>
       ))}
@@ -118,7 +119,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
     terms: f.terms,
     valid_until: f.valid_until || null,
     deal_on_accept: f.deal_on_accept ? 'won' : 'none',
-    payment: { mode: f.payment.mode, type: f.payment.type, value: f.payment.type === 'amount' ? toCents(f.payment.value) : Number(String(f.payment.value).replace(',', '.')) || 0 },
+    payment: { mode: f.payment.mode, type: f.payment.type, value: f.payment.type === 'amount' ? toCents(f.payment.value) : Number(String(f.payment.value).replace(ALL, toDot)) || 0 },
     items: f.items.map((l: LineDraft) => fromDraft(l, true)),
     options: f.options.map((o: OptionDraft) => ({ ...(o.id ? { id: o.id } : {}), name: o.name, description: o.description, recommended: o.recommended, items: o.items.map((l) => fromDraft(l, true)) })),
   });

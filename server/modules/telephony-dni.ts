@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Ctx } from '../core/http.js';
 import type { Module } from '../core/app.js';
 import { bad, notFound, num, str, text } from '../core/http.js';
@@ -334,7 +335,7 @@ export const telephonyDniModule: Module = {
 
     // --- report: calls by campaign --------------------------------------------------------------------------------------
     const range = (ctx: Ctx) => {
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const today = ymdInTz(new Date(), tz);
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || today;

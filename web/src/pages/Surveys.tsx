@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, d, dt, name } from '../api';
 import { act, Badge, confirmAsk, Empty, Field, Input, Link, Modal, navigate, PageHead, pressable, Select, Spinner, Stat, Tabs, TagInput, Textarea, useLoad } from '../ui';
@@ -30,7 +31,7 @@ function Csat() {
       </div>
       <div className="grid2" style={{ gap: 14, alignItems: 'start' }}>
         <SortableGrid id="csat-stats" className="stats" style={{ marginBottom: 0 }} data-tour="csat-stats">
-          <Stat label={t('Ø Zufriedenheit')} value={s.avg !== null ? `${String(s.avg).replace('.', ',')} / 5` : '–'} sub={t('{count} Bewertungen', { count: String(s.count) })} />
+          <Stat label={t('Ø Zufriedenheit')} value={s.avg !== null ? `${String(s.avg).replace('.', decimalPoint())} / 5` : '–'} sub={t('{count} Bewertungen', { count: String(s.count) })} />
           <Stat label={t('Zufrieden (4–5)')} value={s.satisfied_pct !== null ? `${s.satisfied_pct} %` : '–'} />
           <Stat label={t('Antwortquote')} value={s.response_rate !== null ? `${s.response_rate} %` : '–'} sub={t('{sent} Umfragen gesendet', { sent: String(s.sent) })} />
         </SortableGrid>

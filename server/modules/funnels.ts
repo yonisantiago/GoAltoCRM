@@ -1,3 +1,4 @@
+import { starterSite } from '../i18n/starter.js';
 import type { Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, html, notFound, num, str, text, type Ctx } from '../core/http.js';
@@ -111,7 +112,8 @@ export const funnelsModule: Module = {
     router.post('/api/funnels', 'location', (ctx) => {
       const name = str(ctx.body.name, 'Name', { required: true, max: 120 });
       const kind = ctx.body.kind === 'website' ? 'website' : 'funnel';
-      const tpl = TEMPLATES[ctx.body.template] ?? TEMPLATES[kind === 'website' ? 'website' : 'blank'];
+      const base = TEMPLATES[ctx.body.template] ?? TEMPLATES[kind === 'website' ? 'website' : 'blank'];
+      const tpl = starterSite(base);
       const f = { id: id(), location_id: ctx.locationId, name, slug: uniqueSlug(ctx.body.slug || name), kind, settings: { color: '#2563eb', ...cleanSiteSettings(ctx.body.settings ?? {}) }, created_at: now(), updated_at: now() };
       db.tx(() => {
         db.insert('funnels', f);
@@ -120,7 +122,7 @@ export const funnelsModule: Module = {
         );
       });
       // A new website: its Impressum and Datenschutz pages are filled from the company data (modules/legal-pages.ts) instead of "Hier einfügen".
-      if (tpl === TEMPLATES.website) app.services.legalTexts?.prefill?.(ctx.locationId, f.id);
+      if (base === TEMPLATES.website) app.services.legalTexts?.prefill?.(ctx.locationId, f.id);
       return { ...f, url: urlOf(f), pages: pagesOf(f.id) };
     });
     router.get('/api/funnels/:id', 'location', (ctx) => {

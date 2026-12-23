@@ -1,3 +1,5 @@
+import { ALL, decimalPoint, toDotGrouped } from '../../../server/core/region';
+import { defaultCurrency } from '../region';
 import { useState } from 'react';
 import { api } from '../api';
 import { MoreFields } from '../areas/fields';
@@ -31,9 +33,9 @@ type Rental = {
 };
 
 const EMPTY: Rental = { name: '', description: '', quantity: 1, unit: 'day', price_cents: 0, deposit_cents: 0, min_units: 1, max_units: 0, checkin_time: '', checkout_time: '', max_days: 365, active: true };
-const toCents = (s: string) => Math.max(0, Math.round(Number(String(s).replace(/\./g, '').replace(',', '.')) * 100) || 0);
-const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
-const money = (c: number, cur = 'EUR') => (c / 100).toLocaleString(intlLocale(), { style: 'currency', currency: cur });
+const toCents = (s: string) => Math.max(0, Math.round(Number(String(s).replace(ALL, toDotGrouped)) * 100) || 0);
+const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', decimalPoint()) : '');
+const money = (c: number, cur = defaultCurrency()) => (c / 100).toLocaleString(intlLocale(), { style: 'currency', currency: cur });
 
 export function Rentals() {
   const t = useT('rentals');
@@ -152,7 +154,7 @@ function RentalEditor({ rental, onClose, onSaved }: { rental: Rental; onClose: (
           />
         </Field>
         <Field label={night ? t('Preis pro Nacht (€)') : t('Preis pro Tag (€)')} hint={t('0 = kostenlos')}>
-          <Input inputMode="decimal" value={price} placeholder="0,00" onChange={setPrice} onBlur={() => setPrice(centsText(toCents(price)))} />
+          <Input inputMode="decimal" value={price} placeholder={`0${decimalPoint()}00`} onChange={setPrice} onBlur={() => setPrice(centsText(toCents(price)))} />
         </Field>
       </div>
       <MoreFields id="rental-more" values={[r.description, deposit, r.min_units > 1 ? 'x' : '', r.max_units ? 'x' : '', r.checkin_time, r.checkout_time, r.max_days !== 365 ? 'x' : '', r.active ? '' : 'x']}>
@@ -160,7 +162,7 @@ function RentalEditor({ rental, onClose, onSaved }: { rental: Rental; onClose: (
           <Textarea value={r.description} onChange={(x) => set({ description: x })} rows={2} />
         </Field>
         <Field label={t('Kaution je Stück (€)')} hint={t('Wird mit bezahlt und steht ohne Steuer auf der Rechnung')}>
-          <Input inputMode="decimal" value={deposit} placeholder="0,00" onChange={setDeposit} onBlur={() => setDeposit(centsText(toCents(deposit)))} />
+          <Input inputMode="decimal" value={deposit} placeholder={`0${decimalPoint()}00`} onChange={setDeposit} onBlur={() => setDeposit(centsText(toCents(deposit)))} />
         </Field>
         <div className="row">
           <Field label={night ? t('Mindestens Nächte') : t('Mindestens Tage')}>

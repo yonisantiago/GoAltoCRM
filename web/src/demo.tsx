@@ -1,3 +1,4 @@
+import { SOURCE_URL } from './region';
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { Icon } from './icons';
@@ -131,7 +132,10 @@ export function VersionTag() {
   if (!info) return null;
   return (
     <span className="version-tag" data-tour="app-version" title={t('Version dieser Installation')}>
-      {info.name} {info.version}
+      {info.name} {info.version} ·{' '}
+      <a href={SOURCE_URL} target="_blank" rel="noreferrer">
+        {t('Quellcode')}
+      </a>
     </span>
   );
 }

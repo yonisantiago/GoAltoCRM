@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, dt, money } from '../api';
 import { useT, type TFn } from '../i18n';
@@ -20,7 +21,7 @@ const sourceLabel = (t: TFn, s: string) => ({ manual: t('von Hand'), store: t('O
 
 function NewCard({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const t = useT('store');
-  const [f, setF] = useState({ amount: '50,00', recipient_name: '', recipient_email: '', message: '', expires_at: '', note: '', send: true });
+  const [f, setF] = useState({ amount: `50${decimalPoint()}00`, recipient_name: '', recipient_email: '', message: '', expires_at: '', note: '', send: true });
   const set = (k: keyof typeof f) => (v: string | boolean) => setF({ ...f, [k]: v });
   const cents = parseCents(f.amount);
   const save = async () => {

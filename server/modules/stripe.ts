@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, decimalPoint, defaultTaxRate } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, html, notFound, redirect, str, type Ctx } from '../core/http.js';
@@ -74,7 +75,7 @@ export const stripeModule: Module = {
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         kind TEXT NOT NULL, invoice_id TEXT, product_id TEXT, contact_id TEXT,
         url TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'payment',
-        amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EUR',
+        amount_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         status TEXT NOT NULL DEFAULT 'open', email TEXT NOT NULL DEFAULT '', payment_intent TEXT, subscription TEXT,
         meta TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, paid_at TEXT
       );
@@ -101,7 +102,7 @@ export const stripeModule: Module = {
     const money = (c: number, cur: string) => centsToMoney(c, cur.toUpperCase());
     const defaultTax = (locationId: string) => {
       const s = app.location(locationId)?.settings.invoices ?? {};
-      return s.small_business ? 0 : Number(s.tax_rate ?? 19);
+      return s.small_business ? 0 : Number(s.tax_rate ?? defaultTaxRate());
     };
     const push = (locationId: string, title: string, body: string, url: string) =>
       void Promise.resolve(app.services.pushNotify?.({ locationId, kind: 'payments', title, body, url, tag: `pay-${url}` })).catch(() => {});
@@ -717,7 +718,7 @@ export const stripeModule: Module = {
   <h1>${escapeHtml(p.name)}</h1>
   ${p.description ? `<p>${escapeHtml(p.description).replace(/\n/g, '<br>')}</p>` : ''}
   <p style="font-size:28px;font-weight:700;margin:18px 0 2px">${escapeHtml(money(gross, p.currency))}<span class="muted" style="font-size:16px;font-weight:400">${every}</span></p>
-  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''}</p>
+  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''}</p>
   <form method="post" action="/buy/${encodeURIComponent(key)}">
     ${email ? `<input type="hidden" name="email" value="${escapeHtml(email)}">` : ''}
     ${extras}
@@ -776,7 +777,7 @@ export const stripeModule: Module = {
       try {
         const params: Record<string, any> = {
           mode: recurring ? 'subscription' : 'payment',
-          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
+          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `inkl. ${String(tax).replace('.', decimalPoint())} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
           ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { customer_email: email } : {}),
           client_reference_id: p.id,
           success_url: `${self}/danke?session_id={CHECKOUT_SESSION_ID}`,

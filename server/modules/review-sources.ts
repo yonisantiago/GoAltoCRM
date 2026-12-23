@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, str } from '../core/http.js';
 import { openSecret, sealSecret } from '../core/secrets.js';
@@ -509,7 +510,7 @@ export const reviewSourcesModule: Module = {
         const link = (url: string, label: string) => (/^https:\/\//.test(url) ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>` : escapeHtml(label));
         const header = conns.length
           ? `<div class="card" style="padding:12px 18px;margin-bottom:14px;display:flex;gap:18px;flex-wrap:wrap">${conns
-              .map((c) => `<span><strong>${String(Number(c.rating).toFixed(1)).replace('.', ',')}</strong> <span style="color:#f59e0b" aria-label="${escapeHtml(String(c.rating))} von 5 Sternen">★</span> ${link(c.profile_url, c.label)} <span class="muted">(${Number(c.total)})</span></span>`)
+              .map((c) => `<span><strong>${String(Number(c.rating).toFixed(1)).replace('.', decimalPoint())}</strong> <span style="color:#f59e0b" aria-label="${escapeHtml(String(c.rating))} von 5 Sternen">★</span> ${link(c.profile_url, c.label)} <span class="muted">(${Number(c.total)})</span></span>`)
               .join('')}</div>`
           : '';
         const cards = items.map((r) => {

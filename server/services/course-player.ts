@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { escapeHtml } from '../core/template.js';
 import { SPEEDS, formatTimestamp, type Chapter } from './course-media.js';
 
@@ -36,7 +37,7 @@ export function playerHtml(c: PlayerConfig): string {
   const chapters = c.chapters.length
     ? `<ol class="cvp-ch" aria-label="Kapitel">${c.chapters.map((ch) => `<li><button type="button" data-t="${ch.t}"><span class="t">${formatTimestamp(ch.t)}</span><span>${escapeHtml(ch.title)}</span></button></li>`).join('')}</ol>`
     : '';
-  const speeds = SPEEDS.map((s) => `<option value="${s}"${s === c.speed ? ' selected' : ''}>${String(s).replace('.', ',')}×</option>`).join('');
+  const speeds = SPEEDS.map((s) => `<option value="${s}"${s === c.speed ? ' selected' : ''}>${String(s).replace('.', decimalPoint())}×</option>`).join('');
   return `<div class="cvp" data-cvp="${data}">
 <div class="md-video"><video controls preload="metadata" playsinline controlslist="nodownload" disablepictureinpicture${c.poster ? ` poster="${escapeHtml(c.poster)}"` : ''} aria-label="${escapeHtml(c.title)}">${sources}${tracks}</video></div>
 <div class="cvp-bar"><label class="cvp-sp">Geschwindigkeit <select class="cvp-speed" aria-label="Wiedergabegeschwindigkeit">${speeds}</select></label>${c.completePercent ? `<span class="cvp-hint small muted">Die Lektion gilt als erledigt, sobald du ${c.completePercent} % gesehen hast.</span>` : ''}<span class="cvp-note" role="status" aria-live="polite"></span></div>

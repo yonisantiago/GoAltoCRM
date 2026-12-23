@@ -1,3 +1,4 @@
+import { decimalPoint, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { toCsv } from '../core/csv.js';
 import { bad, num, str, text, type Ctx, type RawResult } from '../core/http.js';
@@ -429,7 +430,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
 
     // --- report ------------------------------------------------------------------------------
     const rangeOf = (ctx: Ctx) => {
-      const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+      const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
       const today = ymdInTz(new Date(), tz);
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || today;
@@ -514,7 +515,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
           r.deals_won,
           r.deal_value,
           r.customers,
-          (r.revenue_cents / 100).toFixed(2).replace('.', ','),
+          (r.revenue_cents / 100).toFixed(2).replace('.', decimalPoint()),
         ]),
       ]);
       const out = text('\ufeff' + csv, 'text/csv; charset=utf-8');

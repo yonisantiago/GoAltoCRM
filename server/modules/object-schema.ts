@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
@@ -153,7 +154,7 @@ export const objectSchemaModule: Module = {
       const list = defs(loc, obj);
       let out: Record<string, unknown>;
       try {
-        out = validateProps(list, (input ?? {}) as Record<string, unknown>, { ...opts, tz: app.location(loc)?.timezone || 'Europe/Berlin' });
+        out = validateProps(list, (input ?? {}) as Record<string, unknown>, { ...opts, tz: app.location(loc)?.timezone || defaultTimezone() });
       } catch (e) {
         if (e instanceof ValueError) throw bad(e.message);
         throw e;

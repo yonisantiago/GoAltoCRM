@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useState } from 'react';
 import { ago, api, d, dt, euro } from '../api';
 import { useSession, type Branding } from '../session';
@@ -34,7 +35,7 @@ import { Slot } from '../slots';
 import { AgencyTabs } from '../areas/SettingsTabs';
 import { MoreFields } from '../areas/fields';
 import { DEFAULT_CLIENT_PERMS, PermissionPicker } from './PermissionPicker';
-import { useT } from '../i18n';
+import { localeNames, useT } from '../i18n';
 const { AgencyFeedback } = lazyPages(() => import('./FeedbackAdmin'), 'AgencyFeedback');
 const { SystemHealth } = lazyPages(() => import('./SystemHealth'), 'SystemHealth');
 const { UmzugAssistent } = lazyPages(() => import('./UmzugAssistent'), 'UmzugAssistent');
@@ -66,7 +67,7 @@ function randomPassword() {
 
 function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: () => void; onDone: (r: any) => void }) {
   const tx = useT('agency');
-  const [f, setF] = useState<any>({ name: '', timezone: 'Europe/Berlin', email: '', phone: '', website: '', snapshot_id: '', activate_workflows: false });
+  const [f, setF] = useState<any>({ name: '', timezone: defaultTimezone(), content_lang: 'en', email: '', phone: '', website: '', snapshot_id: '', activate_workflows: false });
   const [login, setLogin] = useState(false);
   const [u, setU] = useState<any>({ email: '', name: '', password: randomPassword(), permissions: DEFAULT_CLIENT_PERMS });
   const [busy, setBusy] = useState(false);
@@ -94,8 +95,11 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
         <Field label={tx('E-Mail der Firma (bekommt Benachrichtigungen)')}>
           <Input value={f.email} onChange={(v) => setF({ ...f, email: v })} />
         </Field>
+        <Field label={tx('Sprache für die Kunden dieser Firma')} hint={tx('Buchungsseiten, Formulare, Rechnungen und automatische Nachrichten.')}>
+          <Select value={f.content_lang} onChange={(v) => setF({ ...f, content_lang: v })} options={localeNames().map((l) => [l.id, l.name] as [string, string])} />
+        </Field>
       </div>
-      <MoreFields id="agency-new-client" values={[f.website, f.timezone !== 'Europe/Berlin' && f.timezone]}>
+      <MoreFields id="agency-new-client" values={[f.website, f.timezone !== defaultTimezone() && f.timezone]}>
         <div className="grid2">
           <Field label={tx('Zeitzone')}>
             <Input value={f.timezone} onChange={(v) => setF({ ...f, timezone: v })} />

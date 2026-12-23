@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { ymdInTz, zonedToUtc, addDaysYmd } from '../core/time.js';
@@ -179,7 +180,7 @@ export function bounds(tz: string, at = new Date()): Bounds {
 export function byTz(locs: Loc[]): Map<string, Loc[]> {
   const m = new Map<string, Loc[]>();
   for (const l of locs) {
-    const tz = l.timezone || 'Europe/Berlin';
+    const tz = l.timezone || defaultTimezone();
     m.set(tz, [...(m.get(tz) ?? []), l]);
   }
   return m;

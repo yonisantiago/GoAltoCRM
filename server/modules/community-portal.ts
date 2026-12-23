@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, redirect, text, type Ctx, type RawResult } from '../core/http.js';
@@ -264,7 +265,7 @@ export const communityPortalModule: Module = {
     const postHref = (p: Portal, g: any, postId: string) => `${gHref(p, g)}/p/${encodeURIComponent(postId)}`;
     const csrf = (m: Member) => sha256(`${app.config.secret}:community-form:${m.sessionHash}`).slice(0, 32);
     const tokenInput = (m: Member) => `<input type="hidden" name="csrf" value="${csrf(m)}">`;
-    const tz = (p: Portal) => p.loc.timezone || 'Europe/Berlin';
+    const tz = (p: Portal) => p.loc.timezone || defaultTimezone();
     const when = (p: Portal, iso: string) => `<time datetime="${escapeHtml(iso)}" title="${escapeHtml(formatInTz(iso, tz(p)))}">${relTime(iso)}</time>`;
     const fileUrl = (p: Portal, fid: string) => `${cbase(p)}/files/${encodeURIComponent(fid)}`;
 

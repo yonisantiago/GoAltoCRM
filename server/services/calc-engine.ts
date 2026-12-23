@@ -12,7 +12,8 @@
  * Costs: variable per customer/user/unit, fixed per month, CAC for the customers that replace the churn. Taxes are
  * computed on the yearly profit (12 × the month) by legal form (calc-tax.ts). Estimates, not tax advice.
  */
-import { estGrundtarif, taxCorp, taxEinzel, type CorpTaxParams, type PersonalTaxParams, type TaxBreakdown } from './calc-tax.js';
+import { decimalPoint, euroHome, homeCurrency } from '../core/region.js';
+import { estGrundtarif, taxCorp, taxEinzel, taxUsCorp, taxUsSole, type CorpTaxParams, type PersonalTaxParams, type TaxBreakdown } from './calc-tax.js';
 import { CalcInputError, DISCLAIMER, defaultInput, expandTaxYear, inputSchema, mergeInput, normalizeInput, specMarkdown, specRows, type CalcInput, type CalcPlan } from './calc-spec.js';
 
 export { CalcInputError, DISCLAIMER, defaultInput, inputSchema, mergeInput, normalizeInput, specMarkdown, specRows };
@@ -26,10 +27,12 @@ const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 /** Numbers in texts and labels are German (API, MCP, CSV); the web app passes its own locale for what it shows. */
 const DE = 'de-DE';
+/** Where nobody names a locale (API, CSV): German in the euro area, US English elsewhere. */
+const home = () => (euroHome() ? DE : 'en-US');
 /** Euros in another locale's own format ("€49", "€12.50"). */
-const eurIn = (locale: string, v: number, min: number, max: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: min, maximumFractionDigits: max }).format(v);
+const eurIn = (locale: string, v: number, min: number, max: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: homeCurrency(), minimumFractionDigits: min, maximumFractionDigits: max }).format(v);
 /** 49 → "49 €", 12.5 → "12,50 €" */
-export const eur = (v: number, locale = DE) => (locale === DE ? `${new Intl.NumberFormat('de-DE', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v)} €` : eurIn(locale, v, Number.isInteger(v) ? 0 : 2, 2));
+export const eur = (v: number, locale = home()) => (locale === DE ? `${new Intl.NumberFormat('de-DE', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v)} €` : eurIn(locale, v, Number.isInteger(v) ? 0 : 2, 2));
 
 /** Weights from percentages: scaled to 1; all zero → equal weights. */
 function weights(shares: number[]): number[] {
@@ -231,6 +234,10 @@ export const cacCost = (input: CalcInput) => input.costs.cac * inputVatFactor(in
 export function taxOf(input: CalcInput, ebitYear: number): TaxBreakdown {
   const t = input.tax;
   if (t.legal_form === 'keine' || !(ebitYear > 0)) return { ...ZERO_TAX };
+  if (t.legal_form === 'us_sole' || t.legal_form === 'us_corp') {
+    const u = { joint: t.joint, other_income: t.other_income, deductions: t.deductions, own_insurance: t.vorsorge_monat * 12, ...t.us };
+    return (t.legal_form === 'us_sole' ? taxUsSole : taxUsCorp)(ebitYear, u);
+  }
   const gew = { enabled: t.gewerbesteuer.enabled, hebesatz: t.gewerbesteuer.hebesatz, messzahl: t.gewerbesteuer.messzahl, freibetrag: t.gewerbesteuer.freibetrag, hinzurechnung: t.gewerbesteuer.hinzurechnung, s35_factor: t.gewerbesteuer.s35_factor };
   if (t.legal_form === 'kapitalgesellschaft') {
     const p: CorpTaxParams = { kst_rate: t.kst.rate, soli_rate: t.kst.soli_rate, gewst: gew, distribution_pct: t.kst.distribution_pct, dividend_rate: t.kst.dividend_rate };
@@ -240,7 +247,7 @@ export function taxOf(input: CalcInput, ebitYear: number): TaxBreakdown {
   return taxEinzel(ebitYear, p);
 }
 
-const vorsorgeMonth = (input: CalcInput) => (input.tax.legal_form === 'einzelunternehmen' ? input.tax.vorsorge_monat : 0);
+const vorsorgeMonth = (input: CalcInput) => (input.tax.legal_form === 'einzelunternehmen' || input.tax.legal_form === 'us_sole' ? input.tax.vorsorge_monat : 0);
 
 const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null);
 
@@ -304,7 +311,7 @@ function scalePlan(p: CalcPlan, f: number): CalcPlan {
 }
 
 /** The columns of the matrix and the input each one calculates with. `current` is the input as configured. */
-export function columnsOf(input: CalcInput, locale = DE): { columns: Column[]; inputs: CalcInput[] } {
+export function columnsOf(input: CalcInput, locale = home()): { columns: Column[]; inputs: CalcInput[] } {
   const m = input.matrix;
   const plans = input.pricing.plans;
   const ref = Math.min(m.plan_index, plans.length - 1);
@@ -330,7 +337,7 @@ export function columnsOf(input: CalcInput, locale = DE): { columns: Column[]; i
 }
 
 /** The input as configured (the column "Aktuell"). */
-export function currentColumn(input: CalcInput, locale = DE): Column {
+export function currentColumn(input: CalcInput, locale = home()): Column {
   const ref = Math.min(input.matrix.plan_index, input.pricing.plans.length - 1);
   const plans = input.pricing.plans;
   const single = plans.length === 1;
@@ -562,13 +569,14 @@ export function waterfall(cell: Cell, period: 'month' | 'year' = 'month'): Step[
   cost('fixed_other', 'Sonstige Fixkosten', l.fixed_other);
   cost('cac', 'Kundengewinnung (CAC)', l.cac);
   sub('ebit', 'EBIT (vor Steuern)', l.ebit);
-  cost('tax_est', 'Einkommensteuer', t.est * k);
+  cost('tax_se', 'Self-Employment-Steuer', (t.se ?? 0) * k);
+  cost('tax_est', t.us ? 'Einkommensteuer (Bund)' : 'Einkommensteuer', t.est * k);
   cost('tax_soli', 'Solidaritätszuschlag', t.soli * k);
   cost('tax_church', 'Kirchensteuer', t.church * k);
-  cost('tax_kst', 'Körperschaftsteuer', t.kst * k);
-  cost('tax_gewst', 'Gewerbesteuer', t.gewst * k);
+  cost('tax_kst', t.us ? 'Körperschaftsteuer (Bund)' : 'Körperschaftsteuer', t.kst * k);
+  cost('tax_gewst', t.us ? 'Steuer des Bundesstaats' : 'Gewerbesteuer', t.gewst * k);
   cost('tax_dividend', 'Steuer auf Ausschüttung', t.dividend_tax * k);
-  cost('vorsorge', 'Vorsorge (Kranken-/Rentenversicherung)', l.vorsorge);
+  cost('vorsorge', t.us ? 'Kranken- und Altersvorsorge' : 'Vorsorge (Kranken-/Rentenversicherung)', l.vorsorge);
   sub('net_profit', 'Nettogewinn', l.net_profit);
   return steps;
 }
@@ -715,11 +723,14 @@ function warningsOf(input: CalcInput, focus: Cell): string[] {
   }
   if (input.tax.legal_form === 'kapitalgesellschaft' && input.costs.fixed.salaries === 0) w.push('GmbH/UG: ein Geschäftsführer-Gehalt fehlt in den Fixkosten (Gehälter) – es mindert den Gewinn und wird privat versteuert.');
   if (input.tax.legal_form === 'einzelunternehmen' && input.tax.vorsorge_monat === 0 && focus.y.ebit > 20_000) w.push('Einzelunternehmen: ohne Kranken-/Rentenversicherung (Vorsorge) ist der Nettogewinn zu hoch eingeschätzt.');
+  if (input.tax.legal_form === 'us_corp' && input.costs.fixed.salaries === 0) w.push('C Corp: ein Gehalt für dich fehlt in den Fixkosten (Gehälter) – es mindert den Gewinn und wird privat versteuert.');
+  if (input.tax.legal_form === 'us_sole' && input.tax.vorsorge_monat === 0 && focus.y.ebit > 20_000) w.push('Ohne deine Krankenversicherung und Altersvorsorge ist der Nettogewinn zu hoch eingeschätzt.');
+  if (input.tax.legal_form === 'us_sole' && input.tax.us.qbi && focus.tax.zve > (input.tax.joint ? 400_000 : 200_000)) w.push('Bei diesem Einkommen kann der QBI-Abzug begrenzt sein – frag deinen CPA oder schalte ihn aus.');
   return w;
 }
 
 /** Everything for one cell: unit economics, waterfall, projection and optionally the tornado. */
-export function detailOf(input: CalcInput, customers: number, column: number | -1 = -1, withSensitivity = false, locale = DE): Detail {
+export function detailOf(input: CalcInput, customers: number, column: number | -1 = -1, withSensitivity = false, locale = home()): Detail {
   const { columns, inputs } = columnsOf(input, locale);
   const idx = column >= 0 && column < columns.length ? column : -1;
   const vi = idx === -1 ? input : inputs[idx];
@@ -757,8 +768,8 @@ export function resolveInput(partial: unknown, base?: CalcInput): CalcInput {
 
 // --- text and tables --------------------------------------------------------------------------------------------------
 
-const de = (v: number, digits = 0, locale = DE) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(v);
-export const money = (v: number | null | undefined, digits = 0, locale = DE) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : locale === DE ? `${de(v, digits)} €` : eurIn(locale, v, 0, digits));
+const de = (v: number, digits = 0, locale = home()) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(v);
+export const money = (v: number | null | undefined, digits = 0, locale = home()) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : locale === DE ? `${de(v, digits)} €` : eurIn(locale, v, 0, digits));
 
 export type MetricKey = 'revenue_gross' | 'revenue_net' | 'contribution' | 'ebit' | 'net_profit' | 'margin';
 export const METRICS: { key: MetricKey; label: string; unit: 'eur' | 'pct' }[] = [
@@ -777,7 +788,7 @@ export function metricValue(cell: Cell, metric: MetricKey, period: 'month' | 'ye
 }
 
 /** One sentence answer, e.g. "Bei 300 Kunden zu 49 €: …" (German words; `locale` only formats the numbers). */
-export function headline(input: CalcInput, d: Detail, locale = DE): string {
+export function headline(input: CalcInput, d: Detail, locale = home()): string {
   const c = d.cell;
   const n = (v: number, digits = 0) => de(v, digits, locale);
   const m = (v: number) => money(v, 0, locale);
@@ -804,7 +815,7 @@ export function exportRows(r: RunResult): (string | number)[][] {
 /** CSV for German spreadsheets: semicolons, decimal comma, text that looks like a formula gets an apostrophe. */
 export function csvDe(rows: (string | number)[][]): string {
   const cell = (v: string | number) => {
-    let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+    let s = typeof v === 'number' ? String(v).replace('.', decimalPoint()) : String(v);
     if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:[.,]\d+)?$/.test(s)) s = `'${s}`;
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };

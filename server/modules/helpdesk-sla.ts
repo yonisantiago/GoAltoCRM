@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { num } from '../core/http.js';
 import { addDaysYmd, ymdInTz, zonedToUtc } from '../core/time.js';
@@ -92,7 +93,7 @@ export const helpdeskSlaModule: Module = {
     router.get('/api/helpdesk/dashboard', 'location', (ctx) => {
       const loc = ctx.locationId;
       const days = Math.min(365, Math.max(7, Math.round(num(ctx.query.get('days'), 30))));
-      const tz = validTz(app.location(loc)?.timezone || 'Europe/Berlin');
+      const tz = validTz(app.location(loc)?.timezone || defaultTimezone());
       const today = ymdInTz(new Date(), tz);
       const startYmd = addDaysYmd(today, -(days - 1));
       const from = zonedToUtc(startYmd, '00:00', tz).toISOString();

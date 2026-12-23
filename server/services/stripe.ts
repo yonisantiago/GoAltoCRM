@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { centsToMoney } from '../core/util.js';
 import { openCents } from './invoice-model.js';
@@ -126,12 +127,12 @@ export interface CheckoutLine {
   quantity: number;
 }
 
-const fmtQty = (q: number) => String(Math.round(q * 1000) / 1000).replace('.', ',');
+const fmtQty = (q: number) => String(Math.round(q * 1000) / 1000).replace('.', decimalPoint());
 
 /** "inkl. 19 % USt." for the rates of the invoice's lines ("inkl. 19 % / 7 % USt." when mixed; nothing without tax). */
 function vatText(items: InvoiceLike['items']): string {
   const rates = [...new Set((items ?? []).map((it) => Number(it.tax_rate) || 0).filter((r) => r > 0))].sort((a, b) => b - a);
-  return rates.length ? `inkl. ${rates.map((r) => `${String(r).replace('.', ',')} %`).join(' / ')} USt.` : '';
+  return rates.length ? `inkl. ${rates.map((r) => `${String(r).replace('.', decimalPoint())} %`).join(' / ')} USt.` : '';
 }
 
 /**
@@ -164,7 +165,7 @@ export function invoiceLineItems(inv: InvoiceLike): CheckoutLine[] {
     sum += gross;
     if (gross < 0) simple = false;
     if (gross === 0) continue;
-    const tax = it.tax_rate ? `inkl. ${String(it.tax_rate).replace('.', ',')} % USt.` : '';
+    const tax = it.tax_rate ? `inkl. ${String(it.tax_rate).replace('.', decimalPoint())} % USt.` : '';
     const description = [it.description, tax].filter(Boolean).join(' · ').slice(0, 500) || undefined;
     if (Number.isInteger(it.qty) && it.qty > 0 && gross % it.qty === 0) lines.push({ name: it.name.slice(0, 250), description, unit_amount: gross / it.qty, quantity: it.qty });
     else lines.push({ name: `${fmtQty(it.qty)} × ${it.name}`.slice(0, 250), description, unit_amount: gross, quantity: 1 });

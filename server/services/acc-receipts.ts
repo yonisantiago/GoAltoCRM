@@ -1,3 +1,4 @@
+import { ALL, toDot } from '../core/region.js';
 import { inflateSync } from 'node:zlib';
 import type { App } from '../core/app.js';
 import { chatWithTools, type Part } from './agent-llm.js';
@@ -48,7 +49,7 @@ export interface Extraction {
 }
 
 const euroToCents = (s: string) => {
-  const v = Number(String(s ?? '').replace(',', '.'));
+  const v = Number(String(s ?? '').replace(ALL, toDot));
   return Number.isFinite(v) ? Math.round(v * 100) : 0;
 };
 const isoDate = (s: string) => {

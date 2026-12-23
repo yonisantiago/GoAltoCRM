@@ -1,3 +1,4 @@
+import { decimalPoint } from '../core/region.js';
 import { statfsSync } from 'node:fs';
 
 /**
@@ -37,8 +38,8 @@ export const DISK_WARN_PERCENT = 20;
 
 export function diskCheck(free: { percent: number; free: number } | undefined): Check {
   if (!free) return { status: 'off', detail: 'Freier Speicher nicht messbar' };
-  const gb = (free.free / 1024 ** 3).toFixed(1).replace('.', ',');
-  const pct = String(free.percent).replace('.', ',');
+  const gb = (free.free / 1024 ** 3).toFixed(1).replace('.', decimalPoint());
+  const pct = String(free.percent).replace('.', decimalPoint());
   if (free.percent < DISK_FAIL_PERCENT) return { status: 'fail', detail: `Nur noch ${pct} % frei (${gb} GB)`, value: free.percent };
   if (free.percent < DISK_WARN_PERCENT) return { status: 'warn', detail: `${pct} % frei (${gb} GB)`, value: free.percent };
   return { status: 'ok', detail: `${pct} % frei (${gb} GB)`, value: free.percent };

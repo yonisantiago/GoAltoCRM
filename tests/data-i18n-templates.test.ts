@@ -125,11 +125,11 @@ describe('Living Boards gallery and widget picker in English and Spanish', () =>
     expect((await t.api.get('/api/board-templates?q=sales')).data.starters).toEqual([]);
   });
 
-  it('keeps the German name of a starter board created from the gallery, and a name somebody typed', async () => {
+  it('names a starter board in the language of the person, and keeps a name somebody typed', async () => {
     // the web app leaves the name out when it is the shown one; the server falls back to the starter's own name
     const made = await t.api.post('/api/boards', { scope: 'personal', template: 'vertrieb' }, EN);
     expect(made.status, JSON.stringify(made.data)).toBe(200);
-    expect(made.data.name).toBe('Vertrieb');
+    expect(made.data.name).toBe('Sales');
     const typed = await t.api.post('/api/boards', { name: 'My sales', scope: 'personal', template: 'vertrieb' }, ES);
     expect(typed.data.name).toBe('My sales');
   });

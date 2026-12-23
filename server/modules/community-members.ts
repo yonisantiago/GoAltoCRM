@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, redirect } from '../core/http.js';
 import { escapeHtml } from '../core/template.js';
@@ -88,7 +89,7 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
       const self = them.id === m.contact.id;
       const e = profileExt(app, p.locationId, them.id);
       if (!self && !e.show_activity) return '';
-      const tz = (p.loc?.timezone as string) || 'Europe/Berlin';
+      const tz = (p.loc?.timezone as string) || defaultTimezone();
       const map = contributions(app, p.locationId, them.id, tz);
       const total = [...map.values()].reduce((a, b) => a + b, 0);
       const today = ymdInTz(new Date(), tz);

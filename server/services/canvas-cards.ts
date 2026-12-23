@@ -5,6 +5,7 @@
  * Records of other sub-accounts or areas the viewer lacks come back as an error card, never as data.
  */
 
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, type Ctx } from '../core/http.js';
 import { parseJson } from '../core/db.js';
@@ -38,7 +39,7 @@ export function areaAllowed(app: App, ctx: Ctx, path: string, method = 'GET'): b
   }
 }
 
-const euro = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
+const euro = (v: number) => new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: DEFAULT_CURRENCY, maximumFractionDigits: 0 }).format(v || 0);
 const name = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || c?.phone || 'Unbekannt';
 const tags = (v: unknown): string[] => {
   try {
@@ -53,7 +54,7 @@ function dateIn(iso: string | null | undefined, tz: string, withTime = true): st
   if (!iso) return '–';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '–';
-  return d.toLocaleString('de-DE', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
+  return d.toLocaleString(contentLocale(), { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
 }
 
 const TICKET_STATUS: Record<string, [string, NonNullable<CardData['badge']>['tone']]> = {
@@ -243,7 +244,7 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
 /** Resolves many card references at once: `{ "kind:id": CardData }`. */
 export async function resolveCards(app: App, ctx: Ctx, refs: { kind: string; id: string }[]): Promise<Record<string, CardData>> {
   const out: Record<string, CardData> = {};
-  const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
+  const tz = app.location(ctx.locationId)?.timezone || defaultTimezone();
   const allowed = new Map<string, boolean>();
   for (const ref of refs.slice(0, 200)) {
     const kind = ref.kind as CardKind;

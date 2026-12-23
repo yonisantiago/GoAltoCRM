@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, d, dt } from '../api';
 import { Icon } from '../icons';
@@ -26,7 +27,7 @@ const VERDICT: Record<string, [string, Tone]> = {
 };
 /** "12 %" / "12,5 %" in German (as before), "12%" / "12.5%" in English. */
 const percent = (text: string | number) => (getLocale() === SOURCE_LOCALE ? `${text} %` : `${text}%`);
-const decimal = (text: string) => (getLocale() === SOURCE_LOCALE ? text.replace('.', ',') : text);
+const decimal = (text: string) => (getLocale() === SOURCE_LOCALE ? text.replace('.', decimalPoint()) : text);
 const pct = (x: number | null | undefined, digits = 1) => (x === null || x === undefined ? '–' : percent(decimal((x * 100).toFixed(digits))));
 const signedPct = (x: number | null | undefined) => (x === null || x === undefined ? '–' : `${x > 0 ? '+' : ''}${pct(x)}`);
 const pValue = (p: number | null | undefined) => (p === null || p === undefined ? '–' : p < 0.001 ? `p < ${decimal('0.001')}` : `p = ${decimal(p.toFixed(3))}`);

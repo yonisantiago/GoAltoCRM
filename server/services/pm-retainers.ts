@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, decimalPoint } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, str } from '../core/http.js';
 import { id as newId, now } from '../core/util.js';
@@ -268,14 +269,14 @@ export function closeMonth(app: App, loc: string, rid: string, b: { month?: stri
   if (!contactId) throw bad('Der Retainer hat keinen Kunden – bitte einen Kontakt hinterlegen');
   const settings = getSettings(app, loc);
   const preview = previewMonth(app, loc, r, month);
-  if (preview.unapproved_hours > 0 && !b.include_unapproved) throw new HttpError(409, `In ${preview.label} sind noch ${String(preview.unapproved_hours).replace('.', ',')} Std. nicht freigegeben – erst freigeben oder ausdrücklich mitnehmen`);
+  if (preview.unapproved_hours > 0 && !b.include_unapproved) throw new HttpError(409, `In ${preview.label} sind noch ${String(preview.unapproved_hours).replace('.', decimalPoint())} Std. nicht freigegeben – erst freigeben oder ausdrücklich mitnehmen`);
   const all = periodsOf(app, loc, r.id);
   const valid = validPeriods(app, loc, r.id);
   const freed = all.filter((p) => p.month === month && p.invoice_id && !valid.includes(p)).map((p) => p.invoice_id!);
   const entries = monthEntries(app, loc, r, month, freed).filter((e) => !settings.approval_required || b.include_unapproved || e.approval === 'approved');
   const taxRate = r.tax_rate ?? settings.tax_rate;
   const items = preview.lines.map((l) => ({ ...l, ...(taxRate !== null && taxRate !== undefined ? { tax_rate: Number(taxRate) } : {}) }));
-  const invoice = createInvoice(app, loc, { contact_id: contactId, title: `Retainer „${r.name}“ – ${preview.label}`.slice(0, 300), items, notes: r.notes, currency: 'EUR' });
+  const invoice = createInvoice(app, loc, { contact_id: contactId, title: `Retainer „${r.name}“ – ${preview.label}`.slice(0, 300), items, notes: r.notes, currency: DEFAULT_CURRENCY });
   const t = now();
   const row: PeriodRow = {
     id: newId(),

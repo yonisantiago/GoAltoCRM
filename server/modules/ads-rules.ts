@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { bad, notFound } from '../core/http.js';
 import { ymdInTz } from '../core/time.js';
@@ -52,7 +53,7 @@ export const adsRulesModule: Module = {
   ],
   register(app) {
     const { db, router } = app;
-    const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone || defaultTimezone();
     const dayAgo = (loc: string, n: number) => ymdInTz(new Date(Date.now() - n * 864e5), tzOf(loc));
 
     const outRule = (r: any) => ({ ...r, enabled: !!r.enabled, text: describeRule(r) });

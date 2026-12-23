@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, str } from '../core/http.js';
 import { addDaysYmd, hmInTz, ymdInTz } from '../core/time.js';
@@ -48,7 +49,7 @@ const validYmd = (s: string) => YMD.test(s) && ymdInTz(new Date(`${s}T12:00:00Z`
 
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5);
 export const totalDays = (c: Pick<Challenge, 'starts_on' | 'ends_on'>) => daysBetween(c.starts_on, c.ends_on) + 1;
-export const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+export const tzOf = (app: App, locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
 export const todayOf = (app: App, locationId: string, at = new Date()) => ymdInTz(at, tzOf(app, locationId));
 
 export function cleanChallenge(app: App, g: { id: string; location_id: string }, input: any, cur: Partial<Challenge> = {}) {

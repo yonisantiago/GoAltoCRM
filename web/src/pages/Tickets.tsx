@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon, channelIcon, type IconName } from '../icons';
 import { api, dt, name } from '../api';
@@ -470,7 +471,7 @@ function TicketList() {
 
 /** "12 %" / "1,5 Std." in German (as before), "12%" / "1.5 h" in English. */
 const percent = (n: number | string) => (getLocale() === SOURCE_LOCALE ? `${n} %` : `${n}%`);
-const dec = (n: number | string) => (getLocale() === SOURCE_LOCALE ? String(n).replace('.', ',') : String(n));
+const dec = (n: number | string) => (getLocale() === SOURCE_LOCALE ? String(n).replace('.', decimalPoint()) : String(n));
 const fmtMin = (m: number | null) => {
   const t = tr('helpdesk');
   return m === null || m === undefined ? '–' : m < 60 ? t('{n} Min.', { n: m }) : m < 48 * 60 ? t('{n} Std.', { n: dec((m / 60).toFixed(1)) }) : t('{n} Tg.', { n: dec((m / 1440).toFixed(1)) });

@@ -1,3 +1,4 @@
+import { defaultTaxRate } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { render } from '../core/template.js';
@@ -568,7 +569,7 @@ export function crmActions(app: App): ActionDef[] {
         const gross = euro(step.amount, vars);
         if (gross <= 0) throw new Error('Betrag muss größer als 0 sein');
         const settings = app.location(loc)?.settings.invoices ?? {};
-        const rate = settings.small_business ? 0 : Number(settings.tax_rate ?? 19);
+        const rate = settings.small_business ? 0 : Number(settings.tax_rate ?? defaultTaxRate());
         const draft = createInvoice(app, loc, { kind: 'invoice', contact_id: run.contact_id, title: text(step.title, vars) || 'Zahlung', items: [{ name: text(step.title, vars) || 'Zahlung', qty: 1, price_cents: Math.round(gross / (1 + rate / 100)), tax_rate: rate }] });
         // The customer sees this invoice: it is finalised now (number, freeze).
         const inv = ensureFinal(app, loc, draft.id);

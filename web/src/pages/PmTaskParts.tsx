@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useRef, useState } from 'react';
 import { api, ago, currentLocation, dt } from '../api';
 import type { Recurrence } from '../../../server/services/pm-recur';
@@ -223,7 +224,7 @@ export interface Attachment {
   created_at: string;
 }
 
-const size = (n: number) => (n > 1048576 ? `${getLocale() === SOURCE_LOCALE ? (n / 1048576).toFixed(1).replace('.', ',') : (n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const size = (n: number) => (n > 1048576 ? `${getLocale() === SOURCE_LOCALE ? (n / 1048576).toFixed(1).replace('.', decimalPoint()) : (n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export function AttachmentsPanel({ task, items, maxBytes, onChange }: { task: Task; items: Attachment[]; maxBytes: number; onChange: () => void }) {
   const t = useT('pm');

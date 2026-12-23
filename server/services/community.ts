@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { ymdInTz, zonedToUtc } from '../core/time.js';
@@ -260,7 +261,7 @@ export function leaderboard(app: App, groupId: string, period: Period = 'all', l
     // With the monthly reset (group setting of the community extras) "month" is the calendar month, not the last 30 days.
     const g = app.db.get<{ location_id: string; reset: string | null }>(`SELECT g.location_id, json_extract(e.settings, '$.leaderboard.reset') AS reset FROM community_groups g LEFT JOIN community_ext e ON e.group_id = g.id WHERE g.id = ?`, groupId);
     if (g?.reset === 'monthly') {
-      const tz = app.location(g.location_id)?.timezone || 'Europe/Berlin';
+      const tz = app.location(g.location_id)?.timezone || defaultTimezone();
       since = zonedToUtc(`${ymdInTz(new Date(at), tz).slice(0, 7)}-01`, '00:00', tz).toISOString();
     }
   }

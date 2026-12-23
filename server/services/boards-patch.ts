@@ -10,6 +10,7 @@
  * addresses, buttons that start things) – an agent's patch with it always waits for a confirmation.
  */
 
+import { contentLocale } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { clampCell, placeNew, reorderStack, settle, type Bp, type Cell, type Placed, type Placement } from './boards-layout.js';
 import { BOARD_ICONS, LIMITS, accentName, cellsAt, cleanAccent, cleanIcon, cleanLine, newWidgetId, normalizeSpec, type BoardSpec, type BoardState, type WidgetInst } from './boards-model.js';
@@ -82,7 +83,7 @@ const fmtValue = (f: ConfigField, v: unknown): string => {
   if (v === null || v === undefined || v === '') return '–';
   if (f.type === 'bool') return v ? 'Ja' : 'Nein';
   if (f.type === 'select' && f.options) return f.options.find(([k]) => k === v)?.[1] ?? String(v);
-  if (f.type === 'number') return new Intl.NumberFormat('de-DE').format(Number(v));
+  if (f.type === 'number') return new Intl.NumberFormat(contentLocale()).format(Number(v));
   if (f.type === 'multi' && Array.isArray(v)) return v.join(', ') || '–';
   if (f.type === 'list') return `${(v as unknown[]).length} Einträge`;
   if (f.type === 'json') return 'eigene Abfrage';

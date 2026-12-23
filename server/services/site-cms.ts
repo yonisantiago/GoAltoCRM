@@ -1,3 +1,4 @@
+import { ALL, contentLocale, toDot } from '../core/region.js';
 import { bad } from '../core/http.js';
 import { fold } from './site-search.js';
 import type { Block } from './site-blocks.js';
@@ -131,7 +132,7 @@ export function cleanValue(f: Field, raw: unknown, products?: (id: string) => bo
     case 'longtext':
       return String(raw).replace(/\r/g, '').slice(0, 20_000);
     case 'number': {
-      const n = Number(String(raw).replace(',', '.'));
+      const n = Number(String(raw).replace(ALL, toDot));
       if (!Number.isFinite(n)) throw bad(`„${f.label}“ muss eine Zahl sein`);
       return n;
     }
@@ -203,7 +204,7 @@ export function display(f: Field | undefined, v: unknown): string {
     case 'bool':
       return v ? 'Ja' : 'Nein';
     case 'number':
-      return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 }).format(Number(v));
+      return new Intl.NumberFormat(contentLocale(), { maximumFractionDigits: 6 }).format(Number(v));
     case 'tags':
       return Array.isArray(v) ? v.join(', ') : String(v);
     case 'rating':

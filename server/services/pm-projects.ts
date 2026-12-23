@@ -28,6 +28,7 @@ import {
   type StatusRow,
 } from './pm-core.js';
 import { overdue } from './mobile.js';
+import { starter } from '../i18n/starter.js';
 import { applyTemplate, builtinTemplate, cleanTemplateData, extractTemplate, type TemplateData } from './pm-templates.js';
 import { updateTask } from './pm-tasks.js';
 
@@ -167,7 +168,7 @@ export interface CreateProjectInput {
 /** The template named in a request: a built-in key or the id of a saved one. */
 export function templateOf(app: App, locationId: string, key: string): { data: TemplateData; key: string } {
   const built = builtinTemplate(key);
-  if (built) return { data: built.data, key: built.key };
+  if (built) return { data: starter(built.data), key: built.key };
   const row = app.db.get<any>(`SELECT * FROM pm_templates WHERE id = ? AND location_id = ? AND kind = 'project'`, key, locationId);
   if (!row) throw notFound('Vorlage nicht gefunden');
   return { data: cleanTemplateData(json(row.data, {})), key: row.id };

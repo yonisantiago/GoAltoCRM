@@ -18,14 +18,22 @@ page explains what is translated, how the language layer works, how to translate
 | Numbers, money and dates | – | follow the language (`intlLocale()`, `fmtNumber`, `fmtMoney`, `fmtDate` …) |
 | The cloud waitlist `/start`, the bank login, call summaries, spoken replies, the AI page builder | `server/services/cloud-waitlist.ts`, `server/modules/voice.ts`, `server/services/site-ai.ts` … | pick Spanish like English |
 
+## Texts customers see
+
+Public pages, booking, invoices, contracts, the portal, automatic e-mails and SMS follow the **sub-account**, not the app:
+*Settings → Sub-account → Language for your customers* (`settings.content_lang`: `en`, `es` or `de`; default
+`PGHL_DEFAULT_LANG`). The code keeps its German texts; on their way out they are looked up in
+`server/i18n/content-dict.ts` (German, English, Spanish) by `server/i18n/content.ts`. A page that shows a German text needs one more
+line there. What a business writes itself is never changed. Entries of a contact's timeline
+(`server/i18n/data/activities.ts`) follow the language of the person reading them.
+
 **Still German, on purpose:**
 
-- Texts the business sends or publishes to its customers: e-mails the server sends, server-rendered public pages
-  (booking pages, forms, funnels, invoices, the customer portal, course member pages), default subjects, bodies and
-  templates of messages, contracts and certificates. They follow the business's own texts, not the UI language.
-- Default names and starter content the server stores with new records (a new course's first module and lesson, a
-  report widget's title, the content of the gallery templates – their names and descriptions are translated), and
-  the demo data of demo mode.
+- Legal pages, templates and starter content follow the sub-account's customer language: English and Spanish have US legal
+  drafts (`server/services/legal-us.ts`) and their own starter texts (`server/i18n/starter-dict.ts`, `starter-dict-web.ts`);
+  the generators for German law run for German sub-accounts only. The demo data of demo mode is German.
+- With the dollar as currency, SEPA texts become ACH texts: `homeMoney` in `server/core/region.ts` swaps the terms and
+  `web/src/i18n/ach.ts` holds the ones that say something else.
 - The German standard chart of accounts (SKR03/SKR04) and the DATEV export, which follow German tax law.
 - The marketing landing page (`/`, `/de`) is German and English.
 - The server's answers to other clients (API keys, MCP, scripts, the AI workflow builder) stay German – the

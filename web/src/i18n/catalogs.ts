@@ -1,3 +1,4 @@
+import '../../../server/core/ach-terms';
 /**
  * The catalog chunks per language, by namespace (web/src/i18n/registry.ts lists the languages and namespaces). Kept
  * apart from the registry so that German, the source language, never downloads this map: web/src/i18n/index.ts

@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, str } from '../core/http.js';
 import { id } from '../core/util.js';
@@ -366,7 +367,7 @@ export const canvasIntegrationsModule: Module = {
         const list: OpIn[] = [];
         const pos = besideSelection(els, scope);
         // "In N days" counts from today in the sub-account's time zone (the UTC date is still yesterday after midnight in Berlin).
-        const today = ymdInTz(new Date(), app.location(ctx.locationId)?.timezone || 'Europe/Berlin');
+        const today = ymdInTz(new Date(), app.location(ctx.locationId)?.timezone || defaultTimezone());
         for (const [i, t] of tasks.entries()) {
           const due = Number(t.due_in_days) >= 0 ? `${addDaysYmd(today, Math.trunc(Number(t.due_in_days)))}T00:00:00.000Z` : null;
           const rec = await callRoute(app, ctx, 'POST', '/api/tasks', { title: String(t.title ?? '').slice(0, 200) || 'Aufgabe', description: String(t.description ?? '').slice(0, 5000), due_at: due });

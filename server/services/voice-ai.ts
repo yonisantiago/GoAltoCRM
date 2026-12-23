@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { bad, num, str } from '../core/http.js';
 import { hmInTz } from '../core/time.js';
 import { normalizePhone } from '../core/util.js';
@@ -181,12 +182,12 @@ export function speakable(text: string, max = 600): string {
 /** "Montag, 5. Oktober, um 10 Uhr 30" in the calendar's zone. */
 export function spokenWhen(at: Date | string, tz: string): string {
   const d = typeof at === 'string' ? new Date(at) : at;
-  const date = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const date = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
   const [h, m] = hmInTz(d, tz).split(':').map(Number);
   return `${date}, um ${h} Uhr${m ? ` ${m}` : ''}`;
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' });
+const WEEKDAY = new Intl.DateTimeFormat(contentLocale(), { weekday: 'long', timeZone: 'UTC' });
 /** Free slots per day for the prompt: "2026-10-05 (Montag): 09:00, 09:30". */
 export function slotLines(days: { date: string; times: string[] }[]): string {
   return days

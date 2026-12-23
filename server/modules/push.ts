@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { bad, notFound, str, text, type Ctx } from '../core/http.js';
@@ -254,7 +255,7 @@ export const pushModule: Module = {
 
     // Tasks: assigned to someone else (through the app, API or MCP) …
     const seen = (taskId: string, kind: string) => db.run('INSERT OR IGNORE INTO push_task_seen (task_id, kind, at) VALUES (?, ?, ?)', taskId, kind, now()).changes === 0;
-    const due = (d: string | null) => (d ? new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '');
+    const due = (d: string | null) => (d ? new Date(d).toLocaleDateString(contentLocale(), { day: '2-digit', month: '2-digit' }) : '');
     function taskAssigned(locationId: string, task: any, actorId?: string) {
       if (!task?.assigned_to || task.done) return;
       if (seen(task.id, `assigned:${task.assigned_to}`)) return;
@@ -283,7 +284,7 @@ export const pushModule: Module = {
       const since = new Date(at.getTime() - 3600_000).toISOString();
       for (const t of db.all(`SELECT * FROM tasks WHERE done = 0 AND assigned_to IS NOT NULL AND created_at > ? LIMIT 500`, since)) taskAssigned(t.location_id, t);
       for (const loc of db.all('SELECT id, timezone FROM locations')) {
-        const tz = loc.timezone || 'Europe/Berlin';
+        const tz = loc.timezone || defaultTimezone();
         if (hmInTz(at, tz) < '08:00') continue;
         const today = ymdInTz(at, tz);
         const rows = db.all(

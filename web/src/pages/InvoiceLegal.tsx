@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot } from '../../../server/core/region';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { api, currentLocation, d, money } from '../api';
@@ -10,8 +11,8 @@ import { tr, useT } from '../i18n';
  * (PDF, XRechnung) and the audit trail. German copy; every dialog is a Modal (✕ and Esc close it).
  */
 
-export const toCents = (v: string) => Math.round(parseFloat(String(v).replace(',', '.')) * 100) || 0;
-export const fromCents = (c: number) => (c / 100).toFixed(2).replace('.', ',');
+export const toCents = (v: string) => Math.round(parseFloat(String(v).replace(ALL, toDot)) * 100) || 0;
+export const fromCents = (c: number) => (c / 100).toFixed(2).replace('.', decimalPoint());
 const loc = () => encodeURIComponent(currentLocation());
 const ymd = (iso?: string | null) => (iso ? String(iso).slice(0, 10) : '');
 
@@ -338,7 +339,7 @@ export function PaymentModal({ inv, onClose, onDone }: { inv: any; onClose: () =
           <Input value={note} onChange={setNote} />
         </Field>
       </div>
-      {hasSkonto && <Check checked={skonto} onChange={setSkonto} label={tx('Kunde hat Skonto abgezogen ({v0} % bei Zahlung in {skonto_days} Tagen) – der Rest gilt als Skonto', { v0: String(inv.skonto_percent).replace('.', ','), skonto_days: String(inv.skonto_days) })} />}
+      {hasSkonto && <Check checked={skonto} onChange={setSkonto} label={tx('Kunde hat Skonto abgezogen ({v0} % bei Zahlung in {skonto_days} Tagen) – der Rest gilt als Skonto', { v0: String(inv.skonto_percent).replace('.', decimalPoint()), skonto_days: String(inv.skonto_days) })} />}
     </Modal>
   );
 }
@@ -481,7 +482,7 @@ export function LegalFields({ inv, set, frozen, settings }: { inv: any; set: (pa
         {isInvoice && (
           <Field label={tx('Skonto (Prozent / Tage)')}>
             <div style={{ display: 'flex', gap: 6 }}>
-              <Input value={inv.skonto_percent ?? ''} onChange={(v) => set({ skonto_percent: v === '' ? null : Number(v.replace(',', '.')), skonto_days: v === '' ? null : inv.skonto_days ?? 10 })} disabled={frozen} placeholder="2" />
+              <Input value={inv.skonto_percent ?? ''} onChange={(v) => set({ skonto_percent: v === '' ? null : Number(v.replace(ALL, toDot)), skonto_days: v === '' ? null : inv.skonto_days ?? 10 })} disabled={frozen} placeholder="2" />
               <Input value={inv.skonto_days ?? ''} onChange={(v) => set({ skonto_days: v === '' ? null : Number(v) })} disabled={frozen} placeholder={tx('10 Tage')} />
             </div>
           </Field>

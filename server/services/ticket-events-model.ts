@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, decimalPoint } from '../core/region.js';
 import { bad } from '../core/http.js';
 
 /**
@@ -79,7 +80,7 @@ export function cleanEvent(b: Record<string, any>, partial = false): Partial<Tic
   }
   if (has('ends_at')) out.ends_at = isoOrNull(b.ends_at, 'Ende');
   if (has('currency')) {
-    const c = String(b.currency ?? 'EUR').toUpperCase();
+    const c = String(b.currency ?? DEFAULT_CURRENCY).toUpperCase();
     if (!(CURRENCIES as readonly string[]).includes(c)) throw bad(`Währung: ${CURRENCIES.join(', ')}`);
     out.currency = c;
   }
@@ -111,7 +112,7 @@ export interface TypeInput {
 export function cleanType(b: Record<string, any>, minPaidCents = 50): TypeInput {
   const price = b.price_cents === undefined || b.price_cents === '' || b.price_cents === null ? 0 : Number(b.price_cents);
   if (!Number.isInteger(price) || price < 0 || price > 10_000_000) throw bad('Preis: ganze Cent von 0 bis 100.000 €');
-  if (price > 0 && price < minPaidCents) throw bad(`Preis: 0 (kostenlos) oder mindestens ${(minPaidCents / 100).toFixed(2).replace('.', ',')} €`);
+  if (price > 0 && price < minPaidCents) throw bad(`Preis: 0 (kostenlos) oder mindestens ${(minPaidCents / 100).toFixed(2).replace('.', decimalPoint())} €`);
   const out: TypeInput = {
     id: b.id ? String(b.id) : undefined,
     name: text(b.name, 'Name der Ticketart', 120, true),

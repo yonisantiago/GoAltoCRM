@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, str } from '../core/http.js';
 import { centsToMoney, id as newId, now } from '../core/util.js';
@@ -137,7 +138,7 @@ function assertFree(app: App, locationId: string, userId: string, from: Date, to
   const clash = overlapping(app, userId, from, to, exceptId)[0];
   if (!clash) return;
   const tz = tzOf(app, clash.location_id);
-  const hm = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+  const hm = (iso: string) => new Date(iso).toLocaleTimeString(contentLocale(), { hour: '2-digit', minute: '2-digit', timeZone: tz });
   throw bad(`Überschneidung mit einem anderen Zeiteintrag (${hm(clash.started_at)}–${clash.ended_at ? hm(clash.ended_at) : 'läuft'}${clash.task_title ? `, ${clash.task_title}` : ''})`);
 }
 
@@ -506,7 +507,7 @@ export function submitWeek(app: App, locationId: string, userId: string, anyDay:
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, submitted_at, note) VALUES (?, ?, ?, 'submitted', ?, '') ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = 'submitted', submitted_at = excluded.submitted_at, decided_by = NULL, decided_at = NULL, note = ''`, locationId, userId, week, now());
   });
   const who = team(app, locationId).find((p) => p.id === userId)?.name ?? actor.name;
-  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Zeiten zur Freigabe: ${who}`, body: `Woche ab ${week.split('-').reverse().join('.')}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
+  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Zeiten zur Freigabe: ${who}`, body: `Woche ab ${ymdText(week)}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.submitted', { userId, week });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -532,7 +533,7 @@ export function decideWeek(app: App, locationId: string, userId: string, anyDay:
     if (inWeek.length) app.db.run(`UPDATE pm_time_entries SET approval = ?, updated_at = ? WHERE id IN (${inWeek.map(() => '?').join(',')})`, next === 'open' ? 'open' : next, now(), ...inWeek.map((e) => e.id));
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, decided_by, decided_at, note) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = excluded.status, decided_by = excluded.decided_by, decided_at = excluded.decided_at, note = excluded.note`, locationId, userId, week, next, actor.id, now(), str(note, 'Hinweis', { max: 500 }));
   });
-  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Deine Zeiten wurden freigegeben' : 'Deine Zeiten wurden abgelehnt', body: `Woche ab ${week.split('-').reverse().join('.')}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
+  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Deine Zeiten wurden freigegeben' : 'Deine Zeiten wurden abgelehnt', body: `Woche ab ${ymdText(week)}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.decided', { userId, week, status: next });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -741,7 +742,7 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
   const people = new Map(team(app, locationId).map((p) => [p.id, p.name]));
   const group = ['task', 'user', 'project', 'entry'].includes(b.group_by ?? '') ? b.group_by! : 'task';
   const lines = new Map<string, { name: string; description: string; seconds: number; rate: number; ids: string[]; days: Set<string> }>();
-  const stamp = (d: string) => d.split('-').reverse().join('.');
+  const stamp = (d: string) => ymdText(d);
   const prepared = rows.map((r) => {
     const rate = rateFor(app, locationId, r.user_id, r.project_id, r.rate_cents);
     return { r, rate, bs: billedSeconds(r.seconds, settings.round_up_minutes), day: dayOf(r.started_at, tz)! };
@@ -778,7 +779,7 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
     const days = [...l.days].sort();
     return {
       name: l.name.slice(0, 300),
-      description: `${days.length > 1 ? `${stamp(days[0])} – ${stamp(days[days.length - 1])}` : stamp(days[0])} · ${hours2(l.seconds).toLocaleString('de-DE')} Std. à ${centsToMoney(l.rate, 'EUR')}`,
+      description: `${days.length > 1 ? `${stamp(days[0])} – ${stamp(days[days.length - 1])}` : stamp(days[0])} · ${hours2(l.seconds).toLocaleString(contentLocale())} Std. à ${centsToMoney(l.rate, 'EUR')}`,
       // four decimals (what an invoice line takes): 20 minutes are 0,3333 h – rounded to 0,33 h every such line lost 18 seconds of pay
       qty: Math.round((l.seconds / 3600) * 10000) / 10000,
       price_cents: l.rate,
@@ -789,7 +790,7 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
   if (!items.some((i) => i.price_cents > 0)) throw bad('Es ist kein Stundensatz hinterlegt (Projekt, Person oder Standard) – bitte zuerst einen Satz festlegen');
   const range = [b.from, b.to].filter(Boolean).map((d) => stamp(String(d)));
   const title = str(b.title, 'Titel', { max: 300 }) || `${project?.name ?? 'Leistungen'}${range.length ? ` (${range.join(' – ')})` : ''}`;
-  const invoice = createInvoice(app, locationId, { contact_id: contactId, title, items, notes: str(b.notes, 'Hinweise', { max: 5000 }), currency: 'EUR' });
+  const invoice = createInvoice(app, locationId, { contact_id: contactId, title, items, notes: str(b.notes, 'Hinweise', { max: 5000 }), currency: DEFAULT_CURRENCY });
   const t = now();
   try {
     app.db.tx(() => {

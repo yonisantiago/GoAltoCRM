@@ -372,4 +372,8 @@ export default {
   'Mit Microsoft (Outlook) verbinden': 'Connect with Microsoft (Outlook)',
   // accessibility: names of controls without a visible label
   Feldtyp: 'Field type',
+  // language towards customers
+  'Sprache für deine Kunden': 'Language for your customers',
+  'Buchungsseiten, Formulare, Rechnungen, Kundenportal und automatische Nachrichten erscheinen in dieser Sprache.': 'Booking pages, forms, invoices, the client portal and automatic messages appear in this language.',
+  'Standard': 'Default',
 } satisfies Catalog;

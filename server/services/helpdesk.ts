@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { bad, num, str } from '../core/http.js';
 import { normalizeDomain } from '../core/domains.js';
@@ -288,7 +289,7 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
   return out;
 }
 
-export const validTz = (tz: string) => (isValidTz(tz) ? tz : 'Europe/Berlin');
+export const validTz = (tz: string) => (isValidTz(tz) ? tz : defaultTimezone());
 
 // --- tokens & numbers ----------------------------------------------------------------------
 

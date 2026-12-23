@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
 import { SESSION_COOKIE, type App, type Module } from '../core/app.js';
 import { HttpError, bad, html, notFound, redirect, str, type Ctx, type User } from '../core/http.js';
 import { messagePage } from '../core/page.js';
@@ -95,7 +96,7 @@ export const adsConnectModule: Module = {
         needs_selection: hasToken && !ready && (platform === 'meta' ? !!meta.token && !meta.adAccountId : !!g.refreshToken && !g.customerId && !!(g.developerToken && g.clientId)),
         via: conn ? (c.connected_via === 'oauth' ? 'oauth' : 'manual') : null,
         can_manage: ready ? canManage(platform, conn) : false,
-        account: platform === 'meta' ? (meta.adAccountId ? { id: meta.adAccountId, name: c.ad_account_name ?? '', currency: c.currency ?? 'EUR' } : null) : g.customerId ? { id: g.customerId, name: c.customer_name ?? '', currency: c.currency ?? 'EUR' } : null,
+        account: platform === 'meta' ? (meta.adAccountId ? { id: meta.adAccountId, name: c.ad_account_name ?? '', currency: c.currency ?? DEFAULT_CURRENCY } : null) : g.customerId ? { id: g.customerId, name: c.customer_name ?? '', currency: c.currency ?? DEFAULT_CURRENCY } : null,
         page: platform === 'meta' && meta.pageId ? { id: meta.pageId, name: c.page_name ?? '' } : null,
         pixel_id: platform === 'meta' ? meta.pixelId : undefined,
         login_customer_id: platform === 'google' ? g.loginCustomerId : undefined,
@@ -125,7 +126,7 @@ export const adsConnectModule: Module = {
         `INSERT INTO ads_settings (location_id, max_daily_budget_cents, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET max_daily_budget_cents = excluded.max_daily_budget_cents, updated_at = excluded.updated_at`,
         ctx.locationId, v, now(),
       );
-      audit(app, ctx, 'ads.settings.limit', `Tageslimit für Anzeigen auf ${(v / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })} gesetzt`, { locationId: ctx.locationId });
+      audit(app, ctx, 'ads.settings.limit', `Tageslimit für Anzeigen auf ${(v / 100).toLocaleString(contentLocale(), { style: 'currency', currency: DEFAULT_CURRENCY })} gesetzt`, { locationId: ctx.locationId });
       return { max_daily_budget_cents: v };
     });
 
@@ -286,7 +287,7 @@ export const adsConnectModule: Module = {
       const keepAccount = same && found.ad_accounts.find((x) => x.id === cur!.config.ad_account_id);
       const account = keepAccount || (found.ad_accounts.length === 1 ? found.ad_accounts[0] : undefined);
       if (account) Object.assign(config, { ad_account_id: account.id, ad_account_name: account.name, currency: account.currency });
-      else Object.assign(config, { ad_account_id: '', ad_account_name: '', currency: 'EUR', pixel_id: '' });
+      else Object.assign(config, { ad_account_id: '', ad_account_name: '', currency: DEFAULT_CURRENCY, pixel_id: '' });
       const keepPage = same && found.pages.find((x) => x.id === cur!.config.page_id);
       const page = keepPage || (found.pages.length === 1 ? found.pages[0] : undefined);
       if (page) {

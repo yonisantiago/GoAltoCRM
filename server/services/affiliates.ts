@@ -1,3 +1,6 @@
+import { achHome } from '../core/region.js';
+import { achAccount } from './ach.js';
+import { decimalPoint } from '../core/region.js';
 import { toCsv } from '../core/csv.js';
 import { checkIban, normalizeIban } from './invoice-model.js';
 import { creditTransferXml, sepaText } from './sepa-xml.js';
@@ -48,8 +51,8 @@ export function refundAdjustment(
 }
 
 /** IBAN check and the SEPA character set come from the shared helpers (invoice-model.ts, sepa-xml.ts). */
-export const validIban = (raw: unknown): boolean => checkIban(raw);
-export const cleanIban = (raw: unknown) => normalizeIban(raw);
+export const validIban = (raw: unknown): boolean => (achHome() ? achAccount(raw).ok : checkIban(raw));
+export const cleanIban = (raw: unknown) => (achHome() ? achAccount(raw).key || String(raw ?? '').trim() : normalizeIban(raw));
 export { sepaText };
 const eur = (cents: number) => (cents / 100).toFixed(2);
 
@@ -69,7 +72,7 @@ export interface PayoutLine {
 export function payoutCsv(lines: PayoutLine[]): string {
   return toCsv([
     ['Name', 'E-Mail', 'Methode', 'IBAN', 'BIC', 'PayPal', 'Betrag', 'Währung', 'Verwendungszweck'],
-    ...lines.map((l) => [l.name, l.email, l.method === 'paypal' ? 'PayPal' : 'SEPA', l.iban, l.bic, l.paypal, eur(l.amount_cents).replace('.', ','), l.currency, l.reference]),
+    ...lines.map((l) => [l.name, l.email, l.method === 'paypal' ? 'PayPal' : 'SEPA', l.iban, l.bic, l.paypal, eur(l.amount_cents).replace('.', decimalPoint()), l.currency, l.reference]),
   ]);
 }
 

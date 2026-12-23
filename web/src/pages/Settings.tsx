@@ -36,7 +36,7 @@ import { MailboxSettings, MailboxTransportPanel } from './Mailboxes';
 import { Appearance } from '../theme/Appearance';
 import { PageSuspense, lazyPages } from '../lazy';
 import { UmzugPointer } from './UmzugPointer';
-import { fmtDateTime, tr, useT } from '../i18n';
+import { localeNames, fmtDateTime, tr, useT } from '../i18n';
 import { LanguageField } from '../i18n/LanguageMenu';
 import { MoreFields, ProOnly, SimpleOnly } from '../areas/fields';
 import { SettingsTabs } from '../areas/SettingsTabs';
@@ -83,6 +83,9 @@ function Company() {
         <Field label={t('Telefon')}>
           <Input value={l.phone} onChange={(v) => setL({ ...l, phone: v })} />
         </Field>
+        <Field label={t('Sprache für deine Kunden')} tour="content-language" hint={t('Buchungsseiten, Formulare, Rechnungen, Kundenportal und automatische Nachrichten erscheinen in dieser Sprache.')}>
+          <Select value={l.settings?.content_lang ?? l.content_lang_default ?? 'en'} onChange={(v) => setL({ ...l, settings: { ...l.settings, content_lang: v } })} options={localeNames().map((x) => [x.id, x.name] as [string, string])} />
+        </Field>
       </div>
       <Field label={t('Adresse (Impressum, Rechnungen, E-Mail-Fuß)')}>
         <Textarea value={l.address} onChange={(v) => setL({ ...l, address: v })} rows={3} />
@@ -97,7 +100,7 @@ function Company() {
           </Field>
         </div>
       </MoreFields>
-      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
+      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address, ...(l.settings?.content_lang ? { settings: { content_lang: l.settings.content_lang } } : {}) }).then(session.reload)}>
         {t('Speichern')}
       </button>
     </div>

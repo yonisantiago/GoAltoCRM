@@ -1,3 +1,4 @@
+import { decimalPoint, ymdText } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, str, type Ctx } from '../core/http.js';
 import { openSecret, sealSecret } from '../core/secrets.js';
@@ -347,7 +348,7 @@ export const booksSyncModule: Module = {
             const paidAt = st.paidAt && !Number.isNaN(Date.parse(st.paidAt)) && Date.parse(st.paidAt) <= Date.now() ? new Date(st.paidAt).toISOString() : undefined;
             const r = recordPayment(app, loc, inv.id, { amount_cents: delta, paid_at: paidAt, method: label, note: `Zahlungseingang aus ${label} übernommen` }, { id: null, name: label }, { source: s.provider, via: label });
             updated++;
-            log(loc, s.provider, 'info', 'payment', `Rechnung ${inv.number}: ${r.paid ? 'bezahlt' : 'Teilzahlung'} laut ${label} (${(delta / 100).toFixed(2).replace('.', ',')} ${inv.currency})`, inv.id);
+            log(loc, s.provider, 'info', 'payment', `Rechnung ${inv.number}: ${r.paid ? 'bezahlt' : 'Teilzahlung'} laut ${label} (${(delta / 100).toFixed(2).replace('.', decimalPoint())} ${inv.currency})`, inv.id);
           }
           if (st.settled || delta > 0) db.run(`UPDATE invoice_links SET status = ?, synced_at = ? WHERE invoice_id = ? AND provider = ?`, st.settled ? 'paid' : 'sent', now(), inv.id, s.provider);
         } catch (e) {
@@ -513,7 +514,7 @@ export const booksSyncModule: Module = {
       );
       for (const r of rows) enqueue(ctx.locationId, r.id, s.provider);
       if (rows.length) {
-        log(ctx.locationId, s.provider, 'info', 'backfill', `${rows.length} ältere Belege ab ${since.split('-').reverse().join('.')} in die Warteschlange gestellt`);
+        log(ctx.locationId, s.provider, 'info', 'backfill', `${rows.length} ältere Belege ab ${ymdText(since)} in die Warteschlange gestellt`);
         kick(ctx.locationId);
       }
       return { queued: rows.length };

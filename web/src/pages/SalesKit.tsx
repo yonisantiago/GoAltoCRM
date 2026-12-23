@@ -1,3 +1,5 @@
+import { ALL, toDot, toDotGrouped } from '../../../server/core/region';
+import { defaultCurrency, defaultTax } from '../region';
 import type { ReactNode } from 'react';
 import { money } from '../api';
 import { Badge, Check } from '../ui';
@@ -6,18 +8,18 @@ import { useT } from '../i18n';
 
 /** Shared parts of the sales pages: money input (euros on screen, cents on the wire), the positions editor and small status helpers. */
 
-export const eur = (cents: number | null | undefined, currency = 'EUR') => money(cents ?? 0, currency);
+export const eur = (cents: number | null | undefined, currency = defaultCurrency()) => money(cents ?? 0, currency);
 /** "1.234,5" or "1234.5" → cents. */
 export const toCents = (v: unknown): number => {
   const s = String(v ?? '').trim().replace(/\s/g, '');
   if (!s) return 0;
-  const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  const n = Number(s.includes(',') ? s.replace(ALL, toDotGrouped) : s);
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 };
 /** cents → "1234.50" for an input. */
 export const fromCents = (c: number | null | undefined) => ((c ?? 0) / 100).toFixed(2);
 const num = (v: unknown, fallback = 0) => {
-  const n = Number(String(v ?? '').replace(',', '.'));
+  const n = Number(String(v ?? '').replace(ALL, toDot));
   return Number.isFinite(n) ? n : fallback;
 };
 
@@ -37,7 +39,7 @@ export interface LineDraft {
   selected?: boolean;
 }
 
-export const emptyLine = (tax = 19): LineDraft => ({ name: '', description: '', qty: '1', price: '0.00', discount_type: 'none', discount_value: '0', tax_rate: String(tax) });
+export const emptyLine = (tax = defaultTax()): LineDraft => ({ name: '', description: '', qty: '1', price: '0.00', discount_type: 'none', discount_value: '0', tax_rate: String(tax) });
 
 export const toDraft = (l: any): LineDraft => ({
   id: l.id,
@@ -48,7 +50,7 @@ export const toDraft = (l: any): LineDraft => ({
   price: fromCents(l.price_cents),
   discount_type: l.discount_type ?? 'none',
   discount_value: l.discount_type === 'amount' ? fromCents(l.discount_value) : String(l.discount_value ?? 0),
-  tax_rate: String(l.tax_rate ?? 19),
+  tax_rate: String(l.tax_rate ?? defaultTax()),
   optional: !!l.optional,
   selected: l.selected !== false,
 });
@@ -74,13 +76,13 @@ export function rowNet(l: LineDraft): number {
 }
 
 /** Positions with product picker, quantity, price, discount, tax and (for quotes) the "optional" tick. */
-export function LinesEditor({ lines, onChange, products, currency = 'EUR', defaultTax = 19, optional = false, label = 'Position', tour }: { lines: LineDraft[]; onChange: (l: LineDraft[]) => void; products: any[]; currency?: string; defaultTax?: number; optional?: boolean; label?: string; tour?: string }) {
+export function LinesEditor({ lines, onChange, products, currency = defaultCurrency(), defaultTax: tax = defaultTax(), optional = false, label = 'Position', tour }: { lines: LineDraft[]; onChange: (l: LineDraft[]) => void; products: any[]; currency?: string; defaultTax?: number; optional?: boolean; label?: string; tour?: string }) {
   const t = useT('sales');
   const set = (i: number, patch: Partial<LineDraft>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const pick = (i: number, pid: string) => {
     const p = products.find((x) => x.id === pid);
     if (!p) return set(i, { product_id: null });
-    set(i, { product_id: p.id, name: p.name, description: p.description ?? '', price: fromCents(p.price_cents), tax_rate: String(p.tax_rate ?? defaultTax) });
+    set(i, { product_id: p.id, name: p.name, description: p.description ?? '', price: fromCents(p.price_cents), tax_rate: String(p.tax_rate ?? tax) });
   };
   const move = (i: number, dir: number) => {
     const next = [...lines];
@@ -155,7 +157,7 @@ export function LinesEditor({ lines, onChange, products, currency = 'EUR', defau
           </div>
         </div>
       ))}
-      <button type="button" className="btn secondary" onClick={() => onChange([...lines, emptyLine(defaultTax)])}>
+      <button type="button" className="btn secondary" onClick={() => onChange([...lines, emptyLine(tax)])}>
         + {label}
       </button>
     </div>

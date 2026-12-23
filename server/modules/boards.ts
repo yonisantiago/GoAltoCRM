@@ -8,6 +8,7 @@ import { boardWord, localizeBoardData } from '../services/boards-data-i18n.js';
 import { BoardsHub, type BoardSub } from '../services/boards-hub.js';
 import { applyPatch, type PatchResult } from '../services/boards-patch.js';
 import { boardOut, canRedo, canUndo, createBoard, deleteBoard, listVersions, loadBoard, redoBoard, restoreVersion, saveState, stateOf, undoBoard, versionOut, versionRow, visibleBoards, actorOf, type Access, type BoardRow, type VersionKind } from '../services/boards-store.js';
+import { teamStarter } from '../i18n/starter.js';
 import { starterByKey, stateFromTemplate } from '../services/boards-templates.js';
 import { CATEGORIES, boardWidgets, type ConfigField, type Described } from '../services/boards-widgets.js';
 import { registerCoreWidgets } from '../services/boards-widgets-core.js';
@@ -363,7 +364,7 @@ export const boardsModule: Module = {
       if (!starter && !saved) throw notFound('Vorlage nicht gefunden');
       // A saved template belongs to its sub-account; only marketplace templates travel (and those need the consent route).
       if (saved && saved.location_id !== ctx.locationId) throw notFound('Vorlage nicht gefunden');
-      const src = starter ?? { name: saved!.name, icon: saved!.icon, accent: saved!.accent, widgets: JSON.parse(saved!.widgets) };
+      const src = (starter ? teamStarter(ctx, starter) : undefined) ?? { name: saved!.name, icon: saved!.icon, accent: saved!.accent, widgets: JSON.parse(saved!.widgets) };
       const r = stateFromTemplate({ name, icon: src.icon, accent: src.accent, widgets: src.widgets }, { ...env(ctx.locationId), strict: false });
       if (r.errors.length) throw bad(`Die Vorlage lässt sich hier nicht anlegen: ${r.errors[0]}`);
       return { state: r.state, template: key, summary: `Aus Vorlage „${src.name}“ angelegt` };
@@ -375,7 +376,7 @@ export const boardsModule: Module = {
       const scope = b.scope === 'shared' ? 'shared' : 'personal';
       if (ctx.viaApiKey && !ctx.user && scope === 'personal') throw bad('Mit einem Schlüssel lassen sich nur geteilte Boards anlegen (scope: shared)');
       const starter = b.template ? starterByKey(String(b.template)) : undefined;
-      const name = cleanLine(str(b.name, 'Name', { max: LIMITS.name * 2 }), LIMITS.name) || starter?.name || 'Neues Board';
+      const name = cleanLine(str(b.name, 'Name', { max: LIMITS.name * 2 }), LIMITS.name) || (starter ? dataText(starter.name, dataLang(ctx.req), BOARD_TEMPLATE_TEXTS) : '') || 'Neues Board';
       const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM boards WHERE location_id = ?', ctx.locationId)!.n;
       if (total >= LIMITS.boardsPerLocation) throw bad(`Ein Sub-Account hat höchstens ${LIMITS.boardsPerLocation} Boards`);
       if (ctx.user) {

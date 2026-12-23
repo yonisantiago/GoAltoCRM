@@ -3,6 +3,7 @@ import { api, d, name } from '../api';
 import { Slot } from '../slots';
 import { act, Badge, CodeBox, confirmAsk, Empty, Field, Input, Link, Modal, navigate, PageHead, pressable, Select, Spinner, Tabs, Textarea, toast, useLoad } from '../ui';
 import { useT } from '../i18n';
+import { starter } from '../i18n/starter';
 
 const STATUS: Record<string, [string, any]> = {
   draft: ['Entwurf', 'gray'],
@@ -13,7 +14,7 @@ const STATUS: Record<string, [string, any]> = {
   void: ['storniert', 'red'],
 };
 
-// i18n-ignore (starter contract: stored content, German by design)
+// i18n-ignore (starter contract: stored content, translated by starter())
 const STARTER = `# Dienstleistungsvertrag
 
 zwischen **{{location.name}}** (Auftragnehmer) und **{{contact.full_name}}**{{contact.company| }} (Auftraggeber).
@@ -30,8 +31,15 @@ Der Vertrag beginnt mit Unterschrift und endet mit Abnahme der Leistungen.
 
 Ort, Datum: ________________`;
 
+/** The language this account's customers read (the contract is theirs), until it is known the app's. */
+function useCustomerLang(ui: string): string {
+  const l = useLoad(() => api.get<any>('/api/location').catch(() => null), []);
+  return String(l.data?.settings?.content_lang ?? l.data?.content_lang_default ?? ui);
+}
+
 export function Contracts() {
   const tx = useT('sales');
+  const lang = useCustomerLang(tx.locale);
   const [kind, setKind] = useState('contract');
   const list = useLoad(() => api.get<any[]>(`/api/contracts?kind=${kind}`), [kind]);
   const templates = useLoad(() => api.get<any[]>('/api/contracts?kind=template'), []);
@@ -44,7 +52,7 @@ export function Contracts() {
           data-tour="contracts-new"
           onClick={async () => {
             if (kind === 'template') {
-              const r = await act(() => api.post('/api/contracts', { kind: 'template', title: 'Neue Vorlage', content: STARTER })); // i18n-ignore (stored default name)
+              const r = await act(() => api.post('/api/contracts', { kind: 'template', ...starter({ title: 'Neue Vorlage', content: STARTER }, lang) })); // i18n-ignore (stored default name)
               if (r) navigate(`contracts/${r.id}`);
             } else setModal(true);
           }}
@@ -94,6 +102,7 @@ export function Contracts() {
 
 function NewContract({ templates, onClose }: { templates: any[]; onClose: () => void }) {
   const tx = useT('sales');
+  const lang = useCustomerLang(tx.locale);
   const [tpl, setTpl] = useState('');
   return (
     <Modal
@@ -103,7 +112,7 @@ function NewContract({ templates, onClose }: { templates: any[]; onClose: () => 
         <button
           className="btn"
           onClick={async () => {
-            const r = await act(() => api.post('/api/contracts', tpl ? { template_id: tpl } : { title: 'Vertrag', content: STARTER })); // i18n-ignore (stored default name)
+            const r = await act(() => api.post('/api/contracts', tpl ? { template_id: tpl } : starter({ title: 'Vertrag', content: STARTER }, lang))); // i18n-ignore (stored default name)
             if (r) navigate(`contracts/${r.id}`);
           }}
         >
@@ -253,8 +262,8 @@ export function ContractEditor({ id }: { id: string }) {
 function SendContract({ contract, onClose, onSent }: { contract: any; onClose: () => void; onSent: () => void }) {
   const tx = useT('sales');
   const [channel, setChannel] = useState('email');
-  const [subject, setSubject] = useState('Bitte unterschreiben: {{contract.title}}'); // i18n-ignore (default mail subject sent to the customer, German by design)
-  // i18n-ignore (default mail text sent to the customer, German by design)
+  const [subject, setSubject] = useState('Bitte unterschreiben: {{contract.title}}'); // i18n-ignore (default mail subject sent to the customer, translated by starter())
+  // i18n-ignore (default mail text sent to the customer, translated by starter())
   const [body, setBody] = useState('Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}');
   return (
     <Modal

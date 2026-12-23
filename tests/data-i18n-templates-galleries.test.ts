@@ -61,7 +61,7 @@ describe('template galleries of projects, wiki, forms and agents in English and 
     expect(made.name).toBe('Kontaktformular');
   });
 
-  it('agents: name, description and suggestion translated, instructions and starters stay German', async () => {
+  it('agents: name, description and suggestion translated, and the agent made from it', async () => {
     const { de, en, es } = await three('/api/agents/templates');
     expect(en.map((x: any) => x.key)).toEqual(de.map((x: any) => x.key));
     expect(en.find((x: any) => x.key === 'sales').name).toBe('Sales assistant');
@@ -69,7 +69,8 @@ describe('template galleries of projects, wiki, forms and agents in English and 
     expect(en.map((x: any) => [x.instructions, x.starters, x.tools, x.mode])).toEqual(de.map((x: any) => [x.instructions, x.starters, x.tools, x.mode]));
     for (const x of de) for (const s of [x.name, x.description, x.suggestion].filter(Boolean)) expect(AGENT_TEMPLATE_TEXTS.es[s], s).toBeTruthy();
     const made = (await t.api.post('/api/agents', { template: 'sales' }, EN)).data;
-    expect(made.name).toBe('Vertriebs-Assistent');
+    expect(made.name).toBe('Sales assistant');
+    expect(made.instructions).toMatch(/^You support the sales team/);
   });
 
   it('projects: built-in descriptions translated, names stay German for the web to show through its catalog', async () => {

@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone, ymdText } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { bad, notFound, str } from '../core/http.js';
 import { id as newId, now } from '../core/util.js';
@@ -310,7 +311,7 @@ export function scanOverdue(app: App, at = new Date()): number {
     const t = decorate(app, r.location_id, [r])[0];
     app.events.emit(r.location_id, 'task.overdue', { contactId: t.contact_id ?? undefined, task: t, projectId: t.project_id, automationDepth: 0, automationChain: [] });
     for (const u of new Set([...t.assignees.map((a) => a.id), ...t.watchers])) {
-      notifyUser(app, { locationId: r.location_id, userId: u, kind: 'overdue', title: `Überfällig: ${t.title}`, body: `Fällig war ${day.split('-').reverse().join('.')}`, taskId: t.id, projectId: t.project_id, ref: `overdue:${t.id}:${t.due_at}:${u}`, });
+      notifyUser(app, { locationId: r.location_id, userId: u, kind: 'overdue', title: `Überfällig: ${t.title}`, body: `Fällig war ${ymdText(day)}`, taskId: t.id, projectId: t.project_id, ref: `overdue:${t.id}:${t.due_at}:${u}`, });
     }
   }
   db.run('DELETE FROM pm_seen WHERE at < ?', new Date(at.getTime() - 90 * 864e5).toISOString());
@@ -322,8 +323,8 @@ export function scanDueToday(app: App, at = new Date()): number {
   const { db } = app;
   let n = 0;
   for (const loc of db.all<{ id: string; timezone: string }>('SELECT id, timezone FROM locations')) {
-    const tz = loc.timezone || 'Europe/Berlin';
-    const hm = new Intl.DateTimeFormat('de-DE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+    const tz = loc.timezone || defaultTimezone();
+    const hm = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
     if (hm < '08:00') continue;
     const today = todayIn(tz, at);
     const rows = db.all<TaskRow>(`SELECT * FROM tasks WHERE location_id = ? AND done = 0 AND due_at IS NOT NULL AND due_at BETWEEN ? AND ? LIMIT 1000`, loc.id, new Date(at.getTime() - 2 * 864e5).toISOString(), new Date(at.getTime() + 2 * 864e5).toISOString());

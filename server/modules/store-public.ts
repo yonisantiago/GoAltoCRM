@@ -1,3 +1,4 @@
+import { decimalPoint, homeCountry } from '../core/region.js';
 import { randomBytes } from 'node:crypto';
 import type { App, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
@@ -77,14 +78,14 @@ export const storePublicModule: Module = {
     /** The quote of a cart for a country (and the tax treatment that country, the cart and a VAT ID mean). */
     function quoteOf(loc: string, settings: StoreSettings, products: CatalogProduct[], items: CartItem[], o: { country?: string; shipping_id?: string; vat_id?: string }) {
       const lines = items.map((it) => ({ p: quoteProduct(products.find((x) => x.id === it.product_id)!, it.article_id), qty: it.qty }));
-      const country = String(o.country ?? '').toUpperCase().slice(0, 2) || settings.countries[0] || 'DE';
+      const country = String(o.country ?? '').toUpperCase().slice(0, 2) || settings.countries[0] || homeCountry();
       const inv = invoiceSettings(app, loc);
       const vat = o.vat_id ? checkVatId(o.vat_id) : null;
       const seller = app.location(loc)?.settings.invoices ?? {};
       const mode: TaxMode = taxModeFor({
         smallBusiness: inv.tax_mode === 'small_business',
         country,
-        sellerCountry: String(seller.country || 'DE').toUpperCase().slice(0, 2),
+        sellerCountry: String(seller.country || homeCountry()).toUpperCase().slice(0, 2),
         physical: lines.some((l) => l.p.kind === 'physical'),
         buyerVat: !!vat?.valid && vat.country === country,
         sellerVat: !!checkVatId(seller.vat_id).valid,
@@ -361,7 +362,7 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
     };
     const taxNote = (env: BlockEnv, p: CatalogProduct, physical: boolean) => {
       const small = smallBusiness(env.locationId);
-      const vat = p.kind === 'gift_card' ? 'Gutschein, umsatzsteuerfrei bei Kauf' : small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : p.tax_rate ? `inkl. ${String(p.tax_rate).replace('.', ',')} % USt.` : 'ohne Umsatzsteuer';
+      const vat = p.kind === 'gift_card' ? 'Gutschein, umsatzsteuerfrei bei Kauf' : small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : p.tax_rate ? `inkl. ${String(p.tax_rate).replace('.', decimalPoint())} % USt.` : 'ohne Umsatzsteuer';
       return `${vat}${physical ? ', zzgl. Versand' : ''}`;
     };
     const priceOf = (env: BlockEnv, p: CatalogProduct) => {

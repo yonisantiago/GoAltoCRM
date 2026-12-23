@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../region';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import { Check, Empty, Spinner, act, navigate, toast, toastError, useLoad } from '../ui';
@@ -40,7 +41,7 @@ type Pending = { kind: 'conflict'; appt: Appt; start: string; end: string; issue
 export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) {
   const t = useT('calview');
   const session = useSession();
-  const tz = session.locations.find((l) => l.id === session.locationId)?.timezone || 'Europe/Berlin';
+  const tz = session.locations.find((l) => l.id === session.locationId)?.timezone || defaultTimezone();
   const [prefs, setPrefsState] = useState<Prefs>(() => {
     const p = loadPrefs();
     return phone() && (p.view === 'week' || p.view === 'team') ? { ...p, view: 'agenda' } : p;

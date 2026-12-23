@@ -4,12 +4,14 @@
  * drafts from the company data. They are starting points, not legal advice: every document says so, gaps are marked
  * `[bitte ergänzen: …]` and listed in `missing`. modules/legal-pages.ts collects the facts and serves them.
  */
+import { contentLang, contentLocale, defaultLang, defaultTimezone } from '../core/region.js';
+import { US_FORMS } from './legal-us.js';
 
 export const LEGAL_NOTICE = 'Entwurf – keine Rechtsberatung. Diese Vorlage wurde automatisch aus deinen Angaben und den aktiv genutzten Funktionen erstellt. Bitte prüfe jeden Abschnitt, ergänze die markierten Stellen und lass den Text von einer Rechtsanwältin oder einem Rechtsanwalt bzw. dem Datenschutzbeauftragten prüfen, bevor du ihn veröffentlichst oder unterschreibst.';
 
 export const FORMS = ['einzel', 'gbr', 'ek', 'ug', 'gmbh', 'ag', 'verein', 'freiberuf', 'sonstige'] as const;
-export type LegalForm = (typeof FORMS)[number];
-export const FORM_LABEL: Record<LegalForm, string> = { einzel: 'Einzelunternehmen / Gewerbe', gbr: 'GbR', ek: 'e. K.', ug: 'UG (haftungsbeschränkt)', gmbh: 'GmbH', ag: 'AG', verein: 'Verein', freiberuf: 'Freiberuf', sonstige: 'Sonstige' };
+export type LegalForm = (typeof FORMS)[number] | (typeof US_FORMS)[number];
+export const FORM_LABEL: Record<(typeof FORMS)[number], string> = { einzel: 'Einzelunternehmen / Gewerbe', gbr: 'GbR', ek: 'e. K.', ug: 'UG (haftungsbeschränkt)', gmbh: 'GmbH', ag: 'AG', verein: 'Verein', freiberuf: 'Freiberuf', sonstige: 'Sonstige' };
 /** Forms that are entered in the Handelsregister / have representatives to name. */
 const REGISTERED: LegalForm[] = ['ek', 'ug', 'gmbh', 'ag', 'verein'];
 
@@ -20,6 +22,8 @@ export interface LegalProfile {
   street: string;
   zip: string;
   city: string;
+  /** US state (Florida, FL) – where the business is and whose law the terms name. */
+  state: string;
   country: string;
   email: string;
   phone: string;
@@ -49,7 +53,8 @@ export const BLANK_PROFILE: LegalProfile = {
   street: '',
   zip: '',
   city: '',
-  country: 'Deutschland',
+  state: '',
+  country: defaultLang() === 'de' ? 'Deutschland' : 'United States',
   email: '',
   phone: '',
   website: '',
@@ -78,13 +83,14 @@ export function cleanProfile(raw: unknown, base: Partial<LegalProfile> = {}): Le
   const overrides: Record<string, boolean> = {};
   if (r.overrides && typeof r.overrides === 'object') for (const [k, v] of Object.entries(r.overrides)) if (/^[a-z0-9_]{1,40}$/.test(k) && typeof v === 'boolean') overrides[k] = v;
   return {
-    form: (FORMS as readonly string[]).includes(r.form) ? r.form : 'einzel',
+    form: ([...FORMS, ...US_FORMS] as readonly string[]).includes(r.form) ? r.form : 'einzel',
     company: s(r.company, 200),
     owner: s(r.owner, 300),
     street: s(r.street, 200),
     zip: s(r.zip, 20),
     city: s(r.city, 120),
-    country: s(r.country, 80) || 'Deutschland',
+    state: s(r.state, 60),
+    country: s(r.country, 80) || (contentLang() === 'de' ? 'Deutschland' : 'United States'),
     email: s(r.email, 200),
     phone: s(r.phone, 60),
     website: urlOrEmpty(r.website),
@@ -106,7 +112,10 @@ export function cleanProfile(raw: unknown, base: Partial<LegalProfile> = {}): Le
 }
 
 /** "Straße 1\n10115 Berlin" (the sub-account's address field) → street, zip, city. */
-export function splitAddress(address: string): { street: string; zip: string; city: string } {
+export function splitAddress(address: string): { street: string; zip: string; city: string; state?: string } {
+  // US: "100 Main St, Miami, FL 33101"
+  const us = String(address ?? '').trim().replace(/\s*\r?\n\s*/g, ', ').match(/^(.+?),\s*([^,]+),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)(?:,\s*(?:USA?|United States))?$/i);
+  if (us) return { street: us[1], city: us[2], state: us[3].toUpperCase(), zip: us[4] };
   const lines = String(address ?? '').split(/\r?\n|,\s*(?=\d{5}\s)/).map((x) => x.trim()).filter(Boolean);
   const last = lines[lines.length - 1] ?? '';
   const m = last.match(/^(\d{4,5})\s+(.+)$/);
@@ -142,7 +151,7 @@ const or = (v: string, what: string, missing: string[], label = what) => {
   return TODO(what);
 };
 const addr = (p: LegalProfile, missing: string[]) => [or(p.street, 'Straße und Hausnummer', missing), `${or(p.zip, 'PLZ', missing)} ${or(p.city, 'Ort', missing)}`, p.country].join('\n');
-const dateDe = (at: Date) => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }).format(at);
+const dateDe = (at: Date) => new Intl.DateTimeFormat(contentLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: defaultTimezone() }).format(at);
 
 // --- Impressum ----------------------------------------------------------------------------------------------------------------
 

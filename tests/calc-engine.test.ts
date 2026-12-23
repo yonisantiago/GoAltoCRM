@@ -27,8 +27,10 @@ import {
   CalcInputError,
   type CalcInput,
 } from '../server/services/calc-engine.js';
-import { PRESETS, presetInput } from '../server/services/calc-presets.js';
+import { presetInput, presets } from '../server/services/calc-presets.js';
 import { EST_YEARS, estGrundtarif, estSplitting, gewerbesteuer, soliOnEst, taxCorp, taxEinzel } from '../server/services/calc-tax.js';
+
+const PRESETS = presets();
 
 /** Input with everything switched off that is not under test: no VAT, no fees, no costs, no churn. */
 const bare = (patch: Record<string, any> = {}): CalcInput =>
@@ -655,7 +657,7 @@ describe('input: defaults, JSON schema, validation', () => {
     expect(msg({ customers: { count: 'viele' } })).toContain('customers.count: Zahl erwartet');
     expect(msg({ customers: { churn: 140 } })).toContain('zwischen 0 und 100');
     expect(msg({ customers: { count: 1.5 } })).toContain('ganze Zahl');
-    expect(msg({ tax: { legal_form: 'ag' } })).toContain('einzelunternehmen, kapitalgesellschaft, keine');
+    expect(msg({ tax: { legal_form: 'ag' } })).toMatch(/einzelunternehmen, kapitalgesellschaft, .*keine/);
     expect(msg({ pricing: { plans: [] } })).toContain('mindestens 1');
     expect(msg({ pricing: { plans: [{ name: 'x', preis: 3 }] } })).toContain('pricing.plans[0].preis');
     expect(msg({ vat: { kleinunternehmer: 'vielleicht' } })).toContain('ja/nein');

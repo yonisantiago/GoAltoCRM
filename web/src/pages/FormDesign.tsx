@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { api, amount, d } from '../api';
 import { Badge, Check, Empty, Field, Input, Select, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
@@ -140,7 +141,7 @@ const ratio = (a: string, b: string) => {
 const readable = (bg: string) => (ratio(bg, '#000000') >= ratio(bg, '#ffffff') ? '#000000' : '#ffffff');
 /** Decimal comma and "12 %" in German (as before), "12.5" and "12%" in English. */
 const de = () => getLocale() === SOURCE_LOCALE;
-const dec = (n: number) => (de() ? String(n).replace('.', ',') : String(n));
+const dec = (n: number) => (de() ? String(n).replace('.', decimalPoint()) : String(n));
 const pct = (n: number | string) => (de() ? `${n} %` : `${n}%`);
 
 function warnings(th: any): string[] {

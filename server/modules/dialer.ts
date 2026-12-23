@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import { smartListById, type ListReader } from '../services/smart-lists.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
@@ -122,7 +123,7 @@ export const dialerModule: Module = {
 
     // --- settings ---------------------------------------------------------------------------------------------------
     const settingsOf = (locationId: string): DialerSettings => withDialerDefaults(parseJson(db.get<any>('SELECT data FROM dialer_settings WHERE location_id = ?', locationId), ['data'])?.data);
-    const tzOf = (locationId: string) => app.location(locationId)?.timezone || 'Europe/Berlin';
+    const tzOf = (locationId: string) => app.location(locationId)?.timezone || defaultTimezone();
     router.get('/api/dialer/settings', 'location', (ctx) => ({ settings: settingsOf(ctx.locationId), window: callingWindow(settingsOf(ctx.locationId), tzOf(ctx.locationId)), states: STATES.map(([code, name]) => ({ code, name })), consent_module: !!app.services.consent?.status, timezone: tzOf(ctx.locationId) }));
     router.put('/api/dialer/settings', 'location', (ctx) => {
       const next = cleanDialerSettings(ctx.body ?? {}, settingsOf(ctx.locationId));

@@ -1,3 +1,4 @@
+import { contentLocale, decimalPoint } from '../core/region.js';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -222,7 +223,7 @@ export const mobileAppModule: Module = {
       const r = info();
       const page = `${app.baseUrl()}/android`;
       const qr = await QRCode.toString(page, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111827', light: '#ffffff' } });
-      const mb = r ? (r.size / 1024 / 1024).toFixed(1).replace('.', ',') : '';
+      const mb = r ? (r.size / 1024 / 1024).toFixed(1).replace('.', decimalPoint()) : '';
       // the agency's own logo, else the app icon – the page never shows a bare letter
       const logo = /^(https?:\/\/|\/)/.test(b.logo_url) ? `<img src="${escapeHtml(b.logo_url)}" alt="" style="max-height:44px;max-width:160px;border-radius:8px">` : `<img src="/icon.svg" alt="" width="44" height="44" style="border-radius:10px">`;
       const body = `<div class="wrap">
@@ -233,7 +234,7 @@ export const mobileAppModule: Module = {
         ? `<div class="grid">
       <div>
         <p><a class="btn big" href="/downloads/hyperlevel.apk" download>App herunterladen</a></p>
-        <p class="muted small">Version ${escapeHtml(r.version_name)} (${r.version_code}) · ${mb} MB · ${escapeHtml(new Date(r.uploaded_at).toLocaleDateString('de-DE'))}</p>
+        <p class="muted small">Version ${escapeHtml(r.version_name)} (${r.version_code}) · ${mb} MB · ${escapeHtml(new Date(r.uploaded_at).toLocaleDateString(contentLocale()))}</p>
         ${r.changelog ? `<h2>Neu in dieser Version</h2><p class="pre">${escapeHtml(r.changelog)}</p>` : ''}
       </div>
       <div class="qr" aria-label="QR-Code zu dieser Seite">${qr}<p class="muted small">Mit der Handy-Kamera scannen</p></div>

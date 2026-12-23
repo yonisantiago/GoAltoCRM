@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, num, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
@@ -59,14 +60,14 @@ export const quotasModule: Module = {
       CREATE TABLE sales_quotas (
         id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
         scope TEXT NOT NULL, subject_id TEXT NOT NULL, period TEXT NOT NULL, period_start TEXT NOT NULL,
-        metric TEXT NOT NULL DEFAULT 'won_value', target REAL NOT NULL, currency TEXT NOT NULL DEFAULT 'EUR',
+        metric TEXT NOT NULL DEFAULT 'won_value', target REAL NOT NULL, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}',
         created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
         UNIQUE(location_id, scope, subject_id, period, period_start, metric)
       );
       CREATE INDEX sales_quotas_period ON sales_quotas(location_id, period, period_start);
       CREATE TABLE quota_settings (
         location_id TEXT PRIMARY KEY REFERENCES locations(id) ON DELETE CASCADE,
-        leaderboard TEXT, currency TEXT NOT NULL DEFAULT 'EUR', updated_at TEXT NOT NULL
+        leaderboard TEXT, currency TEXT NOT NULL DEFAULT '${DEFAULT_CURRENCY}', updated_at TEXT NOT NULL
       );
       `,
     ],
@@ -78,7 +79,7 @@ export const quotasModule: Module = {
     // --- what a person may see ----------------------------------------------------------------------------------------------------
     const settingsOf = (loc: string) => {
       const r = db.get<{ leaderboard: string | null; currency: string }>('SELECT leaderboard, currency FROM quota_settings WHERE location_id = ?', loc);
-      return { leaderboard: (r?.leaderboard === 'all' || r?.leaderboard === 'own' || r?.leaderboard === 'off' ? r.leaderboard : null) as 'all' | 'own' | 'off' | null, currency: r?.currency || 'EUR' };
+      return { leaderboard: (r?.leaderboard === 'all' || r?.leaderboard === 'own' || r?.leaderboard === 'off' ? r.leaderboard : null) as 'all' | 'own' | 'off' | null, currency: r?.currency || DEFAULT_CURRENCY };
     };
     /** Who sees whose numbers: a setting; without one everybody sees all – except people whose deals are limited by record access, who see their own. */
     const visibility = (ctx: Ctx | WidgetCtx['ctx']): 'all' | 'own' | 'off' => {
@@ -88,7 +89,7 @@ export const quotasModule: Module = {
       return limits(resolve(app, ctx), 'deals') ? 'own' : 'all';
     };
 
-    const tzOf = (loc: string) => app.location(loc)?.timezone ?? 'Europe/Berlin';
+    const tzOf = (loc: string) => app.location(loc)?.timezone ?? defaultTimezone();
     const teamsOf = (loc: string) =>
       db.all<{ id: string; name: string }>('SELECT id, name FROM sales_teams WHERE location_id = ? ORDER BY name', loc).map((t) => ({
         ...t,
@@ -270,7 +271,7 @@ export const quotasModule: Module = {
 
     // --- widgets for the living boards ---------------------------------------------------------------------------------------------------------
     const reg = boardWidgets(app);
-    const money = (n: number, cur: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n);
+    const money = (n: number, cur: string) => new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n);
     const periodField = { key: 'period', label: 'Zeitraum', type: 'select' as const, options: [['month', 'Monat'], ['quarter', 'Quartal']] as [string, string][], default: 'month' };
     const metricField = { key: 'metric', label: 'Kennzahl', type: 'select' as const, options: METRICS.map((m) => [m, METRIC_LABEL[m]] as [string, string]), default: 'won_value' };
     const whenOf = (w: WidgetCtx, c: Record<string, unknown>) => {

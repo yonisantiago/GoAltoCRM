@@ -1,3 +1,4 @@
+import { ALL, decimalPoint, toDot, ymdText } from '../../../server/core/region';
 import { useState } from 'react';
 import { api, money } from '../api';
 import { LineChart } from '../charts/LineChart';
@@ -120,7 +121,7 @@ interface Burn {
   };
 }
 
-const dayLabel = (d: string) => d.split('-').reverse().join('.');
+const dayLabel = (d: string) => ymdText(d);
 
 /** Remaining budget per day plus the straight plan line to the due day – one axis, one unit. */
 export function burnShape(b: NonNullable<Burn['hours']>, format: 'number' | 'money'): Shaped {
@@ -190,14 +191,14 @@ interface Person {
 function BudgetForm({ s, projectId, team, onSaved }: { s: BudgetStatus; projectId: string; team: Person[]; onSaved: () => void }) {
   const t = useT('pm');
   const [f, setF] = useState({
-    hours: s.budget?.hours != null ? String(s.budget.hours).replace('.', ',') : '',
+    hours: s.budget?.hours != null ? String(s.budget.hours).replace('.', decimalPoint()) : '',
     amount: centsToEuros(s.budget?.amount_cents ?? null),
     thresholds: (s.budget?.thresholds ?? [80, 100]).join(', '),
     include_costs: s.budget?.include_costs ?? true,
     notify: s.budget?.notify ?? [],
   });
   const save = async () => {
-    const hours = f.hours.trim() ? Number(f.hours.replace(',', '.')) : null;
+    const hours = f.hours.trim() ? Number(f.hours.replace(ALL, toDot)) : null;
     const amount = f.amount.trim() ? eurosToCents(f.amount) : null;
     const r = await act(
       () =>

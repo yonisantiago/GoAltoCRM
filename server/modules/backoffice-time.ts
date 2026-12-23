@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { ymdInTz } from '../core/time.js';
 
@@ -28,7 +29,7 @@ export const backofficeTimeModule: Module = {
     app.services.workingTimeProvider = {
       hoursByUser(locationId: string, from: string, to: string): Record<string, number> {
         if (!isYmd(from) || !isYmd(to) || to < from) return {};
-        const tz = app.location(locationId)?.timezone || 'Europe/Berlin';
+        const tz = app.location(locationId)?.timezone || defaultTimezone();
         // A day in the sub-account's zone can start the day before / end the day after in UTC: read generously, then cut by local day.
         const rows = db.all<{ user_id: string; started_at: string; seconds: number }>(
           `SELECT user_id, started_at, seconds FROM pm_time_entries WHERE location_id = ? AND ended_at IS NOT NULL AND approval != 'rejected' AND started_at >= ? AND started_at < ?`,

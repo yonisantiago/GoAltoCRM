@@ -6,6 +6,7 @@
  * Every field has a documented default; nothing is hidden in code. Amounts are euros, "pro Monat" unless noted,
  * percentages are 0–100.
  */
+import { ALL, euroHome, toDot } from '../core/region.js';
 import { EST_YEARS, LATEST_EST_YEAR, SOLI_FREIGRENZE, type EstParams } from './calc-tax.js';
 
 // --- typed input ---------------------------------------------------------------------------------------------------
@@ -96,7 +97,7 @@ export interface CalcInput {
     cac: number;
   };
   tax: {
-    legal_form: 'einzelunternehmen' | 'kapitalgesellschaft' | 'keine';
+    legal_form: 'einzelunternehmen' | 'kapitalgesellschaft' | 'us_sole' | 'us_corp' | 'keine';
     est: EstParams;
     soli: { rate: number; freigrenze: number; milderung: number };
     church: { enabled: boolean; rate: number };
@@ -106,6 +107,7 @@ export interface CalcInput {
     vorsorge_monat: number;
     gewerbesteuer: { enabled: boolean; hebesatz: number; messzahl: number; freibetrag: number; hinzurechnung: number; s35_factor: number };
     kst: { rate: number; soli_rate: number; distribution_pct: number; dividend_rate: number };
+    us: { state_rate: number; qbi: boolean; distribution_pct: number; dividend_rate: number };
   };
   matrix: {
     customers: number[];
@@ -251,7 +253,7 @@ export const SPEC: ObjNode = obj('Eingaben des Gewinnrechners', {
     cac: num(150, 'Kosten je Neukunde (CAC: Werbung, Vertrieb, Onboarding)', { unit: EUR, max: 10_000_000 }),
   }),
   tax: obj('Steuern (Schätzung, keine Steuerberatung)', {
-    legal_form: pick('einzelunternehmen', ['einzelunternehmen', 'kapitalgesellschaft', 'keine'], 'Rechtsform: Einzelunternehmen (ESt), GmbH/UG (KSt) oder keine Steuern (Ergebnis vor Steuern)'),
+    legal_form: pick('einzelunternehmen', ['einzelunternehmen', 'kapitalgesellschaft', 'us_sole', 'us_corp', 'keine'], 'Rechtsform: Einzelunternehmen (ESt), GmbH/UG (KSt), USA: us_sole (Sole Proprietor/LLC) oder us_corp (C Corp), oder keine Steuern (Ergebnis vor Steuern)'),
     est: obj('Einkommensteuer-Tarif § 32a EStG (Grundtarif)', {
       year: int(LATEST_EST_YEAR, 'Veranlagungsjahr der Tarifwerte (nur Beschriftung; 2024–2026 sind eingebaut, „year“ allein lädt die Werte)', { min: 2000, max: 2100 }),
       grundfreibetrag: num(EST_YEARS[LATEST_EST_YEAR].grundfreibetrag, 'Grundfreibetrag: bis hierhin keine Steuer', { unit: EUR, max: 10_000_000 }),
@@ -295,6 +297,12 @@ export const SPEC: ObjNode = obj('Eingaben des Gewinnrechners', {
       distribution_pct: num(0, 'Anteil des Gewinns nach Steuern, der an den Inhaber ausgeschüttet wird', { unit: PCT, max: 100 }),
       dividend_rate: num(25, 'Abgeltungsteuer auf Ausschüttungen (zuzüglich Soli darauf)', { unit: PCT, max: 100 }),
     }),
+    us: obj('USA (Rechtsformen us_sole und us_corp)', {
+      state_rate: num(0, 'Steuersatz des Bundesstaats (pauschal; 0 in Staaten ohne Einkommensteuer, z. B. Florida oder Texas)', { unit: PCT, max: 20 }),
+      qbi: bool(true, 'Abzug von 20 % für qualifizierte Betriebseinkünfte (QBI); bei hohem Einkommen gelten Grenzen – dann ausschalten'),
+      distribution_pct: num(0, 'C Corp: Anteil des Gewinns nach Steuern, der als Dividende ausgezahlt wird', { unit: PCT, max: 100 }),
+      dividend_rate: num(15, 'C Corp: Steuer auf Dividenden beim Inhaber', { unit: PCT, max: 50 }),
+    }),
   }),
   matrix: obj('Matrix', {
     customers: arr('Zeilen: Kundenzahlen', num(100, 'Kunden', { max: 100_000_000 }), [10, 25, 50, 100, 250, 500, 1000, 5000], 16, 1),
@@ -314,7 +322,18 @@ function defaultsOf(n: Node): any {
   return n.def;
 }
 /** The defaults of every field (a fresh copy per call). */
-export const defaultInput = (): CalcInput => defaultsOf(SPEC) as CalcInput;
+export const defaultInput = (): CalcInput => {
+  const d = defaultsOf(SPEC) as CalcInput;
+  return euroHome() ? d : (mergeInput(d, US_DEFAULTS) as CalcInput);
+};
+/** Outside the euro area: no VAT, US card fees and US taxes. */
+const US_DEFAULTS = {
+  vat: { rate: 0, eu_b2c_rate: 0, input_rate: 0 },
+  customers: { eu_share: 0 },
+  // Stripe, US standard pricing: 2.9 % + 30 ¢ per domestic card payment
+  costs: { variable: { payment: { methods: [{ label: 'Karte', share: 100, pct: 2.9, fixed: 0.3, cap: 0 }] } } },
+  tax: { legal_form: 'us_sole' },
+};
 
 function schemaOf(n: Node): any {
   if (n.kind === 'object') return { type: 'object', description: n.desc, properties: Object.fromEntries(Object.entries(n.props).map(([k, v]) => [k, schemaOf(v)])), additionalProperties: false };
@@ -409,7 +428,7 @@ function norm(n: Node, raw: unknown, base: unknown, path: string, problems: stri
       problems.push(`${path}: einer von ${n.values!.join(', ')} erwartet`);
       return fallback;
     default: {
-      const v = typeof raw === 'string' && raw.trim() !== '' ? Number(raw.replace(',', '.')) : raw;
+      const v = typeof raw === 'string' && raw.trim() !== '' ? Number(raw.replace(ALL, toDot)) : raw;
       if (typeof v !== 'number' || !Number.isFinite(v)) {
         problems.push(`${path}: Zahl erwartet`);
         return fallback;
@@ -456,7 +475,7 @@ export function normalizeInput(raw: unknown, base?: CalcInput): CalcInput {
   const problems: string[] = [];
   const patch: any = expandTaxYear(raw ?? {});
   if (!isObj(patch)) throw new CalcInputError(['Eingabe: Objekt erwartet']);
-  const out = norm(SPEC, patch, base, '', problems) as CalcInput;
+  const out = norm(SPEC, patch, base ?? (euroHome() ? undefined : defaultInput()), '', problems) as CalcInput;
   const plans = out.pricing.plans;
   if (out.matrix.plan_index >= plans.length) problems.push(`matrix.plan_index: es gibt nur ${plans.length} Tarif(e)`);
   if (out.tax.est.zone2_end < out.tax.est.grundfreibetrag || out.tax.est.zone3_end < out.tax.est.zone2_end || out.tax.est.zone4_end < out.tax.est.zone3_end) problems.push('tax.est: die Zonen müssen aufsteigend sein');

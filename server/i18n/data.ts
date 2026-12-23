@@ -50,7 +50,7 @@ export function localizeData<T>(value: T, lang: DataLang | null, dict: DataDict,
   const walk = (v: unknown, translate: boolean): unknown => {
     if (typeof v === 'string') return translate ? t(v) : v;
     if (Array.isArray(v)) return v.map((x) => walk(x, translate));
-    if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    if (v && typeof v === 'object' && (Object.getPrototypeOf(v) ?? Object.prototype) === Object.prototype) {
       const out: Record<string, unknown> = {};
       for (const [k, x] of Object.entries(v)) out[k] = walk(x, names.has(k));
       return out;

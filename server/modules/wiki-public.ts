@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { notFound, type RawResult } from '../core/http.js';
 import { escapeHtml as esc } from '../core/template.js';
@@ -76,7 +77,7 @@ export const wikiPublicModule: Module = {
       const sp = p && db.get<SpaceRow>('SELECT * FROM wiki_spaces WHERE id = ?', p.space_id);
       return s && p && sp ? { share: s, page: p, space: sp } : undefined;
     };
-    const day = (iso: string, loc: string) => new Date(iso).toLocaleDateString('de-DE', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
+    const day = (iso: string, loc: string) => new Date(iso).toLocaleDateString(contentLocale(), { timeZone: app.location(loc)?.timezone || defaultTimezone(), day: '2-digit', month: '2-digit', year: 'numeric' });
 
     router.get('/wiki/s/:token', 'public', (ctx) => {
       const hit = shared(ctx.params.token);

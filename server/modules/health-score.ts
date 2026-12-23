@@ -1,3 +1,4 @@
+import { defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { bad, notFound } from '../core/http.js';
@@ -73,7 +74,7 @@ export const healthScoreModule: Module = {
       const csat = db.get('SELECT csat_score FROM tickets WHERE location_id = ? AND contact_id = ? AND csat_score IS NOT NULL ORDER BY csat_at DESC LIMIT 1', loc, contactId);
       const nps = safe(() => db.get('SELECT score FROM nps_responses WHERE location_id = ? AND contact_id = ? ORDER BY updated_at DESC LIMIT 1', loc, contactId), undefined);
       const last = c.last_activity_at || c.created_at;
-      const invoices = safe(() => db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM invoices WHERE location_id = ? AND contact_id = ? AND kind = 'invoice' AND status = 'sent' AND total_cents - paid_cents - credited_cents - deducted_cents > 0 AND due_at IS NOT NULL AND due_at < ?`, loc, contactId, overdueBefore(app.location(loc)?.timezone || 'Europe/Berlin'))!.n, 0);
+      const invoices = safe(() => db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM invoices WHERE location_id = ? AND contact_id = ? AND kind = 'invoice' AND status = 'sent' AND total_cents - paid_cents - credited_cents - deducted_cents > 0 AND due_at IS NOT NULL AND due_at < ?`, loc, contactId, overdueBefore(app.location(loc)?.timezone || defaultTimezone()))!.n, 0);
       const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
       const deals = safe(() => db.all(`SELECT status FROM opportunities WHERE location_id = ? AND contact_id = ? AND updated_at >= ?`, loc, contactId, yearAgo), [] as any[]);
       const dealStatus = deals.some((d) => d.status === 'won') ? 'won' : deals.some((d) => d.status === 'open') ? 'open' : deals.some((d) => d.status === 'lost' || d.status === 'abandoned') ? 'lost' : null;

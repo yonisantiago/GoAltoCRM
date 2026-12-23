@@ -1,3 +1,4 @@
+import { contentLocale } from '../core/region.js';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
@@ -445,7 +446,7 @@ export function postMessage(app: App, ctx: Ctx, ch: ChannelRow, input: PostInput
   const actor: Actor = actorOf(app, ctx);
   const files = [...new Set(input.fileIds ?? [])].slice(0, LIMITS.files);
   let body = String(input.body ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
-  if (body.length > LIMITS.body) throw bad(`Die Nachricht ist zu lang (höchstens ${LIMITS.body.toLocaleString('de-DE')} Zeichen)`);
+  if (body.length > LIMITS.body) throw bad(`Die Nachricht ist zu lang (höchstens ${LIMITS.body.toLocaleString(contentLocale())} Zeichen)`);
   if (!body && !files.length) throw bad('Die Nachricht ist leer');
   if (!input.quiet) rateLimit(app, `${actor.id ?? actor.name}`);
   let parent: MessageRow | undefined;
@@ -513,7 +514,7 @@ export function editMessage(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageRow,
   if (!actor.id || msg.author_id !== actor.id || msg.kind !== 'user') throw new HttpError(403, 'Nur eigene Nachrichten bearbeiten');
   const body0 = String(text ?? '').replace(/\r\n?/g, '\n').trim();
   if (!body0) throw bad('Die Nachricht ist leer');
-  if (body0.length > LIMITS.body) throw bad(`Die Nachricht ist zu lang (höchstens ${LIMITS.body.toLocaleString('de-DE')} Zeichen)`);
+  if (body0.length > LIMITS.body) throw bad(`Die Nachricht ist zu lang (höchstens ${LIMITS.body.toLocaleString(contentLocale())} Zeichen)`);
   const m = resolveMentions(app, ch, body0, actor.id);
   const before = new Set(parse<string[]>(msg.mentions, []));
   app.db.run('UPDATE teamchat_messages SET body = ?, mentions = ?, edited_at = ? WHERE id = ?', m.body, JSON.stringify(m.ids), now(), msg.id);

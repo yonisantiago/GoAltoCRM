@@ -1,3 +1,4 @@
+import { decimalPoint } from '../../../server/core/region';
 import { useEffect, useState } from 'react';
 import { ago, api, euro } from '../api';
 import { can, useSession } from '../session';
@@ -26,7 +27,7 @@ export function UptimeDot({ uptime }: { uptime: any }) {
     <span className="small" title={t('HTTP {v0} · {ms} ms · {v1}', { v0: String(last.status || '–'), ms: String(last.ms), v1: ago(last.at) })}>
       <span className={`dot ${last.ok ? 'up' : 'down'}`} />
       {last.ok ? t('online') : t('offline')}
-      {uptime.week_pct !== null ? ` · ${String(uptime.week_pct).replace('.', ',')} % ${t('(7 T.)')}` : ''}
+      {uptime.week_pct !== null ? ` · ${String(uptime.week_pct).replace('.', decimalPoint())} % ${t('(7 T.)')}` : ''}
     </span>
   );
 }

@@ -5,6 +5,8 @@ import { escapeHtml } from '../core/template.js';
 import { id, now } from '../core/util.js';
 import { logActivity } from '../services/contacts.js';
 import { ensureText, metaOf } from '../services/consent.js';
+import { isUs } from '../services/legal-us.js';
+import { contentLang } from '../core/region.js';
 import { sendToContact } from '../services/messaging.js';
 
 /**
@@ -51,7 +53,7 @@ export function cleanLaw(raw: unknown): LawSettings {
   const button = typeof r.button_text === 'string' ? r.button_text.trim().slice(0, 60) : '';
   return {
     enabled: r.enabled !== false,
-    button_text: button && buttonOk(button) ? button : DEFAULT_BUTTON,
+    button_text: button && (isUs() || buttonOk(button)) ? button : DEFAULT_BUTTON,
     terms_url: url(r.terms_url),
     content_type: TYPES.includes(r.content_type) ? r.content_type : 'none',
     products,
@@ -94,8 +96,18 @@ export const checkoutLawModule: Module = {
   register(app: App) {
     const { db, router } = app;
 
-    const lawOf = (locationId: string): LawSettings => cleanLaw(app.location(locationId)?.settings.checkout_law);
-    const typeOf = (s: LawSettings, productId: string): ContentType => s.products[productId] ?? s.content_type;
+    const lawOf = (locationId: string): LawSettings => {
+      const s = cleanLaw(app.location(locationId)?.settings.checkout_law);
+      // US: the hosted Terms of Service are accepted with the order as soon as the business details are filled in
+      return isUs() && !s.terms_url ? { ...s, terms_url: hosted(locationId, 'terms') } : s;
+    };
+    const hosted = (locationId: string, kind: string): string => {
+      const profile = app.services.legalTexts?.profile?.(locationId);
+      return profile?.company && (profile.email || profile.street) ? String(app.services.legalTexts.hostedUrl(locationId, kind)) : '';
+    };
+    /** The waiver boxes belong to the EU right of withdrawal; US orders have none. */
+    const typeOf = (s: LawSettings, productId: string): ContentType => (isUs() ? 'none' : (s.products[productId] ?? s.content_type));
+    const tr = (en: string, es: string) => (contentLang() === 'es' ? es : en);
     const links = (locationId: string, s: LawSettings) => {
       const profile = app.services.legalTexts?.profile?.(locationId);
       const hosted = !!profile?.company && (!!profile.email || !!profile.street);
@@ -121,6 +133,11 @@ export const checkoutLawModule: Module = {
         const rows: string[] = [];
         if (s.terms_url) rows.push(`<label class="check"><input type="checkbox" name="law_terms" value="1" required> <span>${termsLabel(s.terms_url)}</span></label>`);
         if (type === 'digital' || type === 'service') rows.push(`<label class="check" style="margin-top:8px"><input type="checkbox" name="law_waiver" value="1" required> <span>${escapeHtml(waiverText(type, loc?.name ?? ''))}</span></label>`);
+        if (isUs()) {
+          const a = (href: string, label: string) => (href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>` : '');
+          const list = [a(l.withdrawal, tr('Refund Policy', 'Política de reembolsos')), a(l.privacy, tr('Privacy Policy', 'Política de privacidad'))].filter(Boolean);
+          return rows.length || list.length ? `<div class="pghl-law" style="margin:14px 0;font-size:14px">${rows.join('')}${list.length ? `<p class="muted" style="font-size:12px;margin:10px 0 0">${list.join(' · ')}</p>` : ''}</div>` : '';
+        }
         const small = !!loc?.settings.invoices?.small_business;
         const info = [
           l.withdrawal ? `Informationen zum <a href="${escapeHtml(l.withdrawal)}" target="_blank" rel="noopener">Widerrufsrecht</a>` : '',
@@ -190,7 +207,18 @@ export const checkoutLawModule: Module = {
       if (!s.confirmation_mail) return;
       const loc = app.location(e.locationId);
       const l = links(e.locationId, s);
-      const lines = [
+      const us = [
+        `${tr('Hi', 'Hola')},`,
+        '',
+        tr(`thank you for ordering “${String(d.product?.name ?? 'your product')}” from ${loc?.name ?? ''}. For your records:`, `gracias por comprar “${String(d.product?.name ?? 'tu producto')}” en ${loc?.name ?? ''}. Para tus registros:`),
+        '',
+        ...(row.terms_url ? [`- ${tr('Terms of Service (accepted with your order)', 'Términos del servicio (aceptados con tu pedido)')}: ${row.terms_url}`] : []),
+        ...(l.withdrawal ? [`- ${tr('Refund Policy', 'Política de reembolsos')}: ${l.withdrawal}`] : []),
+        '',
+        tr('Best regards,', 'Saludos,'),
+        `${loc?.name ?? ''}`,
+      ];
+      const lines = isUs() ? us : [
         `Hallo {{contact.first_name|}},`,
         '',
         `vielen Dank für deine Bestellung von „${String(d.product?.name ?? 'deinem Produkt')}“ bei ${loc?.name ?? ''}. Hier die Bestätigung zu deinem Vertrag:`,
@@ -205,7 +233,7 @@ export const checkoutLawModule: Module = {
         `${loc?.name ?? ''}`,
       ];
       try {
-        await sendToContact(app, e.locationId, { contactId: d.contactId, channel: 'email', subject: `Bestätigung deiner Bestellung bei ${loc?.name ?? ''}`.slice(0, 200), body: lines.join('\n').replace('{{contact.first_name|}}', ''), source: 'Bestellbestätigung', ignoreDnd: true, purpose: 'transactional' });
+        await sendToContact(app, e.locationId, { contactId: d.contactId, channel: 'email', subject: (isUs() ? tr(`Your order from ${loc?.name ?? ''}`, `Tu pedido en ${loc?.name ?? ''}`) : `Bestätigung deiner Bestellung bei ${loc?.name ?? ''}`).slice(0, 200), body: lines.join('\n').replace('{{contact.first_name|}}', ''), source: 'Bestellbestätigung', ignoreDnd: true, purpose: 'transactional' });
       } catch (err) {
         console.error('[checkout-law] Bestätigung:', (err as Error).message);
       }
@@ -223,12 +251,12 @@ export const checkoutLawModule: Module = {
     };
     router.get('/api/checkout-law/settings', 'location', (ctx) => {
       const s = lawOf(ctx.locationId);
-      return { settings: s, defaults: DEFAULT_LAW, links: links(ctx.locationId, s), waiver: { digital: waiverText('digital', app.location(ctx.locationId)?.name ?? ''), service: waiverText('service', app.location(ctx.locationId)?.name ?? '') }, terms_text: termsPlain, products: db.all('SELECT id, name FROM products WHERE location_id = ? AND active = 1 ORDER BY name LIMIT 200', ctx.locationId) };
+      return { region: isUs() ? 'us' : 'de', settings: { ...s, terms_url: cleanLaw(app.location(ctx.locationId)?.settings.checkout_law).terms_url }, hosted_terms: isUs() ? hosted(ctx.locationId, 'terms') : '', defaults: DEFAULT_LAW, links: links(ctx.locationId, s), waiver: { digital: waiverText('digital', app.location(ctx.locationId)?.name ?? ''), service: waiverText('service', app.location(ctx.locationId)?.name ?? '') }, terms_text: termsPlain, products: db.all('SELECT id, name FROM products WHERE location_id = ? AND active = 1 ORDER BY name LIMIT 200', ctx.locationId) };
     });
     router.put('/api/checkout-law/settings', 'location', (ctx) => {
       writable(ctx);
       const b = ctx.body ?? {};
-      if (b.button_text !== undefined && String(b.button_text).trim() && !buttonOk(String(b.button_text))) throw bad('Der Button muss die Zahlungspflicht eindeutig nennen, z. B. „zahlungspflichtig bestellen“ (§ 312j BGB)');
+      if (b.button_text !== undefined && String(b.button_text).trim() && !isUs() && !buttonOk(String(b.button_text))) throw bad('Der Button muss die Zahlungspflicht eindeutig nennen, z. B. „zahlungspflichtig bestellen“ (§ 312j BGB)');
       if (b.terms_url !== undefined && String(b.terms_url).trim() && !url(b.terms_url)) throw bad('Adresse der AGB: eine vollständige https-Adresse');
       if (b.withdrawal_url !== undefined && String(b.withdrawal_url).trim() && !url(b.withdrawal_url)) throw bad('Adresse der Widerrufsbelehrung: eine vollständige https-Adresse');
       const loc = app.location(ctx.locationId)!;

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, contentLocale } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { id, now } from '../core/util.js';
@@ -44,10 +45,10 @@ export function cleanCloseDate(v: unknown): string | null {
 /** ISO 4217 code in capitals, checked against what the runtime knows; empty = euro. */
 export function cleanCurrency(v: unknown): string {
   const c = String(v ?? '').trim().toUpperCase();
-  if (!c) return 'EUR';
+  if (!c) return DEFAULT_CURRENCY;
   try {
     if (!/^[A-Z]{3}$/.test(c)) throw new Error();
-    new Intl.NumberFormat('de-DE', { style: 'currency', currency: c });
+    new Intl.NumberFormat(contentLocale(), { style: 'currency', currency: c });
   } catch {
     throw new Error('Währung: dreistelligen Code wie EUR, USD oder CHF angeben');
   }

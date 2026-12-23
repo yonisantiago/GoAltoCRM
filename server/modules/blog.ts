@@ -1,3 +1,4 @@
+import { contentLocale, defaultTimezone } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, html, notFound, num, str, text, type RawResult } from '../core/http.js';
@@ -335,10 +336,10 @@ export const blogModule: Module = {
     });
 
     // --- public rendering ------------------------------------------------------------------
-    const tz = (f: any) => app.location(f.location_id)?.timezone || 'Europe/Berlin';
+    const tz = (f: any) => app.location(f.location_id)?.timezone || defaultTimezone();
     const fmtDay = (iso: string, zone: string) => {
       try {
-        return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(iso));
+        return new Intl.DateTimeFormat(contentLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(iso));
       } catch {
         return String(iso).slice(0, 10);
       }
