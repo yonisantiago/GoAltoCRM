@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, dt } from '../api';
-import { ICONS, Icon, type IconName } from '../icons';
+import { BrandLogo } from '../BrandLogo';
+import { Icon } from '../icons';
 import { Badge, Check, CodeBox, Empty, Field, Input, MergeHint, Select, Spinner, Textarea, act, confirmAsk, toast, toastError, useLoad } from '../ui';
 import { SignupLink } from '../referrals';
 import { useT } from '../i18n';
@@ -12,7 +13,6 @@ import { useT } from '../i18n';
 
 type Json = Record<string, any>;
 const MASK = '••••••';
-const iconOf = (name: string): IconName => (name in ICONS ? (name as IconName) : 'channels');
 
 export function DirectConnectors() {
   const t = useT('integrations');
@@ -48,9 +48,7 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
   return (
     <div className="card cx-conn-card" data-tour={`connector-${def.key}`}>
       <div className="cx-tk-head">
-        <span className="integ-ico">
-          <Icon name={iconOf(def.icon)} size={18} />
-        </span>
+        <BrandLogo id={def.key} icon={def.icon} />
         <div className="cx-tk-title">
           <strong>{def.name}</strong>
           <span className="muted small">{def.category} <SignupLink id={def.key} /></span>

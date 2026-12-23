@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { api } from '../api';
-import { ICONS, Icon, type IconName } from '../icons';
+import { BrandLogo } from '../BrandLogo';
+import { Icon } from '../icons';
 import { useSession } from '../session';
 import { Badge, CodeBox, Empty, Modal, PageHead, Spinner, Tabs, navigate, useLoad, useRoute } from '../ui';
 import { SignupLink } from '../referrals';
@@ -33,7 +34,6 @@ const STATUS: Record<Status, [string, 'green' | 'yellow' | 'gray' | 'blue']> = {
   unavailable: ['Nicht verfügbar', 'gray'],
 };
 
-const iconOf = (name: string): IconName => (name in ICONS ? (name as IconName) : 'channels');
 
 function Guide({ item, agency, onClose }: { item: Item; agency: boolean; onClose: () => void }) {
   const tx = useT('integrations');
@@ -149,9 +149,7 @@ export function IntegrationsCatalog({ agency, after }: { agency: boolean; after?
           {shown.map((i) => (
             <div key={i.key} className={`card integ-card s-${i.status}`}>
               <div className="integ-head">
-                <span className="integ-ico">
-                  <Icon name={iconOf(i.icon)} size={18} />
-                </span>
+                <BrandLogo id={i.key} icon={i.icon} />
                 <div className="integ-title">
                   <strong>{i.name}</strong>
                   <span className="integ-sub">
