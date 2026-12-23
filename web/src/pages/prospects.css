@@ -1,0 +1,15 @@
+.prospects-bar { align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.prospects-bar .field { flex: 1 1 170px; margin: 0; }
+.prospects-list { list-style: none; margin: 0; padding: 0; }
+.prospects-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.prospects-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; flex-wrap: wrap; }
+.prospects-row:hover { background: var(--bg); }
+.prospects-row .grow { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.prospects-row .muted { display: block; }
+.prospects-audit h4 { margin: 16px 0 8px; }
+.prospects-checks { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 4px 16px; }
+.prospects-checks .pass > span:first-child { color: var(--green); }
+.prospects-checks .fail > span:first-child { color: var(--red); }
+.prospects-link { align-items: center; gap: 8px; flex-wrap: wrap; }
+.prospects-link code { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.prospects-note { padding: 10px 12px; border-left: 3px solid var(--red); background: var(--bg); border-radius: 6px; }

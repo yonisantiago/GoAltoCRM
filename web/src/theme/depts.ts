@@ -61,6 +61,7 @@ export const DEPT_OF_ROUTE: Record<string, DeptId> = {
   attribution: 'marketing',
   webinars: 'marketing',
   'comment-dm': 'marketing',
+  prospects: 'marketing',
   'lead-scoring': 'marketing',
   workflows: 'automation',
   apps: 'automation',

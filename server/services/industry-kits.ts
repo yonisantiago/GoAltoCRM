@@ -25,6 +25,7 @@ function site(k: KitSpec, lang: KitLang): SiteTemplate {
   const s = (en: string, es: string) => t([en, es]);
   const book = s('book', 'agendar');
   const cont = s('contact', 'contacto');
+  const online = s('Book online', 'Reservar en línea');
   return {
     id: `${KIT}${k.key}-${lang}`,
     name: t(k.name),
@@ -33,8 +34,8 @@ function site(k: KitSpec, lang: KitLang): SiteTemplate {
     description: t(k.description),
     tags: [],
     tokens: { colors: { brand: k.colors.brand, accent: k.colors.accent, surface: k.colors.surface } },
-    header: { cta_text: t(k.calendar.name), cta_url: book, sticky: true },
-    menu: [[s('Home', 'Inicio'), 'home'], [t(k.cta), cont], [t(k.calendar.name), book]],
+    header: { cta_text: online, cta_url: book, sticky: true },
+    menu: [[s('Home', 'Inicio'), 'home'], [t(k.cta), cont]],
     footer: { text: '© {{firma}}' },
     needs: ['form', 'calendar'],
     form: 'contact',
@@ -45,7 +46,7 @@ function site(k: KitSpec, lang: KitLang): SiteTemplate {
         slug: 'home',
         seo: { title: `{{firma}} – ${t(k.name)}`, description: t(k.lead) },
         blocks: [
-          heroCenter({ eyebrow: '{{firma}}', title: t(k.hero), lead: t(k.lead), primary: [t(k.calendar.name), `page:${book}`], secondary: [t(k.cta), `page:${cont}`], bg: 'token:surface' }),
+          heroCenter({ title: t(k.hero), lead: t(k.lead), primary: [online, `page:${book}`], secondary: [t(k.cta), `page:${cont}`], bg: 'token:surface' }),
           benefits(t(k.servicesTitle), k.services.map(([icon, a, b]) => [icon, t(a), t(b)])),
           stepsBlock(s('How it works', 'Cómo funciona'), k.steps.map(([a, b]) => [t(a), t(b)])),
           faq(k.faq.map(([q, a]) => [t(q), t(a)]), s('Common questions', 'Preguntas frecuentes')),

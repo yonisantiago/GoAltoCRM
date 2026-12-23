@@ -4805,6 +4805,23 @@ export const ERRORS_ES: Record<string, string> = {
   "Nur für aktive Mandate": "Solo para autorizaciones activas",
   "Nicht verfügbar": "No disponible",
   "Name der Bank": "Nombre del banco",
+  // Lead finder
+  "Betrieb nicht gefunden": "Negocio no encontrado",
+  "Bitte eine Branche wählen": "Elige un sector",
+  "Bitte den Bundesstaat mit zwei Buchstaben angeben (z. B. FL)": "Escribe el estado con dos letras (p. ej., FL)",
+  "Zu viele Suchen – bitte in einer Stunde weitermachen": "Demasiadas búsquedas. Continúa en una hora",
+  "Zu viele Prüfungen – bitte in einer Stunde weitermachen": "Demasiadas revisiones. Continúa en una hora",
+  "Bitte mindestens einen Betrieb wählen": "Elige al menos un negocio",
+  "Die erste Zeile braucht Spaltennamen, mindestens „name“ (dazu gern phone, email, website, city, state)": "La primera línea necesita nombres de columna, al menos «name» (también phone, email, website, city, state)",
+  "Für diesen Betrieb ist keine Website eingetragen": "Este negocio no tiene sitio web registrado",
+  "Für diesen Betrieb ist keine E-Mail-Adresse eingetragen": "Este negocio no tiene correo registrado",
+  "Dieser Betrieb möchte keine Nachrichten": "Este negocio no quiere mensajes",
+  "Trage zuerst eure Postanschrift ein (Einstellungen → Firma): Werbe-E-Mails müssen sie in den USA enthalten": "Primero escribe tu dirección postal (Configuración → Empresa). La ley de EE. UU. la exige en los correos comerciales",
+  "Tageslimit erreicht ({v0} E-Mails) – das schützt den Ruf eurer Domain": "Límite diario alcanzado ({v0} correos). Protege la reputación de tu dominio",
+  "Bitte zuerst die Website prüfen – die E-Mail nennt, was dabei auffiel": "Revisa primero el sitio web. El correo menciona lo que se encontró",
+  "Die Website lässt keine automatische Prüfung zu – bitte selbst ansehen": "Este sitio no permite revisiones automáticas. Míralo tú mismo",
+  "Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen": "El servicio de búsqueda (OpenStreetMap) no está disponible. Inténtalo más tarde",
+  "Der Suchdienst (OpenStreetMap) ist gerade ausgelastet – bitte in ein paar Minuten noch einmal versuchen": "El servicio de búsqueda (OpenStreetMap) está ocupado. Inténtalo en unos minutos",
 };
 
 /** The Spanish text of a German error message; unknown messages stay as they are. */

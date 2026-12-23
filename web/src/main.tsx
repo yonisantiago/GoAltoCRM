@@ -107,6 +107,7 @@ const { HelpButton, SandboxBanner } = lazyPages(() => import('./tour/help'), 'He
 const { Companies, CompanyDetail } = lazyPages(() => import('./pages/Companies'), 'Companies', 'CompanyDetail');
 const { ObjectNav, ObjectsPage } = lazyPages(() => import('./pages/Objects'), 'ObjectNav', 'ObjectsPage');
 const { Properties } = lazyPages(() => import('./pages/Properties'), 'Properties');
+const { Prospects } = lazyPages(() => import('./pages/Prospects'), 'Prospects');
 const { LeadScoring } = lazyPages(() => import('./pages/LeadScoring'), 'LeadScoring');
 import { LoginPage, SecurityGate } from './pages/Login';
 const { OAuthConsent } = lazyPages(() => import('./pages/OAuthConsent'), 'OAuthConsent');
@@ -170,6 +171,7 @@ const NAV: (['group', string] | NavItem)[] = [
   ['ki-studio', 'sparkles', 'KI-Studio', 'social'],
   ['attribution', 'attribution', 'Attribution', 'dashboard'],
   ['ads', 'ads', 'Anzeigen', 'campaigns'],
+  ['prospects', 'location', 'Kundensuche', 'contacts'],
   ['lead-scoring', 'gauge', 'Lead-Scoring', 'contacts'],
   ['webinars', 'webinar', 'Webinare', 'funnels'],
   ['comment-dm', 'instagram', 'Kommentar-zu-DM', 'social'],
@@ -220,7 +222,7 @@ const ROUTE_PAGES: Record<string, unknown[]> = {
   agency: [Agency], dashboard: [Dashboard], boards: [Boards], workspace: [Workspace], reports: [Reports], project: [Project], conversations: [Conversations], calls: [Calls], calendars: [Calendars],
   contacts: [Contacts, ContactDetail], companies: [Companies], objects: [ObjectsPage], opportunities: [Opportunities], sales: [Sales], tasks: [Tasks], pm: [Pm], time: [PmTime], profit: [PmProfit], tickets: [Tickets],
   'help-center': [KnowledgeBase], surveys: [Surveys], campaigns: [Campaigns], workflows: [Workflows], social: [Social], 'video-studio': [VideoStudio],
-  'ki-studio': [KiStudio], 'ai-studio': [AiStudio], attribution: [Attribution], ads: [AdsManager], 'lead-scoring': [LeadScoring], funnels: [Funnels], forms: [Forms], courses: [Courses],
+  'ki-studio': [KiStudio], 'ai-studio': [AiStudio], attribution: [Attribution], ads: [AdsManager], 'lead-scoring': [LeadScoring], prospects: [Prospects], funnels: [Funnels], forms: [Forms], courses: [Courses],
   community: [Community], invoices: [Invoices], contracts: [Contracts], products: [Products], affiliates: [Affiliates], calc: [Calc], webinars: [Webinars], reviews: [Reviews], 'payment-plans': [PaymentPlans], dunning: [Dunning], sepa: [Sepa], shop: [Shop], 'gift-cards': [GiftCards], quizzes: [Quizzes], 'comment-dm': [CommentDm],
   accounting: [Accounting], inventory: [Inventory], personal: [Hr], focus: [FocusPage],
   agents: [AgentsPage], trash: [Trash], canvas: [CanvasPage], werkstatt: [WerkstattPage], marktplatz: [MarktplatzPage], wiki: [Wiki], office: [Office], 'team-chat': [TeamChat], apps: [AppsHub], umzug: [UmzugAssistent], academy: [Academy], settings: [Settings], feedback: [FeedbackPage], wishes: [WishesPage], properties: [Properties],
@@ -305,6 +307,8 @@ function Page({ route, session }: { route: string[]; session: Session }) {
       return <ObjectsPage route={route.slice(1)} />;
     case 'properties':
       return <Properties object={id} />;
+    case 'prospects':
+      return <Prospects />;
     case 'lead-scoring':
       return <LeadScoring />;
     case 'opportunities':

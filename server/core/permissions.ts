@@ -217,6 +217,8 @@ const ROUTES: [prefix: string, perm: Permission, readableByAll?: boolean][] = [
   ['/api/dunning', 'payments'],
   // SEPA: mandates, collection runs and transfer batches are payments work (settings included, like dunning).
   ['/api/sepa', 'payments'],
+  // Lead finder: businesses to win as customers – work of the contacts area.
+  ['/api/prospects', 'contacts'],
   // Online store, gift cards: payments work; the provider credentials (PayPal, Mollie) are settings like Stripe's.
   ['/api/store', 'payments'],
   ['/api/gift-cards', 'payments'],

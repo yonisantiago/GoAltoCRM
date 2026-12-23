@@ -225,4 +225,5 @@ export default {
   'Automatisch': 'Automatic',
   'Alle Darstellungsoptionen': 'All appearance options',
   'Bankzahlungen (ACH)': 'Bank payments',
+  'Kundensuche': 'Lead finder',
 } satisfies Catalog;

@@ -43,6 +43,7 @@ export const SOLID: PackDef = {
   schedule: `<path ${HOLE} d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Z M11 6.5h2v5l3.4 2-1 1.7L11 12.7v-6.2Z"/>`,
   ads: `<path ${HOLE} d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Z"/><circle cx="12" cy="12" r="5" ${SOFT}/><circle cx="12" cy="12" r="2.6"/>`,
   attribution: '<rect x="4" y="12" width="4" height="9" rx="1.2"/><rect x="10" y="3" width="4" height="18" rx="1.2"/><rect x="16" y="8" width="4" height="13" rx="1.2"/>',
+  location: '<path fill-rule="evenodd" d="M12 2a8 8 0 0 0-8 8c0 5.4 7.05 11.5 7.35 11.76a1 1 0 0 0 1.3 0C12.95 21.5 20 15.4 20 10a8 8 0 0 0-8-8zm0 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>',
   gauge: `<path ${HOLE} d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm3.6 5.4a1 1 0 0 1 .4 1.5l-2.8 3.9a1.9 1.9 0 1 1-1.6-1.1l3.3-3.9a1 1 0 0 1 .7-.4Z"/>`,
   calculator: `<path ${HOLE} d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2Z M7.5 5.5h9v4h-9Z M7.5 12h2v2h-2Z M11 12h2v2h-2Z M14.5 12h2v2h-2Z M7.5 16h2v2h-2Z M11 16h2v2h-2Z M14.5 16h2v2h-2Z"/>`,
   webinar: `<path ${HOLE} d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-4.5l1.4 3H17a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2h1.1l1.4-3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z M10.2 7.6v6.8a.8.8 0 0 0 1.2.7l5.4-3.4a.8.8 0 0 0 0-1.4l-5.4-3.4a.8.8 0 0 0-1.2.7Z"/>`,

@@ -139,6 +139,7 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
       ['ai-studio', 'AI Studio'],
       ['attribution', 'Attribution'],
       ['ads', 'Anzeigen'],
+      ['prospects', 'Kundensuche'],
       ['lead-scoring', 'Lead-Scoring'],
       ['webinars', 'Webinare'],
       ['comment-dm', 'Kommentar-zu-DM'],

@@ -39,6 +39,7 @@ export const AREA_DESC: Record<string, string> = {
   'ai-studio': 'Apps und Websites im Chat mit KI bauen und veröffentlichen',
   attribution: 'Woher deine Leads kommen',
   ads: 'Werbeanzeigen und Zielgruppen verwalten',
+  prospects: 'Lokale Betriebe als neue Kunden finden',
   'lead-scoring': 'Punkte für interessierte Kontakte vergeben',
   webinars: 'Webinare mit Anmeldung und Erinnerungen',
   'comment-dm': 'Auf Kommentare automatisch per Direktnachricht antworten',

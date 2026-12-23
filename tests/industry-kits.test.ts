@@ -76,7 +76,7 @@ describe('loading a kit', () => {
         }
         const page = await (await t.api.raw(new URL(r.data.site.url).pathname)).text();
         expect(page, at).toContain(k.hero[lang === 'en' ? 0 : 1].replace(/&/g, '&amp;'));
-        expect(page).not.toMatch(/Impressum|Datenschutz|{{firma}}/);
+        expect(page).not.toMatch(/Impressum|Datenschutz|{{firma}}/i);
         const book = /\/book\/([a-z0-9-]+)/.exec(JSON.stringify(t.app.db.all('SELECT steps FROM workflows WHERE location_id = ?', loc)))![1];
         expect((await t.api.raw(`/book/${book}`)).status, at).toBe(200);
       }
