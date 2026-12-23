@@ -19,8 +19,8 @@ export const isTextLang = (v: unknown): v is TextLang => v !== 'de' && (UI_LANGS
 /** Formatting locale of each interface language (numbers, money, dates). Arabic: western digits and the Gregorian calendar, like the rest of the app. */
 export const UI_INTL: Record<UiLang, string> = {
   de: 'de-DE',
-  en: 'en-GB',
-  es: 'es-ES',
+  en: 'en-US',
+  es: 'es-US',
   fr: 'fr-FR',
   pt: 'pt-BR',
   it: 'it-IT',

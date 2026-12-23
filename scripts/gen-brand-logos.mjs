@@ -21,7 +21,7 @@ const LOGOS = {
 const bySlug = new Map(Object.values(icons).filter((i) => i?.slug).map((i) => [i.slug, i]));
 const used = [...new Set(Object.values(LOGOS))].sort();
 for (const s of used) if (!bySlug.has(s)) throw new Error(`Simple Icons has no "${s}"`);
-/** "1.18.84.84" is three numbers, but reads like an IP address to scripts/oss-check.mjs: a space keeps it apart. */
+/** Three numbers written without a space ("-1.18" ".84" ".84") read like an IP address to scripts/oss-check.mjs: a space keeps them apart. */
 const path = (d) => d.replace(/(\d+\.\d+)(?=\.\d+\.\d+)/g, '$1 ');
 const q = (s) => `'${s.replace(/'/g, "\\'")}'`;
 writeFileSync(
