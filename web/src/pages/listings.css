@@ -1,0 +1,31 @@
+.listings-start { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; justify-content: space-between; }
+.listings-start p { margin: 0; flex: 1 1 260px; }
+.listings-score { display: flex; align-items: baseline; gap: 6px 20px; flex-wrap: wrap; margin-bottom: 8px; }
+.listings-score p { margin: 0; }
+.listings-number { font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.listings-bad { color: var(--red); }
+.listings-list, .listings-checks, .listings-copy, .listings-hours { list-style: none; margin: 0; padding: 0; }
+.listings-list li { border-top: 1px solid var(--line); padding: 4px 0; }
+.listings-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; width: 100%; min-height: 48px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.listings-row:hover { background: var(--bg); }
+.listings-result { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.listings-more, .listings-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.listings-bar { margin: 12px 0; }
+.listings-note { padding: 10px 12px; border-radius: 6px; background: var(--bg); }
+.listings-checks { margin-bottom: 14px; }
+.listings-checks li { display: flex; gap: 10px; padding: 6px 0; overflow-wrap: anywhere; }
+.listings-checks .match > span:first-child { color: var(--green); }
+.listings-checks .different > span:first-child { color: var(--red); }
+.listings-found { display: block; white-space: pre-line; }
+.listings-change { border-top: 1px solid var(--line); padding: 8px 0; }
+.listings-change p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.listings-copy { margin-bottom: 14px; }
+.listings-copy li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.listings-copy li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.listings-hours li { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); }
+.listings-day { flex: 0 0 104px; }
+.listings-hours select { width: auto; }
+.listings-time { display: inline-flex; align-items: center; gap: 6px; }
+.listings-time input { width: auto; }
+.listings-link { align-items: center; gap: 8px; flex-wrap: wrap; }
+.listings-link code { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }

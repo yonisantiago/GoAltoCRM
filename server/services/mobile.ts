@@ -1,4 +1,4 @@
-import { defaultTimezone } from '../core/region.js';
+import { defaultTimezone, say } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { ymdInTz, zonedToUtc, addDaysYmd } from '../core/time.js';
@@ -217,7 +217,7 @@ export function plain(s: unknown, max = 2000): string {
 }
 
 export const contactName = (c: { first_name?: string | null; last_name?: string | null; email?: string | null; phone?: string | null } | undefined | null) =>
-  c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt' : '';
+  c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || say('Unbekannt', 'Unknown', 'Desconocido') : '';
 
 /** A path in the web app that switches to the sub-account first (?loc=). */
 export function deepLink(path: string, locationId: string): string {

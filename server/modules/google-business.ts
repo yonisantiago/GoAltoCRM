@@ -164,6 +164,26 @@ export const googleBusinessModule: Module = {
       };
     };
 
+    /** Business facts for the listings page (docs/listings.md). */
+    app.services.googleBusinessInfo = {
+      get: async (loc: string): Promise<{ location: any; maps_url: string }> => {
+        const c = readyConn(loc);
+        try {
+          return { location: await apiOf(c).getLocation(c.settings.location), maps_url: c.settings.maps_url ?? '' };
+        } catch (e) {
+          return asHttp(e);
+        }
+      },
+      patch: async (loc: string, mask: string, body: Record<string, unknown>): Promise<any> => {
+        const c = readyConn(loc);
+        try {
+          return await apiOf(c).patchLocation(c.settings.location, mask, body);
+        } catch (e) {
+          return asHttp(e);
+        }
+      },
+    };
+
     // --- connection: choose the business location ------------------------------------------
     router.get('/api/google-reviews/business', 'location', (ctx) => status(ctx.locationId));
     router.get('/api/google-reviews/business/locations', 'location', async (ctx) => {

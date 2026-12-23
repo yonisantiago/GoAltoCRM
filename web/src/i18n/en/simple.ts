@@ -158,4 +158,6 @@ export default {
   'Stripe, PayPal oder Mollie, damit Kunden direkt bezahlen können.': 'Stripe, PayPal or Mollie, so customers can pay right away.',
   'Zwei-Faktor-Login einschalten': 'Turn on two-factor login',
   'Schützt dein Admin-Konto mit einem Code aus einer App.': 'Protects your admin account with a code from an app.',
+  'Lokale Betriebe als neue Kunden finden': 'Find local businesses to win as clients',
+  'Einträge bei Google, Yelp und Co. richtig halten': 'Keep Google, Yelp and other listings correct',
 } satisfies Catalog;

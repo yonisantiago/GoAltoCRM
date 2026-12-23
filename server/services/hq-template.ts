@@ -20,6 +20,8 @@ export interface TemplateExtras {
   /** Report dashboards; a filter value `pipeline:<name>` is resolved to the copied pipeline's id. */
   dashboards?: { name: string; range: string; widgets: { title: string; w: number; h: number; config: Record<string, any> }[] }[];
   /** A project with recurring tasks (the founder's routines); `due_in_days` anchors the first date. */
+  /** One-time setup tasks in a project of their own. */
+  checklist?: { project: string; description: string; tasks: { title: string; description: string; due_in_days: number }[] };
   routines?: { project: string; description: string; tasks: { title: string; description: string; due_in_days: number; recurrence: Record<string, any> }[] };
 }
 
@@ -27,6 +29,12 @@ export interface BuiltinTemplate {
   id: string;
   name: string;
   description: string;
+  /** 'industry' = a starter kit for a local business (services/industry-kits.ts). */
+  group?: 'industry';
+  /** Something the owner has to know before using it (health data, bar rules …). */
+  note?: string;
+  /** Id of a site template that is built with the new form and calendar. */
+  site?: string;
   snapshot: SnapshotData;
   extras: TemplateExtras;
 }

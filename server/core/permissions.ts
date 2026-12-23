@@ -217,6 +217,8 @@ const ROUTES: [prefix: string, perm: Permission, readableByAll?: boolean][] = [
   ['/api/dunning', 'payments'],
   // SEPA: mandates, collection runs and transfer batches are payments work (settings included, like dunning).
   ['/api/sepa', 'payments'],
+  // Lead finder: businesses to win as customers – work of the contacts area.
+  ['/api/prospects', 'contacts'],
   // Online store, gift cards: payments work; the provider credentials (PayPal, Mollie) are settings like Stripe's.
   ['/api/store', 'payments'],
   ['/api/gift-cards', 'payments'],
@@ -227,6 +229,9 @@ const ROUTES: [prefix: string, perm: Permission, readableByAll?: boolean][] = [
   ['/api/reviews', 'reviews'],
   // Reviews from other platforms: connecting a platform is a setting, the reviews, drafts and replies are review work.
   ['/api/review-sources', 'settings'],
+  // Business listings: what Google, Yelp & co. show. Publishing to Google is a setting of the account.
+  ['/api/listings/google/publish', 'settings'],
+  ['/api/listings', 'reviews'],
   ['/api/review-items', 'reviews'],
   ['/api/video-testimonials', 'reviews'],
   // KI-Antworten: the tone and brand-voice settings are settings (readable for the dialog); suggesting and drafts are review work.

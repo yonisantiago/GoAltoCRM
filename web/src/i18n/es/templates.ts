@@ -18,12 +18,16 @@ export default {
   Abbrechen: 'Cancelar',
   'Lädt …': 'Cargando …',
   Laden: 'Cargar',
-  'Fügt alles als Kopie hinzu. Bestehendes bleibt unverändert; ein leerer Sub-Account bekommt statt der Standard-Pipeline die drei Pipelines der Vorlage.':
-    'Añade todo como copia. Lo existente no se modifica; una subcuenta vacía recibe las tres pipelines de la plantilla en lugar de la pipeline predeterminada.',
+  'Fügt alles als Kopie hinzu. Bestehendes bleibt unverändert; ein leerer Sub-Account bekommt statt der Standard-Pipeline die Pipelines der Vorlage.':
+    'Añade todo como copia. Lo existente no se modifica; una subcuenta vacía recibe las pipelines de la plantilla en lugar de la pipeline predeterminada.',
   'Ziel-Sub-Account': 'Subcuenta de destino',
   'Workflows gleich aktivieren (sonst als Entwurf – empfohlen, bis E-Mail-Versand und Texte geprüft sind)': 'Activar los workflows de inmediato (si no, como borrador; recomendado hasta que el envío de correo y los textos estén revisados)',
   'Diese Vorlage ist hier schon geladen – ein zweites Mal legt alles doppelt an.': 'Esta plantilla ya está cargada aquí: cargarla otra vez crea todo por duplicado.',
   Pipelines: 'Pipelines',
   Formulare: 'Formularios',
   Workflows: 'Workflows',
+  'Branchen-Starterpakete': 'Paquetes de inicio por sector',
+  'Ein fertiger Account für lokale Betriebe: Website, Terminkalender, Formular, Pipeline, Automationen, Nachrichten und eine Checkliste bis zum Start – auf Englisch oder Spanisch, je nach Kundensprache des Accounts.': 'Una cuenta lista para negocios locales: sitio web, calendario de citas, formulario, pipeline, automatizaciones, mensajes y una lista para empezar. En inglés o español, según el idioma de los clientes de la cuenta.',
+  'Website ansehen': 'Ver sitio web',
+  '„{name}“ ist geladen: Website, Kalender, Formular, {workflows} Workflows und eine Checkliste mit {n} Aufgaben.': '«{name}» está cargado: sitio web, calendario, formulario, {workflows} flujos y una lista con {n} tareas.',
 } satisfies Catalog;

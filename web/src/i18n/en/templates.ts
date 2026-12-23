@@ -18,12 +18,16 @@ export default {
   Abbrechen: 'Cancel',
   'Lädt …': 'Loading …',
   Laden: 'Load',
-  'Fügt alles als Kopie hinzu. Bestehendes bleibt unverändert; ein leerer Sub-Account bekommt statt der Standard-Pipeline die drei Pipelines der Vorlage.':
-    'Adds everything as a copy. Nothing existing is changed; an empty sub-account gets the template’s three pipelines instead of the default pipeline.',
+  'Fügt alles als Kopie hinzu. Bestehendes bleibt unverändert; ein leerer Sub-Account bekommt statt der Standard-Pipeline die Pipelines der Vorlage.':
+    'Adds everything as a copy. Nothing existing is changed; an empty sub-account gets the template’s pipelines instead of the default pipeline.',
   'Ziel-Sub-Account': 'Target sub-account',
   'Workflows gleich aktivieren (sonst als Entwurf – empfohlen, bis E-Mail-Versand und Texte geprüft sind)': 'Activate workflows right away (otherwise as drafts – recommended until e-mail sending and texts are checked)',
   'Diese Vorlage ist hier schon geladen – ein zweites Mal legt alles doppelt an.': 'This template is already loaded here – loading it again creates everything twice.',
   Pipelines: 'Pipelines',
   Formulare: 'Forms',
   Workflows: 'Workflows',
+  'Branchen-Starterpakete': 'Industry starter kits',
+  'Ein fertiger Account für lokale Betriebe: Website, Terminkalender, Formular, Pipeline, Automationen, Nachrichten und eine Checkliste bis zum Start – auf Englisch oder Spanisch, je nach Kundensprache des Accounts.': 'A ready-made account for local businesses: website, booking calendar, form, pipeline, automations, messages and a go-live checklist. English or Spanish, depending on the account’s customer language.',
+  'Website ansehen': 'Preview website',
+  '„{name}“ ist geladen: Website, Kalender, Formular, {workflows} Workflows und eine Checkliste mit {n} Aufgaben.': '“{name}” is loaded: website, calendar, form, {workflows} workflows and a checklist with {n} tasks.',
 } satisfies Catalog;

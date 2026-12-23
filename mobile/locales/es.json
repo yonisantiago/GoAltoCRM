@@ -1,0 +1,6 @@
+{
+  "NSCameraUsageDescription": "Toma una foto para adjuntarla a un mensaje, una tarea o un contacto.",
+  "NSMicrophoneUsageDescription": "Graba notas de voz y haz llamadas.",
+  "NSPhotoLibraryUsageDescription": "Elige una foto para adjuntarla a un mensaje, una tarea o un contacto.",
+  "NSFaceIDUsageDescription": "Desbloquea la app con Face ID."
+}

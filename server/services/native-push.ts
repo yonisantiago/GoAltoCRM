@@ -48,6 +48,12 @@ export const GENERIC_TITLES: Record<string, string> = {
   test: 'Test-Benachrichtigung',
 };
 export const DEFAULT_TITLE = 'Neue Nachricht';
+/** The same titles for phones of an English or Spanish installation. */
+const TITLES: Record<'en' | 'es', Record<string, string>> = {
+  en: { messages: 'New message', tasks: 'New task', uptime: 'Website notice', appointments: 'New appointment', payments: 'New payment', feedback: 'New reply', canvas: 'New mention', test: 'Test notification' },
+  es: { messages: 'Mensaje nuevo', tasks: 'Tarea nueva', uptime: 'Aviso del sitio web', appointments: 'Cita nueva', payments: 'Pago nuevo', feedback: 'Respuesta nueva', canvas: 'Mención nueva', test: 'Notificación de prueba' },
+};
+const genericTitle = (kind: string, lang: string) => (lang === 'en' || lang === 'es' ? (Object.hasOwn(TITLES[lang], kind) ? TITLES[lang][kind] : TITLES[lang].messages) : Object.hasOwn(GENERIC_TITLES, kind) ? GENERIC_TITLES[kind] : DEFAULT_TITLE);
 
 const plain = (v: unknown, max: number) =>
   String(v ?? '')
@@ -67,7 +73,7 @@ export function sectionOf(url: unknown): string {
 }
 
 /** A push as it may leave the instance (and the relay): minimal unless the instance chose `preview`. */
-export function minimalMessage(input: { kind?: unknown; title?: unknown; body?: unknown; url?: unknown; badge?: unknown; tag?: unknown }, mode: ContentMode = 'generic'): NativeMessage {
+export function minimalMessage(input: { kind?: unknown; title?: unknown; body?: unknown; url?: unknown; badge?: unknown; tag?: unknown }, mode: ContentMode = 'generic', lang = 'de'): NativeMessage {
   const kind = /^[a-z_]{1,20}$/.test(String(input.kind ?? '')) ? String(input.kind) : 'messages';
   const badge = Number(input.badge);
   const base = {
@@ -78,9 +84,9 @@ export function minimalMessage(input: { kind?: unknown; title?: unknown; body?: 
   if (mode === 'preview') {
     const raw = String(input.url ?? '').split('#')[0];
     const url = raw.startsWith('/app') && !raw.startsWith('//') ? raw.slice(0, 200) : '/app';
-    return { ...base, title: plain(input.title, 80) || GENERIC_TITLES[kind] || DEFAULT_TITLE, body: plain(input.body, 160), url };
+    return { ...base, title: plain(input.title, 80) || genericTitle(kind, lang), body: plain(input.body, 160), url };
   }
-  return { ...base, title: GENERIC_TITLES[kind] ?? DEFAULT_TITLE, body: '', url: sectionOf(input.url) };
+  return { ...base, title: genericTitle(kind, lang), body: '', url: sectionOf(input.url) };
 }
 
 /** Sliding one-minute counters (per instance, per device). */

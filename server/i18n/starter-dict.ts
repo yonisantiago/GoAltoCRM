@@ -2005,4 +2005,5 @@ export const STARTER: readonly (readonly [string, string, string])[] = [
   ["€", "$", "$"],
   ["m²", "sq ft", "pies²"],
   ["z. B. 85", "e.g. 900", "p. ej. 900"],
+  ["Ihr Unternehmen", "Your business", "Tu negocio"],
 ];

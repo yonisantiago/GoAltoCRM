@@ -1,4 +1,5 @@
 import type { Module } from '../core/app.js';
+import { defaultLang } from '../core/region.js';
 import { HttpError, bad, str, type Ctx } from '../core/http.js';
 import { openSecret, sealSecret } from '../core/secrets.js';
 import { id, now, sha256 } from '../core/util.js';
@@ -158,7 +159,7 @@ export const appPushModule: Module = {
             done(row, { ok: false, gone: true });
             continue;
           }
-          done(row, await transport().send({ provider: row.provider, token: tok }, minimalMessage({ ...p, badge: badgeOf(row.user_id) }, content)));
+          done(row, await transport().send({ provider: row.provider, token: tok }, minimalMessage({ ...p, badge: badgeOf(row.user_id) }, content, defaultLang())));
         }
         return;
       }
@@ -167,7 +168,7 @@ export const appPushModule: Module = {
       for (const r of rows) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r]);
       const tok = await relayToken();
       for (const [userId, list] of byUser) {
-        const msg = minimalMessage({ ...p, badge: badgeOf(userId) }, content);
+        const msg = minimalMessage({ ...p, badge: badgeOf(userId) }, content, defaultLang());
         const body = { handles: list.map((r) => r.ref), content, ...msg };
         const res = await relay('/api/push-relay/send', 'POST', body, tok);
         const byHandle = new Map<string, any>((res.results ?? []).map((x: any) => [String(x.handle), x]));
