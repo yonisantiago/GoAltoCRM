@@ -31,11 +31,12 @@ import {
   type EmailSettings,
   type Section,
 } from '../../../server/services/email-render';
+import { starter } from '../i18n/starter';
 import { STARTERS } from '../../../server/services/email-starters';
 import { MoreFields, useSimple } from '../areas/fields';
 import { changedAgainst } from '../areas/marketing-fields';
 import { GenImageButton } from './GenMediaKit';
-import { tr, useT } from '../i18n';
+import { tr, useLocale, useT } from '../i18n';
 import { lazyPages } from '../lazy';
 import './email-builder.css';
 
@@ -446,7 +447,9 @@ function ImagePicker({ onPick, onClose }: { onPick: (url: string) => void; onClo
 
 function StarterPicker({ onPick, onClose, location }: { onPick: (d: EmailDesign, subject: string) => void; onClose: () => void; location?: Record<string, any> }) {
   const t = useT('email');
-  const starters = useMemo(() => STARTERS.map((s) => ({ ...s, design: s.build() })), []);
+  const ui = useLocale();
+  const lang = String(location?.settings?.content_lang ?? ui);
+  const starters = useMemo(() => STARTERS.map((s) => ({ ...s, subject: starter(s.subject, lang), design: starter(s.build(), lang) })), [lang]);
   return (
     <Modal title={t('Vorlage wählen')} onClose={onClose} wide>
       <div className="eb-starters">

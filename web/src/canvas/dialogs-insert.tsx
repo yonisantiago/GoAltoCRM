@@ -6,12 +6,13 @@ import { GenImageModal } from '../pages/GenMediaKit';
 import { type CanvasElement, type ChartData, type ChartKind, createElement } from '../../../server/services/canvas-model';
 import { elementSvg, renderSvg } from '../../../server/services/canvas-render';
 import { CANVAS_ICONS } from '../../../server/services/canvas-icons';
+import { starter } from '../i18n/starter';
 import { TEMPLATES, buildTemplate } from '../../../server/services/canvas-templates';
 import { MermaidError, mermaidToElements } from '../../../server/services/canvas-mermaid';
 import { newId } from './store';
 import { imageElement, imageSize, uploadImage, IMAGE_TYPES } from './media';
 import type { DialogProps } from './dialogs';
-import { useT } from '../i18n';
+import { useLocale, useT } from '../i18n';
 
 /** Dialogs that put things on the board: templates, images, icons, tables, charts and Mermaid text. */
 
@@ -34,21 +35,23 @@ export function Preview({ els, max = 360, prefix = 'pv' }: { els: CanvasElement[
 
 /** The elements of every template (for the gallery previews), built once. */
 export function useTemplatePreviews() {
+  const lang = useLocale();
   return useMemo(() => {
     let n = 0;
     const out: Record<string, CanvasElement[]> = {};
-    for (const t of TEMPLATES) out[t.key] = buildTemplate(t.key, () => `p${n++}`, { x: 0, y: 0 }) ?? [];
+    for (const t of TEMPLATES) out[t.key] = starter(buildTemplate(t.key, () => `p${n++}`, { x: 0, y: 0 }) ?? [], lang);
     return out;
-  }, []);
+  }, [lang]);
 }
 
 export function TemplatesDialog({ api: ed, onClose }: DialogProps) {
   const tx = useT('canvas');
   const cats = ['Alle', ...new Set(TEMPLATES.map((t) => t.category))];
   const [cat, setCat] = useState('Alle');
+  const lang = useLocale();
   const previews = useTemplatePreviews();
   const use = (key: string) => {
-    const els = buildTemplate(key, newId, { x: 0, y: 0 });
+    const els = starter(buildTemplate(key, newId, { x: 0, y: 0 }), lang);
     if (!els) return;
     const [cx, cy] = ed.center();
     const ids = ed.insert(els, { at: [cx, cy] });

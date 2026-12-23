@@ -1,6 +1,7 @@
 import type { App, Module } from '../core/app.js';
 import { normalizeEmail } from '../core/util.js';
 import { addTags, getContact, logActivity, removeTags, upsertContact } from '../services/contacts.js';
+import { starter } from '../i18n/starter.js';
 import { ABANDONED_STEPS } from '../services/mk-gallery.js';
 import { getSettings } from '../services/mk-settings.js';
 import { registerTriggers, type TriggerMeta } from '../services/wfx-kit.js';
@@ -39,7 +40,7 @@ export const mkAbandonedModule: Module = {
         name: 'Warenkorbabbruch-Serie',
         trigger: { type: 'checkout.abandoned', config: {} },
         settings: { allow_reentry: true },
-        steps: ABANDONED_STEPS(),
+        steps: starter(ABANDONED_STEPS()),
       },
     };
 

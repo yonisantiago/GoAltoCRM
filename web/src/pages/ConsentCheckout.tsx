@@ -35,8 +35,26 @@ export function CheckoutLaw() {
     else delete next[id];
     set({ products: next });
   };
+  const us = data?.region === 'us';
   return (
     <>
+      {us ? (
+        <div className="card" data-tour="law-settings">
+          <h2>{t('Bestellseite')}</h2>
+          <p className="muted">{t('Für Kaufseiten (/buy) und Zahlungslinks: Käufer bestätigen deine Nutzungsbedingungen, sehen Rückerstattungsregeln und Datenschutz und bekommen eine Bestätigungs-Mail. Die Zustimmung wird mit der Bestellung gespeichert.')}</p>
+          <Check checked={s.enabled} onChange={(v) => set({ enabled: v })} label={<strong>{t('Regeln auf Kaufseiten anwenden')}</strong>} tour="law-enabled" />
+          <div className="grid2">
+            <Field label={t('Adresse der Nutzungsbedingungen')} hint={data.hosted_terms ? t('Leer lassen: {url}', { url: String(data.hosted_terms) }) : t('Trage die Firmendaten unter „Rechtstexte“ ein, dann werden die erzeugten Texte verlinkt.')}>
+              <Input value={s.terms_url} onChange={(v) => set({ terms_url: v })} placeholder="https://…" />
+            </Field>
+            <Field label={t('Adresse der Rückerstattungsregeln')} hint={data.links.withdrawal ? t('Leer lassen: {url}', { url: String(data.links.withdrawal) }) : undefined}>
+              <Input value={s.withdrawal_url} onChange={(v) => set({ withdrawal_url: v })} placeholder="https://…" />
+            </Field>
+          </div>
+          <Check checked={s.confirmation_mail} onChange={(v) => set({ confirmation_mail: v })} label={t('Nach dem Kauf eine Bestätigungs-Mail mit Links zu den Texten schicken')} />
+        </div>
+      ) : (
+      <>
       <LegalNotice />
       <div className="card" data-tour="law-settings">
         <h2>{t('Bestellseite nach deutschem Recht')}</h2>
@@ -84,6 +102,8 @@ export function CheckoutLaw() {
             </table>
           </div>
         </div>
+      )}
+      </>
       )}
       <p><button className="btn" onClick={save} data-tour="law-save">{t('Speichern')}</button></p>
 

@@ -8,6 +8,7 @@ import { TEMPLATES, TEMPLATE_CATEGORIES, templateById, templateCard } from '../s
 import { FONTS, PRESETS, cleanTheme } from '../services/form-themes.js';
 import { captchaKeys } from '../services/form-captcha.js';
 import { dataLang, dataText, localizeData } from '../i18n/data.js';
+import { starter } from '../i18n/starter.js';
 import { FORM_TEMPLATE_TEXTS } from '../i18n/data/templates-forms.js';
 
 /**
@@ -34,25 +35,27 @@ export const formLibraryModule: Module = {
 
     // --- templates -------------------------------------------------------------------------------------------------------------------------
     // The gallery's names and descriptions in the web app's language (categories and feature chips: the web's catalog).
-    // A template used without a name keeps its German name; its fields stay German.
+    // The form a template creates is in the language of the sub-account (server/i18n/starter.ts).
     router.get('/api/forms/templates', 'location', (ctx) => ({ categories: TEMPLATE_CATEGORIES, templates: localizeData(TEMPLATES.map(templateCard), dataLang(ctx.req), FORM_TEMPLATE_TEXTS, ['name', 'description']) }));
     router.get('/api/forms/templates/:tid', 'location', (ctx) => {
       const t = templateById(ctx.params.tid);
       if (!t) throw notFound('Vorlage nicht gefunden');
       const lang = dataLang(ctx.req);
-      return lang ? { ...t, name: dataText(t.name, lang, FORM_TEMPLATE_TEXTS), description: dataText(t.description, lang, FORM_TEMPLATE_TEXTS) } : t;
+      const own = starter(t);
+      return lang ? { ...own, category: t.category, name: dataText(t.name, lang, FORM_TEMPLATE_TEXTS), description: dataText(t.description, lang, FORM_TEMPLATE_TEXTS) } : own;
     });
     /** Opens a template as a new form of this sub-account. A payment template needs one of the sub-account's products. */
     router.post('/api/forms/templates/:tid/use', 'location', (ctx) => {
-      const t = templateById(ctx.params.tid);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      const found = templateById(ctx.params.tid);
+      if (!found) throw notFound('Vorlage nicht gefunden');
+      const t = starter(found);
       const productId = str(ctx.body?.product_id, 'Produkt', { max: 60 });
       if (t.needs_product) {
         if (!productId) throw bad('Bitte ein Produkt wählen, das bezahlt werden soll');
         if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad('Produkt nicht gefunden');
       }
       const draft = t.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
-      const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      const settings = { ...starter({ submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.' }), tags: [], notify_team: true, ...t.settings, mode: t.mode };
       const fields = cleanFields(draft, { mode: t.mode, productOk: (pid) => !!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId) });
       const cleaned = cleanFormSettings(settings, fields);
       if (cleaned.theme) cleaned.theme = cleanTheme(cleaned.theme);

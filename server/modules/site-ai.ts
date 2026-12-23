@@ -47,6 +47,8 @@ import { PURPOSES } from './ai-assistant.js';
 import { dataLang, dataText, localizeData } from '../i18n/data.js';
 import { SITE_AI_STATUS_TEXTS } from '../i18n/data/site-ai-status.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
+import { starterSite } from '../i18n/starter.js';
+import { contentLang } from '../core/region.js';
 import { SITE_TEMPLATE_TEXTS } from '../i18n/data/templates-sites.js';
 import type { Tool } from './mcp.js';
 import { siteAiDraftsModule } from './site-ai-drafts.js';
@@ -344,7 +346,7 @@ export const siteAiModule: Module = {
       if (used.has('form') && !refs.form.length) out.push('Ein Formular (Name, E-Mail, Einwilligung) wird beim Anlegen erstellt – Felder unter „Formulare“ anpassen.');
       if (used.has('calendar') && !refs.calendar.length) out.push('Es gibt noch keinen Kalender: unter „Kalender“ anlegen und im Block „Kalender“ wählen.');
       if (used.has('product')) out.push(refs.product.length ? 'Prüfe im Block „Produkt“, ob das richtige Produkt gewählt ist (Stripe muss verbunden sein).' : 'Lege unter „Rechnungen → Produkte“ das Produkt an und wähle es im Block „Produkt“.');
-      const foreign = FOREIGN_PAGE[brief.language];
+      const foreign = contentLang() === 'de' ? FOREIGN_PAGE[brief.language] : undefined; // elsewhere the legal pages follow the sub-account's language
       if (foreign) out.push(`Rechtstexte erzeugt HyperLevel auf Deutsch – für eine ${foreign} Seite bitte prüfen.`);
       out.push('Texte in [eckigen Klammern] sind Platzhalter: durch echte Angaben ersetzen, keine erfundenen Kundenstimmen veröffentlichen.');
       return out;
@@ -511,11 +513,11 @@ export const siteAiModule: Module = {
       const needs = { form: /"type":"form"/.test(json1), calendar: /"type":"calendar"/.test(json1), product: /"type":"product"/.test(json1) };
       if (needs.calendar) wiring.calendar_slug = db.get<{ slug: string }>('SELECT slug FROM calendars WHERE location_id = ? ORDER BY created_at LIMIT 1', loc)?.slug ?? '';
       const legalKinds = ['impressum', 'datenschutz', ...(brief.goal === 'sale' || needs.product ? ['widerruf'] : [])];
-      const LEGAL_PLACEHOLDER: Record<string, { name: string; blocks: Block[] }> = {
+      const LEGAL_PLACEHOLDER: Record<string, { name: string; blocks: Block[] }> = starterSite({
         impressum: { name: 'Impressum', blocks: [{ id: id(8), type: 'heading', text: 'Impressum', level: 1 }, { id: id(8), type: 'text', text: 'Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort' }] },
         datenschutz: { name: 'Datenschutz', blocks: [{ id: id(8), type: 'heading', text: 'Datenschutzerklärung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Datenschutzerklärung einfügen.' }] },
         widerruf: { name: 'Widerruf', blocks: [{ id: id(8), type: 'heading', text: 'Widerrufsbelehrung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Widerrufsbelehrung einfügen.' }] },
-      };
+      });
       const fid = id();
       const root = slugify(plan.site_name) || 'website';
       let slug = root;
@@ -541,12 +543,12 @@ export const siteAiModule: Module = {
         db.tx(() => {
           pageIds.forEach((p, i) => db.insert('funnel_pages', { id: p.pid, location_id: loc, funnel_id: fid, name: p.name, slug: p.slug, position: i, blocks: cleanBlocks(wireBlocks(withRefSlots(p.blocks), wiring)), seo: { title: p.seo?.title || p.name, ...(p.seo?.description ? { description: p.seo.description } : {}) }, layout: {}, created_at: now(), updated_at: now() }));
           legalKinds.forEach((k, i) => {
-            if (wiring.pages.has(k)) return;
-            db.insert('funnel_pages', { id: id(), location_id: loc, funnel_id: fid, name: LEGAL_PLACEHOLDER[k].name, slug: k, position: pageIds.length + i, blocks: LEGAL_PLACEHOLDER[k].blocks, seo: { title: LEGAL_PLACEHOLDER[k].name, noindex: false }, layout: {}, created_at: now(), updated_at: now() });
+            if (wiring.pages.has(starterSite(k))) return;
+            db.insert('funnel_pages', { id: id(), location_id: loc, funnel_id: fid, name: LEGAL_PLACEHOLDER[k].name, slug: starterSite(k), position: pageIds.length + i, blocks: LEGAL_PLACEHOLDER[k].blocks, seo: { title: LEGAL_PLACEHOLDER[k].name, noindex: false }, layout: {}, created_at: now(), updated_at: now() });
           });
         });
         // after the form: to the thank-you page (only a form created here – a form the owner brought keeps its settings)
-        const thanks = pageIds.find((p) => /^(danke|thanks|thank-you|bestaetigung)$/.test(p.slug));
+        const thanks = pageIds.find((p) => /^(danke|thanks|thank-you|gracias|confirmacion|confirmation|bestaetigung)$/.test(p.slug));
         if (createdForm && thanks) {
           const f = db.get('SELECT * FROM funnels WHERE id = ?', fid)!;
           await callRoute(app, ctx, 'PATCH', `/api/forms/${wiring.form_id}`, { settings: { redirect_url: pageUrl(app, { ...f, settings: {} }, thanks) } });

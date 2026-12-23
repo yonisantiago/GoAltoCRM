@@ -12,6 +12,7 @@ import { actorOf, asUser, isBot, teamUsers } from '../services/collab-actor.js';
 import { registerCardKind, resolveEmbeds, type EmbedCard } from '../services/collab-cards.js';
 import { createFts } from '../services/collab-fts.js';
 import { CARD_KINDS, extractRefs, firstHeading, htmlToMarkdown, lineDiff, markdownToText, portableMarkdown, renderMarkdown, renderChat, taskCount, toggleTask } from '../services/wiki-markdown.js';
+import { teamStarter } from '../i18n/starter.js';
 import { WIKI_TEMPLATES, fillTemplate, templateByKey } from '../services/wiki-templates.js';
 import { dataLang, localizeData } from '../i18n/data.js';
 import { WIKI_TEMPLATE_TEXTS } from '../i18n/data/templates-wiki.js';
@@ -372,7 +373,7 @@ export const wikiModule: Module = {
       const b = ctx.body ?? {};
       const spaceId = str(b.space_id, 'Bereich', { required: true, max: 40 });
       const { space } = loadSpace(app, ctx, spaceId, 'edit');
-      const tpl = b.template ? templateByKey(String(b.template)) : undefined;
+      const tpl = b.template ? teamStarter(ctx, templateByKey(String(b.template))) : undefined;
       if (b.template && !tpl) throw bad('Unbekannte Vorlage');
       const vars = { datum: new Date().toLocaleDateString(contentLocale(), { timeZone: app.location(ctx.locationId)?.timezone || defaultTimezone(), day: '2-digit', month: '2-digit', year: 'numeric' }), autor: actorOf(app, ctx).name, projekt: app.location(ctx.locationId)?.name ?? '' };
       const page = createPage(app, ctx, {
