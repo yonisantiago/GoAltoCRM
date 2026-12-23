@@ -121,10 +121,10 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
       {login && (
         <>
           <div className="grid3">
-            <Field label="E-Mail">
+            <Field label={tx('E-Mail')}>
               <Input value={u.email} onChange={(v) => setU({ ...u, email: v })} />
             </Field>
-            <Field label="Name">
+            <Field label={tx('Name')}>
               <Input value={u.name} onChange={(v) => setU({ ...u, name: v })} />
             </Field>
             <Field label={tx('Passwort')}>
@@ -186,10 +186,10 @@ function Clients() {
                   {l.unread > 0 && (
                     <>
                       {' '}
-                      <Badge tone="blue">{l.unread} ungelesen</Badge>
+                      <Badge tone="blue">{tx.plural(l.unread, { other: '{n} ungelesen' })}</Badge>
                     </>
                   )}
-                  <div className="muted small">seit {d(l.created_at)}</div>
+                  <div className="muted small">{tx('seit {date}', { date: d(l.created_at) })}</div>
                 </td>
                 <td>{l.contacts}</td>
                 <td>
@@ -306,7 +306,7 @@ function Snapshots() {
           <Select value={src} onChange={setSrc} options={session.locations.map((l) => [l.id, l.name])} />
         </Field>
         <div className="grow">
-          <Field label="Name">
+          <Field label={tx('Name')}>
             <Input value={nameV} onChange={setName} placeholder={tx('z. B. Handwerker-Website')} />
           </Field>
         </div>
@@ -326,7 +326,7 @@ function Snapshots() {
           <table className="t">
             <thead>
               <tr>
-                <th>Name</th>
+                <th>{tx('Name')}</th>
                 <th>{tx('Inhalt')}</th>
                 <th>{tx('Erstellt')}</th>
                 <th></th>
@@ -432,7 +432,7 @@ function Domains() {
               <th>{tx('Domain')}</th>
               <th>{tx('Art')}</th>
               <th>{tx('Kunde')}</th>
-              <th>Status</th>
+              <th>{tx('Status')}</th>
               <th>{tx('Geprüft')}</th>
             </tr>
           </thead>
@@ -521,7 +521,7 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
               </>
             ) : (
               <>
-                {tx('z. B.')} <code>app.deine-agentur.de</code> {tx('– A-Record auf')} <code>{info.data?.server_ip || tx('die Server-IP')}</code>{tx('. Kunden loggen sich dann dort ein, und Links in Mails (Buchung, Rechnung) nutzen diese Domain, sobald HTTPS aktiv ist.')}
+                {tx('z. B.')} <code>app.example.com</code> {tx('– A-Record auf')} <code>{info.data?.server_ip || tx('die Server-IP')}</code>{tx('. Kunden loggen sich dann dort ein, und Links in Mails (Buchung, Rechnung) nutzen diese Domain, sobald HTTPS aktiv ist.')}
               </>
             )
           }
@@ -570,7 +570,7 @@ function Integrations() {
         <h2>{tx('Postiz (Social Planner)')} <SignupLink id="postiz" /></h2>
         <p className="muted small">{tx('Postiz veröffentlicht die Posts. Deine Kunden planen im Social Planner, ohne Postiz zu sehen.')}</p>
         <Field label={tx('Adresse')}>
-          <Input value={url ?? v.url} onChange={setUrl} placeholder="https://postiz.deine-domain.de" />
+          <Input value={url ?? v.url} onChange={setUrl} placeholder="https://postiz.example.com" />
         </Field>
         <Field label={tx('API-Schlüssel')} hint={tx('Postiz → Einstellungen → Public API')}>
           <Input type="password" value={key} onChange={setKey} placeholder={v.key_set ? tx('•••••••• (gespeichert)') : ''} autoComplete="off" />

@@ -140,7 +140,7 @@ export function LogoPreview({ shown }: { shown: Branding }) {
           <i style={{ width: 72 }} />
         </div>
         <div className="ap-live-main">
-          <b>Dashboard</b>
+          <b>{tx('Dashboard')}</b>
           <button className="btn small" type="button">
             {tx('Aktion')}
           </button>
@@ -162,6 +162,7 @@ interface Draft {
 
 export function BrandingLook({ locationId }: { locationId?: string }) {
   const tx = useT('admin');
+  const lk = useT('look');
   const nav = useT('shell');
   const url = locationId ? `/api/agency/locations/${locationId}/branding/look` : '/api/agency/branding/look';
   const look = useLoad<{ defaults: Defaults; locks: Locks; agency?: Draft }>(() => api.get(url), [url]);
@@ -260,14 +261,14 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
             />
           </Field>
           <div className="grid3">
-            <Field label={tx('Fensterstil')}>{sel('surface', SURFACES.map((v) => [v, SURFACE_LABEL[v][0]]))}</Field>
-            <Field label={tx('Ecken')}>{sel('radius', RADII.map((v) => [v, RADIUS_LABEL[v]]))}</Field>
-            <Field label={tx('Schatten')}>{sel('shadow', SHADOWS.map((v) => [v, SHADOW_LABEL[v]]))}</Field>
-            <Field label={tx('Rahmen')}>{sel('border', BORDERS.map((v) => [v, BORDER_LABEL[v]]))}</Field>
-            <Field label={tx('Schriftart')}>{sel('typeface', TYPEFACES.map((v) => [v, TYPEFACE_LABEL[v]]))}</Field>
-            <Field label={tx('Seitenleiste')}>{sel('side_style', SIDE_STYLES.map((v) => [v, SIDE_STYLE_LABEL[v][0]]))}</Field>
-            <Field label={tx('Kopfzeile')}>{sel('header', HEADER_STYLES.map((v) => [v, HEADER_LABEL[v][0]]))}</Field>
-            <Field label={tx('Hintergrund')}>{sel('backdrop', BACKDROPS.map((v) => [v, BACKDROP_LABEL[v]]))}</Field>
+            <Field label={tx('Fensterstil')}>{sel('surface', SURFACES.map((v) => [v, lk(SURFACE_LABEL[v][0])]))}</Field>
+            <Field label={tx('Ecken')}>{sel('radius', RADII.map((v) => [v, lk(RADIUS_LABEL[v])]))}</Field>
+            <Field label={tx('Schatten')}>{sel('shadow', SHADOWS.map((v) => [v, lk(SHADOW_LABEL[v])]))}</Field>
+            <Field label={tx('Rahmen')}>{sel('border', BORDERS.map((v) => [v, lk(BORDER_LABEL[v])]))}</Field>
+            <Field label={tx('Schriftart')}>{sel('typeface', TYPEFACES.map((v) => [v, lk(TYPEFACE_LABEL[v])]))}</Field>
+            <Field label={tx('Seitenleiste')}>{sel('side_style', SIDE_STYLES.map((v) => [v, lk(SIDE_STYLE_LABEL[v][0])]))}</Field>
+            <Field label={tx('Kopfzeile')}>{sel('header', HEADER_STYLES.map((v) => [v, lk(HEADER_LABEL[v][0])]))}</Field>
+            <Field label={tx('Hintergrund')}>{sel('backdrop', BACKDROPS.map((v) => [v, lk(BACKDROP_LABEL[v])]))}</Field>
           </div>
           <Field label={tx('Eigenes Hintergrundbild')} hint={tx('Gilt, wenn als Hintergrund „Eigenes Bild“ gewählt ist. Es wird so abgeschwächt, dass Schrift lesbar bleibt.')}>
             <div className="actions">

@@ -303,7 +303,7 @@ export const pushModule: Module = {
             body: list.length === 1 ? (list[0].description || app.location(loc.id)?.name || '') : list.map((t) => t.title).join(' · '),
             url: '/app/tasks',
             tag: `due-${loc.id}-${today}`,
-          }).catch((e) => console.error('[push] fällig', (e as Error).message));
+          }).catch((e) => console.error('[push] due', (e as Error).message));
         }
       }
       db.run('DELETE FROM push_task_seen WHERE at < ?', new Date(at.getTime() - 14 * 864e5).toISOString());

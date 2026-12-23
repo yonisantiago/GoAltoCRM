@@ -1,3 +1,4 @@
+import { contentLang, contentLocale } from '../core/region.js';
 import { authFor, baseOf, ensureOk, jsonCall, multipart } from './genmedia/http.js';
 import { registerAdapter } from './genmedia/index.js';
 import { MAX_INPUT_BYTES } from './genmedia/media.js';
@@ -21,7 +22,7 @@ const MB60 = 60 * 1024 * 1024;
 export const langOf = (l?: string) => String(l ?? '').trim().toLowerCase().split(/[-_]/)[0];
 const LOCALES: Record<string, string> = { de: 'de-DE', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', nl: 'nl-NL', pt: 'pt-PT', pl: 'pl-PL', tr: 'tr-TR', sv: 'sv-SE', da: 'da-DK', cs: 'cs-CZ', ru: 'ru-RU', ja: 'ja-JP', zh: 'zh-CN', ko: 'ko-KR' };
 /** `de` → `de-DE`; a full locale stays as it is. */
-export const localeOf = (l?: string, fallback = 'de-DE') => (/^[a-z]{2,3}[-_][A-Za-z]{2,4}$/.test(String(l ?? '')) ? String(l).replace('_', '-') : (LOCALES[langOf(l)] ?? fallback));
+export const localeOf = (l?: string, fallback = contentLocale()) => (/^[a-z]{2,3}[-_][A-Za-z]{2,4}$/.test(String(l ?? '')) ? String(l).replace('_', '-') : (LOCALES[langOf(l)] ?? fallback));
 
 const audioOf = async (ctx: AdapterCtx) => {
   if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
@@ -37,7 +38,10 @@ const DG_BASE = 'https://api.deepgram.com';
 export const DEEPGRAM_VOICES: VoiceEntry[] = [
   ...['viktoria', 'julius', 'elara', 'aurelia', 'lara', 'fabian', 'kara'].map((n) => ({ id: `aura-2-${n}-de`, name: `${n[0].toUpperCase()}${n.slice(1)} (Deutsch)`, lang: 'de' })),
   ...['thalia', 'apollo', 'andromeda', 'helena', 'arcas', 'luna'].map((n) => ({ id: `aura-2-${n}-en`, name: `${n[0].toUpperCase()}${n.slice(1)} (Englisch)`, lang: 'en' })),
+  ...['celeste', 'estrella', 'nestor'].map((n) => ({ id: `aura-2-${n}-es`, name: `${n[0].toUpperCase()}${n.slice(1)} (Spanisch)`, lang: 'es' })),
 ];
+/** The voice when nobody chose one: a voice of the language. */
+export const auraVoice = (language?: string) => ({ en: 'aura-2-thalia-en', es: 'aura-2-celeste-es' })[langOf(language) || contentLang()] ?? 'aura-2-viktoria-de';
 
 export const deepgramAdapter: Adapter = {
   id: 'deepgram',
@@ -58,7 +62,7 @@ export const deepgramAdapter: Adapter = {
     const base = baseOf(ctx.conn, DG_BASE);
     if (ctx.capability === 'audio_tts') {
       const text = ctx.input.prompt.slice(0, 2000);
-      const pick = [ctx.input.voice, ctx.model].find((x) => x && /^aura/i.test(x)) || 'aura-2-viktoria-de';
+      const pick = [ctx.input.voice, ctx.model].find((x) => x && /^aura/i.test(x)) || auraVoice(ctx.input.language);
       const r = await ctx.fetch(`${base}/v1/speak?model=${enc(pick)}&encoding=mp3`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json', accept: 'audio/mpeg' }, body: JSON.stringify({ text }), timeoutMs: 90_000, maxBytes: MB60 });
       ensureOk(r, 'Deepgram');
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: text.length, unit: 'Zeichen' } };
@@ -118,7 +122,7 @@ export const cartesiaAdapter: Adapter = {
         transcript: ctx.input.prompt,
         voice: { mode: 'id', id: ctx.input.voice },
         output_format: { container: 'mp3', bit_rate: 128000, sample_rate: 44100 },
-        language: langOf(ctx.input.language) || 'de',
+        language: langOf(ctx.input.language) || contentLang(),
         ...(ctx.input.speed && ctx.input.speed !== 1 && /sonic-3/.test(model) ? { generation_config: { speed: Math.max(0.6, Math.min(1.5, ctx.input.speed)) } } : {}),
         ...(ctx.input.params ?? {}),
       };
@@ -128,7 +132,7 @@ export const cartesiaAdapter: Adapter = {
     }
     if (ctx.capability === 'stt') {
       const f = await audioOf(ctx);
-      const form = multipart({ model: ctx.model || 'ink-whisper', language: langOf(ctx.input.language) || 'de', file: { filename: ctx.input.audio?.name || 'audio', contentType: f.mime, data: f.data }, ...rawParams(ctx.input.params) } as any);
+      const form = multipart({ model: ctx.model || 'ink-whisper', language: langOf(ctx.input.language) || contentLang(), file: { filename: ctx.input.audio?.name || 'audio', contentType: f.mime, data: f.data }, ...rawParams(ctx.input.params) } as any);
       const r = await ctx.fetch(`${base}/stt`, { method: 'POST', headers: { ...headers, 'content-type': form.contentType }, body: form.body, timeoutMs: 300_000 });
       ensureOk(r, 'Cartesia');
       const j = r.json();
@@ -301,7 +305,7 @@ export const googleSpeechAdapter: Adapter = {
     }
     if (ctx.capability === 'stt') {
       const f = await audioOf(ctx);
-      const r = await jsonCall(ctx.fetch, 'POST', `${GSTT}/v1/speech:recognize`, headers, { config: googleAudioConfig(f.mime, ctx.input.language || 'de', ctx.model), audio: { content: f.data.toString('base64') }, ...(ctx.input.params ?? {}) }, 120_000, 'Google Speech');
+      const r = await jsonCall(ctx.fetch, 'POST', `${GSTT}/v1/speech:recognize`, headers, { config: googleAudioConfig(f.mime, ctx.input.language || contentLang(), ctx.model), audio: { content: f.data.toString('base64') }, ...(ctx.input.params ?? {}) }, 120_000, 'Google Speech');
       const text = ((r.results ?? []) as any[]).map((x) => x.alternatives?.[0]?.transcript ?? '').join(' ').replace(/\s+/g, ' ').trim();
       return { status: 'done', outputs: [], text };
     }

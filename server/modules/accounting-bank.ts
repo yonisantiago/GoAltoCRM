@@ -1,3 +1,4 @@
+import { say } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { bad, clampLimit, notFound, str } from '../core/http.js';
 import { id, now } from '../core/util.js';
@@ -245,7 +246,7 @@ export const bankModule: Module = {
         const { entry } = postEntry(app, ctx.locationId, {
           date: bookingDate(app, ctx.locationId, date),
           doc_date: date,
-          text: `Zahlung ${r.supplier}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
+          text: `${say('Zahlung', 'Payment', 'Pago')} ${r.supplier}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
           doc_ref: r.invoice_no,
           source: 'payment',
           source_id: r.id,

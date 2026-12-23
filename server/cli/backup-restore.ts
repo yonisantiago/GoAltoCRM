@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path';
 import { backupKeys, decryptFile, readHeader } from '../services/backup-crypto.js';
 import { listSnapshots, offsiteConfig, restoreSnapshot, verifyDb } from '../services/backup-offsite.js';
 import { stampOf } from '../services/backup-retention.js';
+import { errorTextOf } from '../i18n/errors.js';
 import { S3Client } from '../services/s3-lite.js';
 
 const args = process.argv.slice(2);
@@ -28,25 +29,25 @@ const target = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--to'
 const dataDir = resolve(process.env.PGHL_DATA_DIR ?? './data');
 
 function fail(msg: string): never {
-  console.error(`Fehler: ${msg}`);
+  console.error(`Error: ${errorTextOf('en')?.(msg) ?? msg}`);
   process.exit(1);
 }
 
 async function main() {
   const c = offsiteConfig();
   if (flag('--list')) {
-    if (!c.config) fail(c.error ?? 'Off-site-Backup ist nicht eingerichtet (PGHL_BACKUP_S3_* und PGHL_BACKUP_KEY)');
+    if (!c.config) fail(c.error ?? 'Off-site backup is not set up (PGHL_BACKUP_S3_* and PGHL_BACKUP_KEY)');
     const list = await listSnapshots(new S3Client(c.config.s3), c.config);
-    if (!list.length) console.log('Keine Sicherungen im Bucket.');
+    if (!list.length) console.log('No backups in the bucket.');
     for (const s of list) console.log(`${s.stamp}  ${(s.size / 1024 / 1024).toFixed(1)} MB`);
     return;
   }
-  if (!target) fail('Was soll wiederhergestellt werden? latest, ein Zeitstempel (--list zeigt sie) oder eine .enc-Datei');
+  if (!target) fail('What should be restored? latest, a timestamp (--list shows them) or an .enc file');
 
   // A local encrypted file (downloaded from the bucket by hand): only the database.
   if (existsSync(target)) {
     const head = await readHeader(target);
-    if (!head.ok) fail(`${target} ist keine verschlüsselte Sicherung von HyperLevel`);
+    if (!head.ok) fail(`${target} is not an encrypted HyperLevel backup`);
     const dir = resolve(value('--to') ?? join(dataDir, `restore-${stampOf(new Date())}`));
     mkdirSync(dir, { recursive: true });
     const dbFile = join(dir, 'pghl.db');
@@ -57,30 +58,30 @@ async function main() {
     return;
   }
 
-  if (!c.config) fail(c.error ?? 'Off-site-Backup ist nicht eingerichtet (PGHL_BACKUP_S3_* und PGHL_BACKUP_KEY)');
+  if (!c.config) fail(c.error ?? 'Off-site backup is not set up (PGHL_BACKUP_S3_* and PGHL_BACKUP_KEY)');
   const stamp = target === 'latest' ? undefined : target;
-  if (stamp && !/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/.test(stamp)) fail(`Unbekannter Zeitstempel ${stamp} – Format 2026-10-10T14-00-00Z (--list zeigt alle)`);
+  if (stamp && !/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/.test(stamp)) fail(`Unknown timestamp ${stamp} – format 2026-10-10T14-00-00Z (--list shows all of them)`);
   const dir = resolve(value('--to') ?? join(dataDir, `restore-${stamp ?? 'latest'}`));
-  console.log(`Stelle ${stamp ?? 'die neueste Sicherung'} nach ${dir} wieder her${flag('--files') ? ' (mit Dateien)' : ''} …`);
+  console.log(`Restoring ${stamp ?? 'the newest backup'} to ${dir}${flag('--files') ? ' (with files)' : ''} …`);
   const r = await restoreSnapshot(c.config, { stamp, dir, files: flag('--files') });
-  console.log(`Sicherung ${r.stamp}: ${r.files} Dateien im Manifest${flag('--files') ? `, ${r.filesChecked} wiederhergestellt` : ''}`);
+  console.log(`Backup ${r.stamp}: ${r.files} files in the manifest${flag('--files') ? `, ${r.filesChecked} restored` : ''}`);
   report({ dir, dbFile: r.dbFile, integrity: r.integrity, rows: r.rows, problems: r.problems });
 }
 
 function report(r: { dir: string; dbFile: string; integrity: string; rows: Record<string, number>; problems: string[] }) {
   console.log(`integrity_check: ${r.integrity}`);
-  console.log(`Zeilen: ${Object.entries(r.rows).map(([t, n]) => `${t} ${n}`).join(', ')}`);
+  console.log(`Rows: ${Object.entries(r.rows).map(([t, n]) => `${t} ${n}`).join(', ')}`);
   if (r.problems.length) {
-    console.error(`\nProbleme:\n  ${r.problems.slice(0, 30).join('\n  ')}`);
+    console.error(`\nProblems:\n  ${r.problems.slice(0, 30).join('\n  ')}`);
     process.exit(1);
   }
-  console.log(`\nGeprüft und bereit: ${r.dbFile}
-So stellst du um (docs/backups.md#restore):
-  1. App stoppen (docker compose stop gohigh).
-  2. Die alte Datenbank beiseitelegen: pghl.db, pghl.db-wal und pghl.db-shm im Datenordner umbenennen.
-  3. ${r.dbFile} als pghl.db in den Datenordner legen${existsSync(join(r.dir, 'uploads')) ? `, die Ordner aus ${r.dir} daneben` : ''} (oder PGHL_DATA_DIR auf ${r.dir} setzen).
-  4. data/secret und data/data.key aus deiner getrennten Sicherung zurücklegen, falls der Server neu ist.
-  5. App starten, /healthz prüfen.`);
+  console.log(`\nChecked and ready: ${r.dbFile}
+How to switch over (docs/backups.md#restore):
+  1. Stop the app (docker compose stop gohigh).
+  2. Put the old database aside: rename pghl.db, pghl.db-wal and pghl.db-shm in the data folder.
+  3. ${r.dbFile} goes into the data folder as pghl.db${existsSync(join(r.dir, 'uploads')) ? `, with the folders from ${r.dir} next to it` : ''} (or set PGHL_DATA_DIR to ${r.dir}).
+  4. Put back data/secret and data/data.key from your separate copy if the server is new.
+  5. Start the app and check /healthz.`);
 }
 
 main().catch((e) => fail((e as Error).message));

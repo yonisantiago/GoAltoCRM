@@ -5,6 +5,7 @@ import type { DataDict } from '../data.js';
  * Entries without a translation stay as they are stored.
  */
 export const ACTIVITY_TEXTS: DataDict = {
+  name: 'ACTIVITY_TEXTS',
   en: {
     "Gesprächsauswertung: {v0} – {v1}": "Call analysis: {v0} – {v1}",
     "Termin über die Termin-Auswahl im Website-Chat gebucht: {v0}": "Appointment booked in the website chat: {v0}",

@@ -372,7 +372,13 @@ export default {
   'Mit Microsoft (Outlook) verbinden': 'Conectar con Microsoft (Outlook)',
   // accessibility: names of controls without a visible label
   Feldtyp: 'Tipo de campo',
-  // language towards customers
+  'text': 'texto',
+  'textarea': 'varias líneas',
+  'number': 'número',
+  'date': 'fecha',
+  'select': 'selección',
+  'checkbox': 'casilla',
+  'url': 'URL',
   'Sprache für deine Kunden': 'Idioma para tus clientes',
   'Buchungsseiten, Formulare, Rechnungen, Kundenportal und automatische Nachrichten erscheinen in dieser Sprache.': 'Las páginas de reserva, formularios, facturas, portal de clientes y mensajes automáticos aparecen en este idioma.',
   'Standard': 'Predeterminado',

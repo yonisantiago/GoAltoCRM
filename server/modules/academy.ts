@@ -1,10 +1,12 @@
-import { defaultTimezone } from '../core/region.js';
+import { sandboxText } from '../i18n/sandbox-texts.js';
+import { defaultTaxRate, defaultTimezone } from '../core/region.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { id, now, sha256, token } from '../core/util.js';
+import { UI_LANGS } from '../i18n/lang.js';
 import { createLocation } from './core.js';
 
 /**
@@ -14,6 +16,10 @@ import { createLocation } from './core.js';
  * ("Übungs-Firma") with demo data, so nobody practises on real customers.
  */
 
+/** Languages with translated twins of the guides (docs/<page>.<lang>.md); the page without a language in its name is the English one. */
+const DOC_TWINS: readonly string[] = UI_LANGS.filter((l) => l !== 'en' && l !== 'de');
+/** The language in a page's name: `growth.es` → `es`. */
+const PAGE_LANG = new RegExp(`\\.(de|${DOC_TWINS.join('|')})$`);
 const TOUR_ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
 export const SANDBOX_NAME = 'Übungs-Firma (Akademie)';
 
@@ -45,9 +51,9 @@ export function sandboxOf(app: App): { id: string; name: string } | null {
   return loc;
 }
 
-/** Docs a member (client login) may read – each with its German version `<page>.de`; the agency reads all of docs/ (they include server details). */
+/** Docs a member (client login) may read – each in every language (`<page>.de`, `<page>.es` …); the agency reads all of docs/ (they include server details). */
 const MEMBER_DOCS = ['academy', 'handbook', 'app', 'ios-web-app', 'email-builder', 'email-marketing', 'growth', 'ai-assistant', 'meta-channels', 'stripe', 'helpdesk', 'reports', 'objects', 'integrations', 'genmedia', 'canvas', 'backoffice', 'mailbox-sync', 'wiki', 'team-chat', 'werkstatt', 'README'];
-const memberDoc = (name: string) => MEMBER_DOCS.includes(name.replace(/\.(de|es)$/, ''));
+const memberDoc = (name: string) => MEMBER_DOCS.includes(name.replace(PAGE_LANG, ''));
 
 /** The repository's docs folder: next to the working directory (Docker, Hostinger) or the source. */
 function docsDir(): string | undefined {
@@ -58,8 +64,8 @@ function docsDir(): string | undefined {
 
 function docFile(name: string): string | undefined {
   const dir = docsDir();
-  // `<page>.de` / `<page>.es` are the German and Spanish versions next to the English page (docs/self-hosting.de.md)
-  if (!dir || !/^[A-Za-z0-9-]{1,60}(\.de|\.es)?$/.test(name)) return undefined;
+  // `<page>.de`, `<page>.es` … are the other languages of the English page (docs/self-hosting.de.md)
+  if (!dir || !/^[A-Za-z0-9-]{1,60}$/.test(name.replace(PAGE_LANG, ''))) return undefined;
   // The UI is German: prefer the German README (README.de.md) next to the English one.
   const readme = [resolve(dir, '..', 'README.de.md'), resolve(dir, '..', 'README.md')].find((f) => existsSync(f)) ?? resolve(dir, '..', 'README.md');
   const file = name === 'README' ? readme : join(dir, `${name}.md`);
@@ -88,7 +94,7 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
       const r = await fetch(app.selfUrl + path, {
         method,
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : JSON.stringify(sandboxText(body)),
         signal: AbortSignal.timeout(10_000),
       });
       if (!r.ok) return undefined;
@@ -150,9 +156,9 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
     await call('POST', '/api/forms', { name: 'Kontaktformular (Übung)' });
     await call('POST', '/api/funnels', { name: 'Übungs-Website', kind: 'website' });
 
-    const product = await call('POST', '/api/products', { name: 'Beratungspaket', description: '3 Stunden Beratung inkl. Protokoll', price_cents: 49000, tax_rate: 19 });
-    await call('POST', '/api/products', { name: 'Website-Check', description: 'Kurzer Check von Technik, Texten und SEO', price_cents: 9900, tax_rate: 19 });
-    if (ben) await call('POST', '/api/invoices', { contact_id: ben.id, title: 'Beratung (Übung)', items: [{ name: product?.name ?? 'Beratungspaket', qty: 1, price_cents: 49000, tax_rate: 19 }] });
+    const product = await call('POST', '/api/products', { name: 'Beratungspaket', description: '3 Stunden Beratung inkl. Protokoll', price_cents: 49000, tax_rate: defaultTaxRate() });
+    await call('POST', '/api/products', { name: 'Website-Check', description: 'Kurzer Check von Technik, Texten und SEO', price_cents: 9900, tax_rate: defaultTaxRate() });
+    if (ben) await call('POST', '/api/invoices', { contact_id: ben.id, title: 'Beratung (Übung)', items: [{ name: product?.name ?? 'Beratungspaket', qty: 1, price_cents: 49000, tax_rate: defaultTaxRate() }] });
 
     await call('POST', '/api/courses', { title: 'Kundenschulung (Übung)' });
     await call('POST', '/api/community/groups', { name: 'Übungs-Community', description: 'Zum Ausprobieren – hier schreibt niemand Echtes.' });
@@ -318,15 +324,16 @@ export const academyModule: Module = {
     /** Documentation inside the app (linked at the end of every tour). */
     router.get('/api/academy/docs', 'user', (ctx) => {
       const dir = docsDir();
-      // the Spanish twins are not listed: the app opens them in place of the English page (?lang=es below)
-      const names = dir ? ['README', ...readdirSync(dir).filter((f) => f.endsWith('.md') && !f.endsWith('.es.md')).map((f) => f.slice(0, -3))] : [];
-      return names.filter((n) => user(ctx).role === 'admin' || memberDoc(n)).filter((n) => docFile(n));
+      const pages = dir ? readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)) : [];
+      // the twins in the other languages are not listed: the app opens them in place of the English page (?lang=es below)
+      return ['README', ...pages.filter((n) => !DOC_TWINS.includes(PAGE_LANG.exec(n)?.[1] ?? ''))].filter((n) => user(ctx).role === 'admin' || memberDoc(n)).filter((n) => docFile(n));
     });
     router.get('/api/academy/docs/:name', 'user', (ctx) => {
       const name = ctx.params.name;
       if (user(ctx).role !== 'admin' && !memberDoc(name)) throw new HttpError(403, 'Diese Anleitung ist nur für die Agentur');
-      // In Spanish the Spanish twin of an English page, where there is one (docs/growth.es.md)
-      const twin = ctx.query.get('lang') === 'es' && !/\.(de|es)$/.test(name) ? docFile(`${name}.es`) : undefined;
+      // in another language the twin of the English page, where there is one (docs/growth.es.md)
+      const docLang = ctx.query.get('lang') ?? '';
+      const twin = DOC_TWINS.includes(docLang) && !PAGE_LANG.test(name) ? docFile(`${name}.${docLang}`) : undefined;
       const file = twin ?? docFile(name);
       if (!file) throw notFound('Anleitung nicht gefunden');
       const markdown = readFileSync(file, 'utf8');
@@ -336,7 +343,7 @@ export const academyModule: Module = {
     router.post('/api/academy/sandbox', 'admin', async (ctx) => {
       const have = sandboxOf(app);
       if (have) return { ...have, created: false };
-      const loc = createLocation(db, SANDBOX_NAME, defaultTimezone(), { email: 'uebung@example.com', website: '' });
+      const loc = createLocation(db, sandboxText(SANDBOX_NAME), defaultTimezone(), { email: 'uebung@example.com', website: '' });
       db.run('INSERT INTO academy_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'sandbox', loc.id);
       const seeded = ctx.body?.demo === false ? 0 : await seedSandbox(app, loc.id);
       return { id: loc.id, name: loc.name, created: true, seeded };

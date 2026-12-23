@@ -1,3 +1,5 @@
+import { ct } from '../i18n/content.js';
+import { say } from '../core/region.js';
 import { contentLocale } from '../core/region.js';
 import { bad, num, str } from '../core/http.js';
 import { hmInTz, weekdayKey, ymdInTz, zonedToUtc, type DayKey } from '../core/time.js';
@@ -52,8 +54,8 @@ export function defaultSettings(): AiSettings {
   return {
     enabled: false,
     model: DEFAULT_MODEL,
-    assistant_name: 'KI-Assistent',
-    persona: 'Freundlich, kompetent und auf den Punkt. Wir duzen unsere Kunden.',
+    assistant_name: ct('KI-Assistent'),
+    persona: ct('Freundlich, kompetent und auf den Punkt. Wir duzen unsere Kunden.'),
     facts: '',
     knowledge: [],
     knowledge_text: '',
@@ -63,8 +65,12 @@ export function defaultSettings(): AiSettings {
     monthly_limit_usd: 20,
     monthly_token_limit: 0,
     bot_mode: 'off',
-    handoff_keywords: ['beschwerde', 'reklamation', 'anwalt', 'kündigung', 'kündigen', 'datenschutz'],
-    handoff_message: 'Ich gebe dich an unser Team weiter – wir melden uns so schnell wie möglich hier im Chat oder per E-Mail.',
+    handoff_keywords: say(
+      'beschwerde,reklamation,anwalt,kündigung,kündigen,datenschutz',
+      'complaint,refund,lawyer,attorney,cancel,cancellation,privacy',
+      'queja,reclamo,reembolso,abogado,cancelar,cancelación,privacidad',
+    ).split(','),
+    handoff_message: ct('Ich gebe dich an unser Team weiter – wir melden uns so schnell wie möglich hier im Chat oder per E-Mail.'),
     min_confidence: 0.6,
     max_bot_replies: 8,
     lead_capture: true,

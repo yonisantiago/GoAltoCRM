@@ -87,9 +87,17 @@ function VoiceField({ value, onChange, connectionId, language, tour, hint }: { v
   );
 }
 
+/** What "test the voice" says until somebody types something else: in the language the voice speaks. */
+const SAMPLE: Record<string, string> = {
+  de: 'Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?', // i18n-ignore (spoken in the voice's language)
+  es: 'Hola, soy su asistente digital. ¿En qué puedo ayudarle?',
+  en: 'Hello, this is your digital assistant. How can I help you?',
+};
+const sampleText = (language: unknown) => SAMPLE[String(language ?? '').slice(0, 2)] ?? SAMPLE.en;
+
 function TtsTest({ s, d }: { s: any; d: any }) {
   const tx = useT('calls');
-  const [text, setText] = useState('Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?'); // i18n-ignore (sample text, spoken in the chosen voice language)
+  const [text, setText] = useState(sampleText(s.language));
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<any>(null);
   const run = async () => {
@@ -208,7 +216,7 @@ function Latency({ l }: { l: any }) {
         </div>
         <div>
           <strong>{l.interrupted}</strong>
-          <span className="muted small">von {l.turns} {tx('Runden unterbrochen')}</span>
+          <span className="muted small">{tx('von {n} Runden unterbrochen', { n: l.turns })}</span>
         </div>
       </SortableGrid>
       {data.data?.turns?.length > 0 && (

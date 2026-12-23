@@ -333,7 +333,7 @@ export function RunsTab({ open, setOpen, onChanged }: { open: string; setOpen: (
               </strong>{' '}
               <span className="muted small">{r.tx_count} {tx('Posten')}</span>
               <div className="cr-sub">
-                {tx('angelegt {v0}', { v0: dt(r.created_at) })}
+                {tx('angelegt {date}', { date: dt(r.created_at) })}
                 {r.submitted_at && (' ' + tx('· eingereicht {v0}', { v0: dt(r.submitted_at) }))}
                 {r.note && ` · ${r.note}`}
               </div>

@@ -162,7 +162,7 @@ export const demoModule: Module = {
       if (busy) return busy;
       const hasUsers = !!app.db.get('SELECT id FROM users LIMIT 1');
       if (hasUsers && !getState(SEEDED_KEY)) {
-        if (!refused) console.error('[demo] PGHL_DEMO_MODE=1, aber die Datenbank enthält echte Daten – sie wird NICHT zurückgesetzt. Demo-Modus nur mit leerem Datenordner starten.');
+        if (!refused) console.error('[demo] PGHL_DEMO_MODE=1, but the database holds real data – it is NOT reset. Start demo mode with an empty data folder only.');
         refused = true;
         return null;
       }
@@ -171,8 +171,8 @@ export const demoModule: Module = {
         const r = await seedDemo(app, demoCredentials());
         setState(SEEDED_KEY, now());
         setState(RESET_KEY, currentSlot());
-        console.log(`[demo] Demo-Daten ${reason}: ${r.locations.length} Sub-Accounts, ${r.ok} Schritte${r.failed.length ? `, ${r.failed.length} übersprungen` : ''}`);
-        if (r.failed.length) console.warn('[demo] übersprungen:', r.failed.slice(0, 20).join(' | '));
+        console.log(`[demo] demo data ${reason}: ${r.locations.length} sub-accounts, ${r.ok} steps${r.failed.length ? `, ${r.failed.length} skipped` : ''}`);
+        if (r.failed.length) console.warn('[demo] skipped:', r.failed.slice(0, 20).join(' | '));
         return r;
       })().finally(() => (busy = null));
       return busy;
@@ -187,7 +187,7 @@ export const demoModule: Module = {
     if (!enabled) return;
 
     // Nothing leaves this server (process-wide, before any module sends anything).
-    installOutboundGuard((b) => console.warn(`[demo] Verbindung nach außen blockiert: ${b.host}${b.port ? `:${b.port}` : ''}`));
+    installOutboundGuard((b) => console.warn(`[demo] blocked an outgoing connection: ${b.host}${b.port ? `:${b.port}` : ''}`));
 
     // Refuse writes that would lock other visitors out or configure real providers.
     app.guards.push((ctx) => {
@@ -247,7 +247,7 @@ export const demoModule: Module = {
       const wait = setInterval(() => {
         if (!app.selfUrl) return;
         clearInterval(wait);
-        void reset('angelegt');
+        void reset('created');
       }, 100);
       wait.unref();
     }
@@ -256,7 +256,7 @@ export const demoModule: Module = {
     app.onTick(async () => {
       const slot = dueResetSlot(new Date(), tz(), resetHours());
       if (!slot || getState(RESET_KEY) === slot || !getState(SEEDED_KEY)) return;
-      await reset('zurückgesetzt');
+      await reset('reset');
     });
   },
 };

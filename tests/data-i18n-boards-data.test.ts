@@ -39,7 +39,7 @@ describe('widget views in English and Spanish', () => {
     const es = localizeView(view, w, 'es') as Extract<View, { kind: 'list' }>;
     expect(es.title).toBe('Oportunidades');
     expect(es.rows[0].badge?.text).toBe('Abierta');
-    expect(plain(es.rows[0].meta)).toBe('12.500 €');
+    expect(plain(es.rows[0].meta)).toBe('EUR 12,500');
     expect(es.rows[0].subtitle).toBe('Desconocido · Neu');
     expect(view.rows[0].subtitle).toBe('Unbekannt · Neu');
   });
@@ -87,7 +87,7 @@ describe('widget views in English and Spanish', () => {
       empty: 'Keine Termine in den nächsten 7 Tagen.',
     };
     const en = localizeView(agenda, widget('agenda'), 'en') as Extract<View, { kind: 'agenda' }>;
-    expect(en.days.map((d) => d.label)).toEqual(['Today', 'Fri 11/12']);
+    expect(en.days.map((d) => d.label)).toEqual(['Today', 'Fri, 12/11']);
     expect(en.days[0].items[0]).toMatchObject({ time: '09:30', title: 'Unknown', subtitle: 'Beratung · Unknown' });
     expect(en.empty).toBe('No appointments in the next 7 days.');
     const es = localizeView(agenda, widget('agenda'), 'es') as Extract<View, { kind: 'agenda' }>;

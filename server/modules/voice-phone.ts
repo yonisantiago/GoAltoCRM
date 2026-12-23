@@ -1,3 +1,5 @@
+import { ct } from '../i18n/content.js';
+import { voiceLang } from '../services/voice-ai.js';
 import type { App, LocationRow, Module } from '../core/app.js';
 import { notFound, text, type Ctx } from '../core/http.js';
 import { now } from '../core/util.js';
@@ -91,7 +93,7 @@ export const voicePhoneModule: Module = {
       const plan = phonePlan(app, input.loc.id);
       if (plan.engine !== 'own') return undefined;
       if (plan.transport === 'twilio') {
-        console.warn(`[voice-phone] ${input.loc.id}: eigene Stimme nicht möglich – Twilio-Stimme. ${plan.problems.join(' ')}`);
+        console.warn(`[voice-phone] ${input.loc.id}: own voice not possible – using Twilio's voice. ${plan.problems.join(' ')}`);
         brain()?.note(input.loc.id, input.call.sid, 'voice_fallback', true, `Twilio-Stimme statt eigener Stimme: ${plan.problems.join(' ').slice(0, 300)}`);
         return undefined;
       }
@@ -106,7 +108,7 @@ export const voicePhoneModule: Module = {
     const streamEnv = (loc: LocationRow) => ({
       async begin(start: StartInfo): Promise<PhoneCall | null> {
         if (!verifyStreamToken(app.config.secret, start.params.token, loc.id, start.callSid)) {
-          console.warn(`[voice-phone] ${loc.id}: Stream mit ungültigem Token abgewiesen`);
+          console.warn(`[voice-phone] ${loc.id}: refused a stream with an invalid token`);
           return null;
         }
         const cfg = telephonyConfig(app, loc.id);
@@ -127,12 +129,13 @@ export const voicePhoneModule: Module = {
           greeting: info.greeting,
           maxMs: info.maxMs,
           settings: { bargeIn: vs.phone.barge_in, filler: vs.phone.filler, endpointMs: vs.phone.endpoint_ms },
-          async *tts(t, signal) {
+          async *tts(line, signal) {
+            const t = ct(line, voiceLang(info.voice));
             const key = keyOf(t);
             const hit = phraseStream.get(key);
             if (hit) return yield* hit;
             // The greeting and the filler are the same every call: kept, so they start without a provider round trip.
-            const keep: Buffer[] | null = t === info.greeting || t === FILLER ? [] : null;
+            const keep: Buffer[] | null = line === info.greeting || line === FILLER ? [] : null;
             for await (const chunk of live.stream(t, signal)) {
               keep?.push(chunk);
               yield chunk;
@@ -223,7 +226,7 @@ export const voicePhoneModule: Module = {
           play = playNoun(await speakFile(loc, vs, reply.say, greeting || reply.say === FILLER));
         } catch (e) {
           const msg = (e as Error).message;
-          console.warn(`[voice-phone] ${loc.id}: Sprachausgabe fehlgeschlagen – ${msg}`);
+          console.warn(`[voice-phone] ${loc.id}: speech output failed – ${msg}`);
           brain()?.note(loc.id, sid, 'tts_error', false, msg.slice(0, 200));
           if (reply.then === 'listen') return brain()?.degrade(loc.id, sid, reply.say, `Sprachausgabe: ${msg}`)?.twiml ?? HANGUP;
           return reply.twiml || HANGUP;
@@ -267,7 +270,7 @@ export const voicePhoneModule: Module = {
           speech = await transcribeTurn(loc, cfg, p);
         } catch (e) {
           const msg = (e as Error).message;
-          console.warn(`[voice-phone] ${loc.id}: Spracherkennung fehlgeschlagen – ${msg}`);
+          console.warn(`[voice-phone] ${loc.id}: speech recognition failed – ${msg}`);
           b.note(loc.id, sid, 'stt_error', false, msg.slice(0, 200));
           return b.degrade(loc.id, sid, '', `Spracherkennung: ${msg}`)?.twiml ?? HANGUP;
         }
@@ -323,7 +326,7 @@ export const voicePhoneModule: Module = {
         const bytes = await twilioRecording(app, cfg, call.recording_sid, 'mp3');
         heard = (await transcribe(app, { locationId: e.locationId, audio: bytes, hint: 'audio/mpeg', language: vs.stt.language })).text;
       } catch (err) {
-        console.warn(`[voice-phone] ${e.locationId}: Voicemail nicht transkribiert – ${(err as Error).message}`);
+        console.warn(`[voice-phone] ${e.locationId}: voicemail not transcribed – ${(err as Error).message}`);
         return;
       }
       if (!heard) return;

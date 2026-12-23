@@ -381,7 +381,7 @@ export function renderBlocks(env: BlockEnv, blocks: Block[], o: { bare?: boolean
     try {
       out += def.render(env, b, { bare: !!o.bare });
     } catch (e) {
-      console.error(`[site] Block „${def.type}“:`, (e as Error).message);
+      console.error(`[site] block "${def.type}":`, (e as Error).message);
     }
   }
   return out;

@@ -1,3 +1,5 @@
+import { contentLang } from '../core/region.js';
+import { teamLanguage } from './ai-language.js';
 import type { App } from '../core/app.js';
 import { HttpError, type Ctx, type User } from '../core/http.js';
 import type { Usage } from './anthropic.js';
@@ -130,7 +132,7 @@ export function systemPrompt(i: {
     ...(i.extras ?? []),
     [
       '# Arbeitsweise',
-      '- Antworte auf Deutsch, kurz und konkret. Nutze Markdown sparsam (Listen, **fett**, Tabellen für Zahlen).',
+      `- ${teamLanguage(contentLang())}, kurz und konkret. Nutze Markdown sparsam (Listen, **fett**, Tabellen für Zahlen).`,
       '- Suche erst nach Daten (Kontakte, Deals …), statt zu raten. Bei „das hier“ oder „dieser Kontakt“ zuerst ui_context.',
       '- Verlinke Datensätze als Markdown-Link mit internem Pfad, z. B. [Max Mustermann](/app/contacts/<id>) oder [Ticket #12](/app/tickets/12).',
       '- Fehlt für einen Bereich ein eigenes Werkzeug, finde die Route mit ghl_api_routes und rufe sie mit ghl_api auf (falls verfügbar; GET liest, alles andere wird bestätigt).',

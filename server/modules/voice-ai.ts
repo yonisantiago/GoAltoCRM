@@ -1,3 +1,5 @@
+import { locationLang, withLocationLang } from '../core/region.js';
+import { ct } from '../i18n/content.js';
 import type { LocationRow, Module } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, num, text, type Ctx } from '../core/http.js';
@@ -29,6 +31,7 @@ import {
   speakable,
   spokenWhen,
   transferTwiml,
+  voiceLang,
   voiceTask,
   withVoiceDefaults,
   type Turn,
@@ -111,7 +114,10 @@ export const voiceAiModule: Module = {
     app.services.workflowTriggers = [...(app.services.workflowTriggers ?? []), VOICE_TRIGGER];
 
     // --- settings -----------------------------------------------------------------
-    const load = (locId: string): VoiceAiSettings => withVoiceDefaults(parseJson(db.get('SELECT data FROM voice_ai_settings WHERE location_id = ?', locId), ['data'])?.data);
+    const load = (locId: string): VoiceAiSettings =>
+      withLocationLang(app.location(locId), () => withVoiceDefaults(parseJson(db.get('SELECT data FROM voice_ai_settings WHERE location_id = ?', locId), ['data'])?.data));
+    /** One of our own lines in the language the agent speaks. */
+    const own = (s: VoiceAiSettings, line: string) => ct(line.trim(), voiceLang(s.voice));
     const allowedCalendars = (locId: string, s: VoiceAiSettings): CalendarRow[] =>
       parseRows(db.all<CalendarRow>('SELECT * FROM calendars WHERE location_id = ? AND active = 1 ORDER BY name', locId), ['availability', 'settings'])
         .filter((c) => !s.calendar_ids.length || s.calendar_ids.includes(c.id))
@@ -152,7 +158,7 @@ export const voiceAiModule: Module = {
       if (db.get('SELECT id FROM voice_ai_sessions WHERE location_id = ? AND call_sid = ?', loc.id, call.sid)) return undefined;
       const problem: string | null = app.services.aiReady ? app.services.aiReady(loc.id) : 'KI-Assistent fehlt';
       if (problem) {
-        console.warn(`[voice-ai] ${loc.id}: nimmt nicht ab – ${problem}`);
+        console.warn(`[voice-ai] ${loc.id}: does not answer – ${problem}`);
         return undefined;
       }
       const lastHour = db.get<{ n: number }>('SELECT COUNT(*) n FROM voice_ai_sessions WHERE location_id = ? AND started_at > ?', loc.id, new Date(Date.now() - 3600_000).toISOString())!.n;
@@ -160,7 +166,7 @@ export const voiceAiModule: Module = {
       const t = now();
       const contact = call.contact_id ? getContact(app, loc.id, call.contact_id) : undefined;
       // Outbound calls (modules/voice-outbound.ts) bring their own opening line.
-      const greeting = speakable(render(input.greeting || s.greeting, { location: loc, contact: contactVars(contact) }), 500);
+      const greeting = speakable(render(own(s, input.greeting || s.greeting), { location: loc, contact: contactVars(contact) }), 500);
       const ses: Session = {
         id: id(),
         location_id: loc.id,
@@ -181,8 +187,8 @@ export const voiceAiModule: Module = {
       syncMessage(app, getCall(call.id)!);
       if (call.contact_id) logActivity(app, loc.id, call.contact_id, 'call.ai_started', stage === 'outbound' ? 'KI-Telefonagent ruft an – Kontakt hat abgenommen' : 'KI-Telefonagent hat den Anruf angenommen');
       // The voice layer (modules/voice-phone.ts) may carry the call with the sub-account's own voice and speech recognition.
-      const own: string | undefined = app.services.voiceTransport?.({ loc, call, sessionId: ses.id, greeting });
-      return own ?? gatherTwiml({ say: greeting, voice: s.voice, action: `${hook('voice-ai', loc.id)}?t=0` });
+      const transport: string | undefined = app.services.voiceTransport?.({ loc, call, sessionId: ses.id, greeting });
+      return transport ?? gatherTwiml({ say: greeting, voice: s.voice, action: `${hook('voice-ai', loc.id)}?t=0` });
     };
 
     const gather = (loc: string, s: VoiceAiSettings, ses: Session, line: string) => gatherTwiml({ say: line, voice: s.voice, action: `${hook('voice-ai', loc)}?t=${ses.turns}` });
@@ -201,13 +207,13 @@ export const voiceAiModule: Module = {
 
     /** Something broke (Claude down, budget used up, nonsense twice): the caller gets the voicemail. */
     const fallback = (loc: LocationRow, s: VoiceAiSettings, ses: Session, error: string): PhoneReply => {
-      console.warn(`[voice-ai] ${loc.id}: Voicemail statt KI – ${error}`);
+      console.warn(`[voice-ai] ${loc.id}: voicemail instead of AI – ${error}`);
       save(ses, { end_reason: 'error', error: error.slice(0, 500), status: 'fallback' });
       record(ses, 'fallback', true, error);
       const call = getCall(ses.call_id);
       const cfg = telephonyConfig(app, loc.id);
       db.run(`UPDATE calls SET answered = 0, answered_at = NULL, status = 'ringing', reason = 'ai_error', updated_at = ? WHERE id = ?`, now(), ses.call_id);
-      const line = `Entschuldigung, ich habe gerade eine technische Störung. ${cfg.s.voicemail ? 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.' : 'Bitte rufen Sie später noch einmal an.'}`;
+      const line = own(s, `Entschuldigung, ich habe gerade eine technische Störung. ${cfg.s.voicemail ? 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.' : 'Bitte rufen Sie später noch einmal an.'}`);
       say(ses, 'agent', line);
       if (!cfg.s.voicemail) {
         if (call) finalizeCall(app, getCall(ses.call_id)!, 'missed', { reason: 'ai_error' });
@@ -363,7 +369,7 @@ export const voiceAiModule: Module = {
               publicInput: true,
             });
             if (!ses.contact_id && appt.contact_id) attachContact(ses, appt.contact_id);
-            const when = spokenWhen(appt.start_at, cal.timezone);
+            const when = spokenWhen(appt.start_at, cal.timezone, voiceLang(s.voice));
             save(ses, { appointment_id: appt.id });
             record(ses, 'book_appointment', true, `Termin gebucht: ${cal.name}, ${formatInTz(appt.start_at, cal.timezone)}`, 'booked');
             const booked = getContact(app, loc.id, appt.contact_id);
@@ -440,14 +446,14 @@ export const voiceAiModule: Module = {
           if (!tg.numbers.length && !tg.clients.length) return { line: 'Leider kann ich gerade niemanden erreichen. Ich nehme Ihr Anliegen aber gern als Nachricht auf – worum geht es?' };
           save(ses, { transfer_status: 'ringing', status: 'transferring' });
           record(ses, 'transfer', true, `Weiterverbinden${a.reason ? `: ${a.reason}` : ''}`);
-          const line = speakable(out.say) || 'Ich verbinde Sie, einen Moment bitte.';
+          const line = own(s, speakable(out.say) || 'Ich verbinde Sie, einen Moment bitte.');
           say(ses, 'agent', line);
           const cfg = telephonyConfig(app, loc.id);
           const dial = { voice: s.voice, numbers: tg.numbers, clients: tg.clients, action: `${hook('voice-ai-transfer', loc.id)}?t=${ses.turns}`, timeout: cfg.s.ring_timeout };
           return { reply: { say: line, then: 'transfer', twiml: transferTwiml({ say: line, ...dial }), next: transferTwiml({ say: '', ...dial }) } };
         }
         case 'end_call': {
-          const line = speakable(out.say) || s.goodbye;
+          const line = own(s, speakable(out.say) || s.goodbye);
           say(ses, 'agent', line);
           endCall(ses, 'agent');
           return { reply: hangUp(s, line) };
@@ -474,7 +480,7 @@ export const voiceAiModule: Module = {
             save(ses, { errors });
             record(ses, 'invalid', false, `Ungültige KI-Antwort: ${parsed.error}`);
             if (errors >= 2) return fallback(loc, s, ses, `KI-Antwort zweimal unbrauchbar (${parsed.error})`);
-            const line = 'Entschuldigung, das habe ich nicht ganz verstanden. Können Sie es bitte noch einmal anders sagen?';
+            const line = own(s, 'Entschuldigung, das habe ich nicht ganz verstanden. Können Sie es bitte noch einmal anders sagen?');
             say(ses, 'agent', line);
             return listen(locId, s, ses, line);
           }
@@ -487,11 +493,11 @@ export const voiceAiModule: Module = {
             toolResult = step.followUp;
             continue;
           }
-          const line = speakable(step.line ?? (parsed.value.say || 'Wie kann ich Ihnen sonst helfen?'));
+          const line = own(s, speakable(step.line ?? (parsed.value.say || 'Wie kann ich Ihnen sonst helfen?')));
           say(ses, 'agent', line);
           return listen(locId, s, ses, line);
         }
-        const line = 'Das hat leider nicht geklappt. Soll ich es anders versuchen, oder nehme ich Ihr Anliegen als Nachricht für das Team auf?';
+        const line = own(s, 'Das hat leider nicht geklappt. Soll ich es anders versuchen, oder nehme ich Ihr Anliegen als Nachricht für das Team auf?');
         say(ses, 'agent', line);
         return listen(locId, s, ses, line);
       } catch (e) {
@@ -536,12 +542,12 @@ export const voiceAiModule: Module = {
         const silences = (ses.silences ?? 0) + 1;
         save(ses, { silences });
         if (silences >= 2) {
-          const line = 'Ich höre Sie leider nicht. Rufen Sie gern noch einmal an. Auf Wiederhören!';
+          const line = own(s, 'Ich höre Sie leider nicht. Rufen Sie gern noch einmal an. Auf Wiederhören!');
           say(ses, 'agent', line);
           endCall(ses, 'silence');
           return { reply: hangUp(s, line) };
         }
-        const line = 'Sind Sie noch da? Wie kann ich Ihnen helfen?';
+        const line = own(s, 'Sind Sie noch da? Wie kann ich Ihnen helfen?');
         say(ses, 'agent', line);
         return { reply: listen(loc.id, s, ses, line) };
       }
@@ -549,7 +555,7 @@ export const voiceAiModule: Module = {
       save(ses, { silences: 0, turns: ses.turns + 1 });
       const elapsed = (Date.now() - Date.parse(ses.started_at)) / 1000;
       if (ses.turns > s.max_turns || elapsed > s.max_minutes * 60) {
-        const line = 'Vielen Dank, ich habe alles notiert. Unser Team meldet sich bei Ihnen. Auf Wiederhören!';
+        const line = own(s, 'Vielen Dank, ich habe alles notiert. Unser Team meldet sich bei Ihnen. Auf Wiederhören!');
         say(ses, 'agent', line);
         record(ses, 'limit', true, ses.turns > s.max_turns ? `Höchstzahl von ${s.max_turns} Gesprächsrunden erreicht` : `Höchstdauer von ${s.max_minutes} Minuten erreicht`);
         endCall(ses, 'limit');
@@ -622,7 +628,7 @@ export const voiceAiModule: Module = {
         const ses = sessionBySid(locId, callSid);
         if (!loc || !ses || ses.status !== 'active' || ses.ended_at) return null;
         record(ses, 'voice_fallback', true, `Eigene Stimme ausgefallen (${reason.slice(0, 200)}) – weiter mit der Twilio-Stimme`);
-        const text = line.trim() || 'Entschuldigung, ich habe Sie gerade nicht verstanden. Können Sie das bitte noch einmal sagen?';
+        const text = own(load(locId), line) || own(load(locId), 'Entschuldigung, ich habe Sie gerade nicht verstanden. Können Sie das bitte noch einmal sagen?');
         if (!line.trim()) say(ses, 'agent', text);
         return listen(locId, load(locId), ses, text);
       },
@@ -650,7 +656,7 @@ export const voiceAiModule: Module = {
       save(ses, { transfer_status: 'failed', status: 'active' });
       record(ses, 'transfer_failed', false, `Weiterverbinden ohne Erfolg (${st || 'keine Antwort'})`);
       say(ses, 'system', 'Weiterverbinden hat nicht geklappt – niemand hat abgenommen.');
-      const line = 'Leider ist gerade niemand erreichbar. Ich nehme Ihr Anliegen aber gern als Nachricht für das Team auf. Worum geht es?';
+      const line = own(s, 'Leider ist gerade niemand erreichbar. Ich nehme Ihr Anliegen aber gern als Nachricht für das Team auf. Worum geht es?');
       say(ses, 'agent', line);
       return gather(loc.id, s, ses, line);
     });
@@ -778,6 +784,8 @@ export const voiceAiModule: Module = {
     // --- API -----------------------------------------------------------------------------------
     const settingsOut = (locId: string, lang: DataLang | null) => {
       const s = load(locId);
+      /** The voices of the sub-account's customer language come first. */
+      const speaks = (voice: string) => voiceLang(voice) === locationLang(app.location(locId));
       const cfg = telephonyConfig(app, locId);
       const problem: string | null = app.services.aiReady ? app.services.aiReady(locId) : 'Das Modul KI-Assistent fehlt.';
       const since = new Date(Date.now() - 30 * 864e5).toISOString();
@@ -785,7 +793,7 @@ export const voiceAiModule: Module = {
       return {
         settings: s,
         // the voices' labels in the web app's language (server/i18n/data/status.ts); ai_problem is translated in send()
-        voices: localizeData(VOICES, lang, STATUS_TEXTS, ['label']),
+        voices: localizeData([...VOICES].sort((a, b) => Number(speaks(b.id)) - Number(speaks(a.id))), lang, STATUS_TEXTS, ['label']),
         outcomes: OUTCOMES,
         calendars: db.all('SELECT id, name, active, slug FROM calendars WHERE location_id = ? ORDER BY name', locId),
         pipelines: parseRows(db.all('SELECT id, name, stages FROM pipelines WHERE location_id = ? ORDER BY name', locId), ['stages']),

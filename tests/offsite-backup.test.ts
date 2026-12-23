@@ -199,7 +199,7 @@ describe('off-site backup against a local S3', () => {
       expect(readFileSync(join(dir, 'form-files/abc/vertrag.pdf'), 'utf8')).toBe('PDF-DATEN-GEHEIM');
       const cli = await promisify(execFile)(process.execPath, ['--no-warnings', '--import', 'tsx', 'server/cli/backup-restore.ts', 'latest', '--to', join(dir, 'cli'), '--files'], { cwd: ROOT, env: { ...process.env, PGHL_DATA_DIR: t.app.config.dataDir } });
       expect(cli.stdout).toContain('integrity_check: ok');
-      expect(cli.stdout).toContain('Geprüft und bereit');
+      expect(cli.stdout).toContain('Checked and ready');
       expect(existsSync(join(dir, 'cli', 'pghl.db'))).toBe(true);
       expect(readFileSync(join(dir, 'cli', 'uploads/logo-aaaaaaaaaaaaaaaa.png'), 'utf8')).toBe('PNG-DATEN-GEHEIM');
     } finally {

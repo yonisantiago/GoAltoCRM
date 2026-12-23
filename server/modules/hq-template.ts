@@ -2,8 +2,10 @@ import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
 import { contentLang, defaultLang, withLocationLang } from '../core/region.js';
 import { dataLang } from '../i18n/data.js';
+import { starterLang } from '../i18n/starter.js';
 import { industryKits } from '../services/industry-kits.js';
 import { id, now } from '../core/util.js';
+import { englishDemoHq } from '../services/demo-seed-hq.js';
 import { HQ_TEMPLATE, type BuiltinTemplate, type TemplateExtras } from '../services/hq-template.js';
 import { packWidgets } from '../services/report-templates.js';
 import { callRoute } from '../services/route-call.js';
@@ -136,7 +138,7 @@ export const hqTemplateModule: Module = {
 
     router.get('/api/snapshot-templates', 'admin', (ctx) => {
       const loc = ctx.query.get('location_id') || ctx.locationId;
-      return all(dataLang(ctx.req) ?? 'en').map((t) => ({
+      return all(starterLang(dataLang(ctx.req))).map((t) => ({
         id: t.id,
         group: t.group ?? '',
         note: t.note ?? '',
@@ -156,7 +158,11 @@ export const hqTemplateModule: Module = {
       const locId = str(ctx.body?.location_id, 'Sub-Account') || ctx.locationId;
       if (!locId || !app.location(locId)) throw notFound('Sub-Account nicht gefunden');
       const target = app.location(locId)!;
-      const t = find(ctx.params.id, withLocationLang(target, () => contentLang()));
+      // Only the in-process demo seed supplies this flag. Keep the shared template immutable.
+      const demoLanguage = (ctx as Ctx & { demoLanguage?: string }).demoLanguage;
+      const englishDemo = demoLanguage === 'en';
+      const template = demoLanguage && ctx.params.id === HQ_TEMPLATE.id ? HQ_TEMPLATE : find(ctx.params.id, withLocationLang(target, () => contentLang()));
+      const t = englishDemo && template.id === HQ_TEMPLATE.id ? englishDemoHq(HQ_TEMPLATE) : template;
       if (applied(locId, t.id) && ctx.body?.again !== true) throw new HttpError(409, 'Diese Vorlage ist in diesem Sub-Account schon geladen');
       const data = validateSnapshot(structuredClone(t.snapshot));
       // A fresh sub-account only has the empty default pipeline: the template brings its own.

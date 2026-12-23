@@ -1,3 +1,5 @@
+import { locationLang } from '../core/region.js';
+import { inLanguage } from '../services/ai-language.js';
 import { defaultTimezone, withSign } from '../core/region.js';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, notFound, num, str, type Ctx } from '../core/http.js';
@@ -237,7 +239,7 @@ export const aiAssistantModule: Module = {
         throw new HttpError(409, gate);
       }
       const request = {
-        system: input.system ?? buildSystem(knowledgeFor(input.locationId, settings)),
+        system: inLanguage(input.system ?? buildSystem(knowledgeFor(input.locationId, settings)), locationLang(app.location(input.locationId))),
         messages: [{ role: 'user' as const, content: input.user }],
         maxTokens: input.maxTokens ?? 4000,
         schema: input.schema,

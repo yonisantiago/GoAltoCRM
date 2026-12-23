@@ -12,7 +12,7 @@ GoAlto CRM is a fork of [HyperLevel](https://github.com/BAISESYSTEMS/GoHyperLeve
 
 | | |
 | --- | --- |
-| **English and Spanish** | The app, client-facing pages, emails, templates and legal page drafts. English is the default; each client account can use Spanish for its customers. |
+| **English, Spanish and more** | The app, client-facing pages, emails, templates and legal page drafts come in English and Spanish. English is the default; each client account can use Spanish for its customers. The app's own screens also come in French, Portuguese, Italian, Turkish, Indonesian, Hindi, Japanese, Korean, Arabic and German. |
 | **United States defaults** | Dollars, US dates and phone numbers, sales tax, a profit calculator with US taxes, and [ACH bank payments](docs/ach.md) with NACHA files. |
 | **[Industry starter kits](docs/industry-kits.md)** | Ten ready-made client accounts (home services, roofing, cleaning, dental, med spa, restaurant, real estate, law, gym and more) with website, booking, pipeline, automations and a launch checklist. |
 | **[Lead finder](docs/prospects.md)** | Search local businesses by industry and city, check their websites, send a personal email with a report. |

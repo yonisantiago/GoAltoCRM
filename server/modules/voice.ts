@@ -1,4 +1,7 @@
+import { ct } from '../i18n/content.js';
+import { contentLang } from '../core/region.js';
 import { existsSync, readFileSync } from 'node:fs';
+import { spokenOf } from '../i18n/lang.js';
 import { join } from 'node:path';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, str, type Ctx } from '../core/http.js';
@@ -25,7 +28,7 @@ import { resolveTtsVoice } from '../services/companion-prefs.js';
 /** One person may start this many calls of a kind per minute (the providers bill per use). */
 const RATE: Record<string, number> = { transcribe: 40, speak: 40, test: 15 };
 /** The language the companion says it speaks (`lang` of a speak request): one of the app's languages, else none. */
-const spokenLang = (v: unknown): 'de' | 'en' | 'es' | undefined => (v === 'de' || v === 'en' || v === 'es' ? v : undefined);
+const spokenLang = (v: unknown): 'de' | 'en' | 'es' | undefined => (spokenOf(v) ?? undefined);
 
 export const voiceModule: Module = {
   name: 'voice',
@@ -186,7 +189,7 @@ export const voiceModule: Module = {
     router.post('/api/voice/test', 'location', async (ctx) => {
       throttle(ctx, 'test');
       const b = ctx.body ?? {};
-      const text = str(b.text, 'Text', { max: 300 }) || 'Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?';
+      const text = str(b.text, 'Text', { max: 300 }) || ct('Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?', spokenLang(String(b.language ?? '').slice(0, 2)) ?? contentLang());
       const connectionId = str(b.connection_id, 'Verbindung', { max: 120 });
       if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound('Verbindung nicht gefunden');
       try {

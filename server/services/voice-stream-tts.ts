@@ -1,5 +1,6 @@
 import { authFor, baseOf } from './genmedia/http.js';
-import { azureEndpoints, azureSsml, localeOf, langOf } from './voice-adapters.js';
+import { contentLang } from '../core/region.js';
+import { auraVoice, azureEndpoints, azureSsml, localeOf, langOf } from './voice-adapters.js';
 import { PcmAligner, Resampler, pcmToUlaw, wavToUlaw8k } from './voice-audio.js';
 import { VoiceError, type StreamCtx, type StreamTtsReq, type TtsStreamer } from './voice-types.js';
 
@@ -204,7 +205,7 @@ export const cartesiaStream: TtsStreamer = async function* (ctx, req) {
     transcript: req.text,
     voice: { mode: 'id', id: req.voice },
     output_format: { container: 'raw', encoding: 'pcm_mulaw', sample_rate: 8000 },
-    language: langOf(req.language) || 'de',
+    language: langOf(req.language) || contentLang(),
     ...(req.speed && req.speed !== 1 && /sonic-3/.test(model) ? { generation_config: { speed: Math.max(0.6, Math.min(1.5, req.speed)) } } : {}),
   };
   const res = await ok(await post(ctx, `${baseOf(ctx.conn, 'https://api.cartesia.ai')}/tts/bytes`, { ...headers, 'content-type': 'application/json' }, JSON.stringify(body), req.signal), 'Cartesia', 'cartesia');
@@ -215,7 +216,7 @@ export const cartesiaStream: TtsStreamer = async function* (ctx, req) {
 
 export const deepgramStream: TtsStreamer = async function* (ctx, req) {
   const { headers } = authFor(ctx.conn, 'token');
-  const model = [req.voice, req.model].find((x) => x && /^aura/i.test(x)) || 'aura-2-viktoria-de';
+  const model = [req.voice, req.model].find((x) => x && /^aura/i.test(x)) || auraVoice(req.language);
   const url = `${baseOf(ctx.conn, 'https://api.deepgram.com')}/v1/speak?model=${encodeURIComponent(model)}&encoding=mulaw&sample_rate=8000&container=none`;
   const res = await ok(await post(ctx, url, { ...headers, 'content-type': 'application/json' }, JSON.stringify({ text: req.text.slice(0, 2000) }), req.signal), 'Deepgram', 'deepgram');
   yield* chunks(res);

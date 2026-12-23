@@ -372,7 +372,7 @@ ${opts.error ? `<div class="error" role="alert">${escapeHtml(opts.error)}</div>`
           const session = await saasStripe(app, 'GET', `/v1/checkout/sessions/${encodeURIComponent(sid)}`, { expand: ['subscription'] });
           if (session?.metadata?.saas_signup_id === signup.id && session.status === 'complete') await completeSignup(session);
         } catch (e) {
-          console.error('[saas] Rückkehr prüfen', (e as Error).message);
+          console.error('[saas] checking the return', (e as Error).message);
         }
         signup = db.get('SELECT * FROM saas_signups WHERE id = ?', signup.id)!;
       }

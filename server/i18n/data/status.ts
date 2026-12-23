@@ -9,11 +9,21 @@ import type { DataDict } from '../data.js';
  * Keys: the German texts in those files; see server/i18n/data.ts.
  */
 export const STATUS_TEXTS: DataDict = {
+  name: 'STATUS_TEXTS',
   en: {
     // telephony: what is still missing (Account SID, Auth Token, API Key SID … stay as Twilio names them)
     'Twilio-Nummer': 'Twilio number',
     'Weiterleitungsnummer (dein Handy)': 'Forwarding number (your mobile)',
     // AI phone agent: Twilio's German voices
+    'Englisch (USA): Joanna – weiblich (Amazon Polly, neural)': 'English (US): Joanna – female (Amazon Polly, neural)',
+    'Englisch (USA): Danielle – weiblich (Amazon Polly, neural)': 'English (US): Danielle – female (Amazon Polly, neural)',
+    'Englisch (USA): Ruth – weiblich (Amazon Polly, neural)': 'English (US): Ruth – female (Amazon Polly, neural)',
+    'Englisch (USA): Matthew – männlich (Amazon Polly, neural)': 'English (US): Matthew – male (Amazon Polly, neural)',
+    'Englisch (USA): Stephen – männlich (Amazon Polly, neural)': 'English (US): Stephen – male (Amazon Polly, neural)',
+    'Spanisch (USA): Lupe – weiblich (Amazon Polly, neural)': 'Spanish (US): Lupe – female (Amazon Polly, neural)',
+    'Spanisch (USA): Pedro – männlich (Amazon Polly, neural)': 'Spanish (US): Pedro – male (Amazon Polly, neural)',
+    'Spanisch (Mexiko): Mia – weiblich (Amazon Polly, neural)': 'Spanish (Mexico): Mia – female (Amazon Polly, neural)',
+    'Spanisch (Mexiko): Andrés – männlich (Amazon Polly, neural)': 'Spanish (Mexico): Andrés – male (Amazon Polly, neural)',
     'Vicki – weiblich (Amazon Polly, neural)': 'Vicki – female (Amazon Polly, neural)',
     'Daniel – männlich (Amazon Polly, neural)': 'Daniel – male (Amazon Polly, neural)',
     'Google Neural2 F – weiblich': 'Google Neural2 F – female',
@@ -68,6 +78,15 @@ export const STATUS_TEXTS: DataDict = {
     'Twilio-Nummer': 'Número de Twilio',
     'Weiterleitungsnummer (dein Handy)': 'Número de desvío (tu móvil)',
     // AI phone agent: Twilio's German voices
+    'Englisch (USA): Joanna – weiblich (Amazon Polly, neural)': 'Inglés (EE. UU.): Joanna – mujer (Amazon Polly, neural)',
+    'Englisch (USA): Danielle – weiblich (Amazon Polly, neural)': 'Inglés (EE. UU.): Danielle – mujer (Amazon Polly, neural)',
+    'Englisch (USA): Ruth – weiblich (Amazon Polly, neural)': 'Inglés (EE. UU.): Ruth – mujer (Amazon Polly, neural)',
+    'Englisch (USA): Matthew – männlich (Amazon Polly, neural)': 'Inglés (EE. UU.): Matthew – hombre (Amazon Polly, neural)',
+    'Englisch (USA): Stephen – männlich (Amazon Polly, neural)': 'Inglés (EE. UU.): Stephen – hombre (Amazon Polly, neural)',
+    'Spanisch (USA): Lupe – weiblich (Amazon Polly, neural)': 'Español (EE. UU.): Lupe – mujer (Amazon Polly, neural)',
+    'Spanisch (USA): Pedro – männlich (Amazon Polly, neural)': 'Español (EE. UU.): Pedro – hombre (Amazon Polly, neural)',
+    'Spanisch (Mexiko): Mia – weiblich (Amazon Polly, neural)': 'Español (México): Mia – mujer (Amazon Polly, neural)',
+    'Spanisch (Mexiko): Andrés – männlich (Amazon Polly, neural)': 'Español (México): Andrés – hombre (Amazon Polly, neural)',
     'Vicki – weiblich (Amazon Polly, neural)': 'Vicki – voz femenina (Amazon Polly, neural)',
     'Daniel – männlich (Amazon Polly, neural)': 'Daniel – voz masculina (Amazon Polly, neural)',
     'Google Neural2 F – weiblich': 'Google Neural2 F – voz femenina',
@@ -126,6 +145,7 @@ export const STATUS_TEXTS: DataDict = {
  * the callers' fallbacks.
  */
 export const AI_PROBLEM_TEXTS: DataDict = {
+  name: 'AI_PROBLEM_TEXTS',
   en: {
     'Der KI-Assistent ist aus.': 'The AI assistant is off.',
     'Kein {v0}-API-Schlüssel hinterlegt.': 'No {v0} API key added.',

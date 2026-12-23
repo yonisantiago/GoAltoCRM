@@ -1,3 +1,5 @@
+import { contentLang, type ContentLang } from '../core/region.js';
+import { ct } from '../i18n/content.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { hmInTz, weekdayKey, ymdInTz, type DayKey } from '../core/time.js';
 
@@ -82,8 +84,14 @@ export const attrs = (a: Record<string, string | number | boolean | undefined>) 
     .map(([k, v]) => ` ${k}="${xml(v)}"`)
     .join('');
 
-export const VOICE = { voice: 'Polly.Vicki', language: 'de-DE' };
-export const say = (text: string) => (text.trim() ? `<Say${attrs(VOICE)}>${xml(text.trim())}</Say>` : '');
+/** The voice of the phone system (greeting, menu, voicemail) in the customer language of the sub-account. */
+const BASIC_VOICE: Record<ContentLang, { voice: string; language: string }> = {
+  en: { voice: 'Polly.Joanna', language: 'en-US' },
+  es: { voice: 'Polly.Lupe', language: 'es-US' },
+  de: { voice: 'Polly.Vicki', language: 'de-DE' },
+};
+/** Our own lines are translated (server/i18n/content.ts); what a business wrote itself is read as it is. */
+export const say = (text: string) => (text.trim() ? `<Say${attrs({ ...BASIC_VOICE[contentLang()] })}>${xml(ct(text.trim()))}</Say>` : '');
 export const twiml = (inner: string) => `<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`;
 export const hangup = (text = '') => twiml(`${say(text)}<Hangup/>`);
 

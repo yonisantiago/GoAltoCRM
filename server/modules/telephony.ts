@@ -1,3 +1,5 @@
+import { locationLang } from '../core/region.js';
+import { ct } from '../i18n/content.js';
 import type { App, LocationRow, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str, text, type Ctx } from '../core/http.js';
@@ -562,12 +564,12 @@ export const telephonyModule: Module = {
         effective_numbers: cfg.numbers,
         ready: cfg.ready,
         missing: cfg.missing,
-        default_greeting: DEFAULT_GREETING,
-        default_record_notice: DEFAULT_RECORD_NOTICE,
+        default_greeting: ct(DEFAULT_GREETING, locationLang(app.location(locationId))),
+        default_record_notice: ct(DEFAULT_RECORD_NOTICE, locationLang(app.location(locationId))),
         webhooks: { voice: hook('voice', locationId), status: hook('voice-status', locationId) },
       };
     };
-    /** What is still missing, in the web app's language (server/i18n/data/status.ts); the greeting defaults stay German (spoken to callers). */
+    /** What is still missing, in the web app's language (server/i18n/data/status.ts); the greeting defaults follow the sub-account's customer language (spoken to callers). */
     const shown = <T>(ctx: Ctx, body: T): T => localizeData(body, dataLang(ctx.req), STATUS_TEXTS, ['missing']);
     const saveSettings = (locationId: string, s: TelephonySettings, token?: string | null) => {
       const cur = db.get('SELECT location_id FROM telephony_settings WHERE location_id = ?', locationId);
