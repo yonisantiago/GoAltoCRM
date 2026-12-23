@@ -423,8 +423,8 @@ const WORDS = {
 
 /** Where a chapter's „Mehr dazu“ link points in the English handbook when the English page has other headings. */
 const DOCS_EN: Record<string, string> = {
-  'README#funktionen': '../README.md#features',
-  'README#als-agentur': '../README.md#features',
+  'README#funktionen': 'features.md',
+  'README#als-agentur': 'features.md',
   'README#blog--kurse': 'courses.md',
   'README#community': 'community.md',
   'README#backup': 'backups.md',
