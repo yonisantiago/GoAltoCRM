@@ -675,7 +675,7 @@ export const stripeModule: Module = {
         if (session?.id === sessionId) handleSession(locationId, session, 'checkout.session.completed');
         return session;
       } catch (e) {
-        console.error('[stripe] Rückkehr prüfen', (e as Error).message);
+        console.error('[stripe] checking the return', (e as Error).message);
         return null;
       }
     }

@@ -1,3 +1,4 @@
+import { ct } from '../i18n/content.js';
 import { defaultTimezone } from '../core/region.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { bad, num, str } from '../core/http.js';
@@ -39,11 +40,11 @@ export interface Stage {
 }
 
 export const defaultStages = (): Stage[] => [
-  { id: 'neu', name: 'Neu', kind: 'new' },
-  { id: 'in_bearbeitung', name: 'In Bearbeitung', kind: 'open' },
-  { id: 'wartet', name: 'Wartet auf Kunde', kind: 'waiting', pause_sla: true },
-  { id: 'geloest', name: 'Gelöst', kind: 'resolved' },
-  { id: 'geschlossen', name: 'Geschlossen', kind: 'closed' },
+  { id: 'neu', name: ct('Neu'), kind: 'new' },
+  { id: 'in_bearbeitung', name: ct('In Bearbeitung'), kind: 'open' },
+  { id: 'wartet', name: ct('Wartet auf Kunde'), kind: 'waiting', pause_sla: true },
+  { id: 'geloest', name: ct('Gelöst'), kind: 'resolved' },
+  { id: 'geschlossen', name: ct('Geschlossen'), kind: 'closed' },
 ];
 
 export function cleanStages(input: unknown): Stage[] {
@@ -93,7 +94,7 @@ const policy = (first: number, resolution: number): SlaPolicy => ({ first_respon
 
 export function defaultHelpdeskSettings(): HelpdeskSettings {
   return {
-    categories: ['Allgemein', 'Technik', 'Rechnung', 'Reklamation'],
+    categories: ['Allgemein', 'Technik', 'Rechnung', 'Reklamation'].map((c) => ct(c)),
     business_hours: defaultHours(),
     holidays: [],
     sla: {

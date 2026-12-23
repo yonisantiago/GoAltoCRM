@@ -53,7 +53,7 @@ export function needLang(lang: unknown): Promise<void> | undefined {
     p = LOADERS[lang as PackLang]()
       .then(
         (m) => void packs.set(lang, m.default),
-        (e) => console.error(`[i18n] Sprache „${lang}“ nicht geladen:`, e),
+        (e) => console.error(`[i18n] could not load the language "${lang}":`, e),
       )
       .finally(() => loading.delete(lang));
     loading.set(lang, p);

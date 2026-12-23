@@ -26,9 +26,11 @@ import { openSettings, sealSettings } from './secrets.js';
 import { serveStatic } from './static.js';
 import { sha256 } from './util.js';
 import { localizeAnswer, localizePage, localizeScript } from '../i18n/content.js';
-import { languageOpen, noteLocation, runWithScope } from './region.js';
+import { contentLang, languageOpen, noteLocation, runWithScope } from './region.js';
+import { hasReadyTexts, readyTexts } from '../i18n/ready-texts.js';
 import './region-scope.js';
 import { errorTextOf } from '../i18n/errors.js';
+import { isTextLang } from '../i18n/lang.js';
 import { dataText, type DataLang } from '../i18n/data.js';
 import { needLang } from '../i18n/packs.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
@@ -174,7 +176,7 @@ export function createApp(config: Config, modules: Module[]) {
           }),
         ]);
         clearTimeout(late);
-        if (overBudget) console.warn(`[tick] Job „${label}“ läuft schon über ${Math.round(jobBudgetMs / 1000)} s – die anderen Jobs laufen weiter, er wird erst wieder gestartet, wenn er fertig ist`);
+        if (overBudget) console.warn(`[tick] job "${label}" has been running for more than ${Math.round(jobBudgetMs / 1000)} s – the other jobs go on, it starts again only after it is done`);
         perf.job(label, performance.now() - t);
         // Jobs run one after the other; let requests through between two of them.
         await new Promise<void>((r) => setImmediate(r));
@@ -310,6 +312,8 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   }
   // What a customer reads (public endpoints): the sub-account's language (server/i18n/content.ts).
   if (customerFacing.has(res)) body = localizeAnswer(body);
+  // Defaults and labels we ship (settings, templates …), for the web app only: server/i18n/ready-texts.ts.
+  else if (status === 200 && isTextLang(lang) && body && typeof body === 'object' && hasReadyTexts((res.req as IncomingMessage).url?.split('?')[0] ?? '')) body = readyTexts(body, lang, contentLang());
   const json = JSON.stringify(body ?? null);
   void sendBody(res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }, json);
 }

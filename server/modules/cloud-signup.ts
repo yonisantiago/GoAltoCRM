@@ -469,7 +469,7 @@ export const cloudSignupModule: Module = {
           const session = await saasStripe(app, 'GET', `/v1/checkout/sessions/${encodeURIComponent(sid)}`, { expand: ['subscription'] });
           if (session?.metadata?.cloud_signup_id === signup.id && session.status === 'complete') await completeSignup(session);
         } catch (e) {
-          console.error('[cloud] Rückkehr prüfen', (e as Error).message);
+          console.error('[cloud] checking the return', (e as Error).message);
         }
         signup = db.get<Signup>('SELECT * FROM cloud_signups WHERE id = ?', signup.id)!;
       }

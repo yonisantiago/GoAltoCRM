@@ -142,7 +142,7 @@ describe('Deepgram', () => {
     const voices = await deepgramAdapter.voices!({ conn: { connectionId: 'c', provider: 'deepgram', apiKey: 'k' }, fetch: rig(() => undefined).fetch });
     expect(voices).toBe(DEEPGRAM_VOICES);
     expect(voices.filter((v) => v.lang === 'de').length).toBeGreaterThanOrEqual(5);
-    expect(voices.every((v) => /^aura-2-[a-z]+-(de|en)$/.test(v.id))).toBe(true);
+    expect(voices.every((v) => /^aura-2-[a-z]+-(de|en|es)$/.test(v.id))).toBe(true);
   });
 });
 

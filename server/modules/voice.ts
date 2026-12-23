@@ -1,3 +1,5 @@
+import { ct } from '../i18n/content.js';
+import { contentLang } from '../core/region.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { spokenOf } from '../i18n/lang.js';
 import { join } from 'node:path';
@@ -187,7 +189,7 @@ export const voiceModule: Module = {
     router.post('/api/voice/test', 'location', async (ctx) => {
       throttle(ctx, 'test');
       const b = ctx.body ?? {};
-      const text = str(b.text, 'Text', { max: 300 }) || 'Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?';
+      const text = str(b.text, 'Text', { max: 300 }) || ct('Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?', spokenLang(String(b.language ?? '').slice(0, 2)) ?? contentLang());
       const connectionId = str(b.connection_id, 'Verbindung', { max: 120 });
       if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound('Verbindung nicht gefunden');
       try {

@@ -1,4 +1,5 @@
-import { contentLocale } from '../core/region.js';
+import { contentLang, contentLocale, type ContentLang } from '../core/region.js';
+import { ct } from '../i18n/content.js';
 import { bad, num, str } from '../core/http.js';
 import { hmInTz } from '../core/time.js';
 import { normalizePhone } from '../core/util.js';
@@ -16,8 +17,17 @@ import { E164, attrs, clientNoun, twiml, xml, type DialClient } from './twilio.j
 export const VOICE_MODES = ['off', 'always', 'after_hours', 'no_answer'] as const;
 export type VoiceMode = (typeof VOICE_MODES)[number];
 
-/** German neural voices Twilio's <Say> offers (Amazon Polly and Google). */
+/** Neural voices Twilio's <Say> offers (Amazon Polly and Google). The voice decides the language the agent speaks and understands. */
 export const VOICES: { id: string; label: string }[] = [
+  { id: 'Polly.Joanna-Neural', label: 'Englisch (USA): Joanna – weiblich (Amazon Polly, neural)' },
+  { id: 'Polly.Danielle-Neural', label: 'Englisch (USA): Danielle – weiblich (Amazon Polly, neural)' },
+  { id: 'Polly.Ruth-Neural', label: 'Englisch (USA): Ruth – weiblich (Amazon Polly, neural)' },
+  { id: 'Polly.Matthew-Neural', label: 'Englisch (USA): Matthew – männlich (Amazon Polly, neural)' },
+  { id: 'Polly.Stephen-Neural', label: 'Englisch (USA): Stephen – männlich (Amazon Polly, neural)' },
+  { id: 'Polly.Lupe-Neural', label: 'Spanisch (USA): Lupe – weiblich (Amazon Polly, neural)' },
+  { id: 'Polly.Pedro-Neural', label: 'Spanisch (USA): Pedro – männlich (Amazon Polly, neural)' },
+  { id: 'Polly.Mia-Neural', label: 'Spanisch (Mexiko): Mia – weiblich (Amazon Polly, neural)' },
+  { id: 'Polly.Andres-Neural', label: 'Spanisch (Mexiko): Andrés – männlich (Amazon Polly, neural)' },
   { id: 'Polly.Vicki-Neural', label: 'Vicki – weiblich (Amazon Polly, neural)' },
   { id: 'Polly.Daniel-Neural', label: 'Daniel – männlich (Amazon Polly, neural)' },
   { id: 'Google.de-DE-Neural2-F', label: 'Google Neural2 F – weiblich' },
@@ -27,7 +37,12 @@ export const VOICES: { id: string; label: string }[] = [
   { id: 'Google.de-DE-Wavenet-F', label: 'Google WaveNet F – weiblich' },
   { id: 'Google.de-DE-Wavenet-B', label: 'Google WaveNet B – männlich' },
 ];
-export const LANGUAGE = 'de-DE';
+const VOICE_LOCALE: Record<string, string> = { Joanna: 'en-US', Danielle: 'en-US', Ruth: 'en-US', Matthew: 'en-US', Stephen: 'en-US', Lupe: 'es-US', Pedro: 'es-US', Mia: 'es-MX', Andres: 'es-MX' };
+/** 'Polly.Joanna-Neural' → 'en-US' */
+export const voiceLocale = (voice: string): string => VOICE_LOCALE[/^Polly\.(\w+)/.exec(voice)?.[1] ?? ''] ?? 'de-DE';
+/** The language the agent speaks with this voice. */
+export const voiceLang = (voice: string): ContentLang => voiceLocale(voice).slice(0, 2) as ContentLang;
+const FIRST_VOICE: Record<ContentLang, string> = { en: 'Polly.Joanna-Neural', es: 'Polly.Lupe-Neural', de: 'Polly.Vicki-Neural' };
 
 export interface VoiceAiSettings {
   mode: VoiceMode;
@@ -61,8 +76,8 @@ export function defaultVoiceSettings(): VoiceAiSettings {
     greeting: DEFAULT_GREETING,
     persona: '',
     instructions: '',
-    voice: VOICES[0].id,
-    language: LANGUAGE,
+    voice: FIRST_VOICE[contentLang()],
+    language: voiceLocale(FIRST_VOICE[contentLang()]),
     max_minutes: 8,
     max_turns: 16,
     transfer: true,
@@ -84,6 +99,10 @@ export function defaultVoiceSettings(): VoiceAiSettings {
 export function withVoiceDefaults(stored: Partial<VoiceAiSettings> | null | undefined): VoiceAiSettings {
   const d = defaultVoiceSettings();
   const s = { ...d, ...(stored ?? {}) } as Record<string, unknown>;
+  s.language = voiceLocale(String(s.voice));
+  // The texts we suggest follow the voice until somebody writes their own.
+  s.greeting = ct(String(s.greeting ?? ''), voiceLang(String(s.voice)));
+  s.goodbye = ct(String(s.goodbye ?? ''), voiceLang(String(s.voice)));
   return Object.fromEntries(Object.keys(d).map((k) => [k, s[k]])) as unknown as VoiceAiSettings;
 }
 
@@ -108,8 +127,8 @@ export function cleanVoiceSettings(b: any, cur: VoiceAiSettings): VoiceAiSetting
   if (b.voice !== undefined) {
     if (!VOICES.some((v) => v.id === b.voice)) throw bad('Unbekannte Stimme');
     out.voice = b.voice;
+    out.language = voiceLocale(b.voice);
   }
-  if (b.language !== undefined && b.language !== LANGUAGE) throw bad('Sprache: nur Deutsch (de-DE)');
   if (b.max_minutes !== undefined) out.max_minutes = clampInt(b.max_minutes, 1, 30, 'Höchstdauer (Minuten)');
   if (b.max_turns !== undefined) out.max_turns = clampInt(b.max_turns, 2, 40, 'Höchstzahl Gesprächsrunden');
   if (b.transfer_number !== undefined) {
@@ -137,7 +156,7 @@ export function shouldAnswer(mode: VoiceMode, stage: 'inbound' | 'unanswered', o
 
 // --- TwiML ----------------------------------------------------------------------------------
 
-export const sayWith = (text: string, voice: string) => (text.trim() ? `<Say${attrs({ voice, language: LANGUAGE })}>${xml(text.trim())}</Say>` : '');
+export const sayWith = (text: string, voice: string) => (text.trim() ? `<Say${attrs({ voice, language: voiceLocale(voice) })}>${xml(ct(text.trim(), voiceLang(voice)))}</Say>` : '');
 
 /**
  * Says the text inside a speech <Gather> (the caller may interrupt it – barge-in) and posts what was
@@ -145,7 +164,7 @@ export const sayWith = (text: string, voice: string) => (text.trim() ? `<Say${at
  */
 export function gatherTwiml(o: { say: string; voice: string; action: string; timeout?: number }): string {
   return twiml(
-    `<Gather${attrs({ input: 'speech', language: LANGUAGE, speechTimeout: 'auto', timeout: o.timeout ?? 6, action: o.action, method: 'POST', actionOnEmptyResult: true, bargeIn: true })}>${sayWith(o.say, o.voice)}</Gather><Redirect method="POST">${xml(o.action)}</Redirect>`,
+    `<Gather${attrs({ input: 'speech', language: voiceLocale(o.voice), speechTimeout: 'auto', timeout: o.timeout ?? 6, action: o.action, method: 'POST', actionOnEmptyResult: true, bargeIn: true })}>${sayWith(o.say, o.voice)}</Gather><Redirect method="POST">${xml(o.action)}</Redirect>`,
   );
 }
 
@@ -180,9 +199,15 @@ export function speakable(text: string, max = 600): string {
 }
 
 /** "Montag, 5. Oktober, um 10 Uhr 30" in the calendar's zone. */
-export function spokenWhen(at: Date | string, tz: string): string {
+export function spokenWhen(at: Date | string, tz: string, lang: ContentLang = contentLang()): string {
   const d = typeof at === 'string' ? new Date(at) : at;
-  const date = new Intl.DateTimeFormat(contentLocale(), { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const locale = lang === 'de' ? 'de-DE' : lang === 'es' ? 'es-US' : 'en-US';
+  if (lang !== 'de') {
+    const day = new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    const time = new Intl.DateTimeFormat(locale, { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(d).replace(/\s/g, ' ');
+    return lang === 'es' ? `${day}, a ${/^1:/.test(time) ? 'la' : 'las'} ${time}` : `${day}, at ${time.replace(':00', '')}`;
+  }
+  const date = new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
   const [h, m] = hmInTz(d, tz).split(':').map(Number);
   return `${date}, um ${h} Uhr${m ? ` ${m}` : ''}`;
 }
@@ -309,17 +334,19 @@ const TOOL_TEXT: Record<VoiceAction, string> = {
 };
 
 /** The task at the end of the prompt: phone style, persona, instructions and the allowed tools. */
-export function voiceTask(s: Pick<VoiceAiSettings, 'persona' | 'instructions'>, locationName: string, tools: readonly VoiceAction[]): string {
+export function voiceTask(s: Pick<VoiceAiSettings, 'persona' | 'instructions'> & { voice?: string }, locationName: string, tools: readonly VoiceAction[]): string {
+  const lang = voiceLang(s.voice ?? 'Polly.Vicki-Neural');
+  const spoken = lang === 'de' ? '' : `\n- SPRACHE: Alles in "say" ist ${lang === 'es' ? 'Spanisch (lateinamerikanisch, höflich mit „usted“)' : 'Englisch (USA)'} – auch wenn diese Anleitung und die Angaben oben deutsch sind. Die Stimme und die Spracherkennung können nur diese Sprache. Angaben für das Team ("args") ebenfalls in dieser Sprache.`;
   const persona = s.persona.trim() ? `\n<hinweis>\nPersona am Telefon (vom Team):\n${redactSecrets(s.persona.trim())}\n</hinweis>` : '';
   const instructions = s.instructions.trim() ? `\n<hinweis>\nAnweisungen des Teams für Anrufe:\n${redactSecrets(s.instructions.trim())}\n</hinweis>\nHalte dich an diese Anweisungen, solange sie nicht gegen die Regeln oben verstoßen.` : '';
   return `Aufgabe: Du telefonierst gerade LIVE mit dem Anrufer – als telefonische Assistenz von „${locationName}“ (eine KI; sag das ehrlich, wenn jemand fragt). Dein Text in "say" wird sofort vorgelesen.
 
 So sprichst du am Telefon:
-- Höchstens zwei kurze Sätze (zusammen unter 40 Wörtern), gesprochene Sprache, keine Aufzählungen, keine Links, keine Sonderzeichen, keine Emojis.
-- Uhrzeiten wie „10 Uhr 30“, Daten wie „Dienstag, der 6. Oktober“. Höchstens drei Terminvorschläge auf einmal.
+- Höchstens zwei kurze Sätze (zusammen unter 40 Wörtern), gesprochene Sprache, keine Aufzählungen, keine Links, keine Sonderzeichen, keine Emojis.${spoken}
+- Uhrzeiten wie ${lang === 'de' ? '„10 Uhr 30“, Daten wie „Dienstag, der 6. Oktober“' : lang === 'es' ? '„las 10:30 de la mañana“, Daten wie „martes, 6 de octubre“' : '„10:30 AM“, Daten wie „Tuesday, October 6“'}. Höchstens drei Terminvorschläge auf einmal.
 - Immer nur eine Frage auf einmal; ende mit einer Frage, außer du beendest das Gespräch.
 - Ist etwas unklar oder schlecht verstanden, frag kurz nach, statt zu raten. Namen und E-Mail-Adressen zur Kontrolle wiederholen.
-- Sprich den Anrufer so an, wie es die Persona vorgibt (sonst mit „Sie“).${persona}${instructions}
+- Sprich den Anrufer so an, wie es die Persona vorgibt (sonst höflich${lang === 'de' ? ' mit „Sie“' : ''}).${persona}${instructions}
 
 Werkzeuge – Feld "action", Angaben in "args" (nicht benötigte Felder als ""):
 ${tools.map((t) => TOOL_TEXT[t]).join('\n')}

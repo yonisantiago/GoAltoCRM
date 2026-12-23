@@ -996,6 +996,15 @@ export const DATA: Readonly<Record<string, Texts>> = {
     'E-Mail-Antwort erhalten': 'メールの返信を受信',
     'Telefonat geführt': '通話を完了',
     'Deal angelegt': '商談作成',
+    'Englisch (USA): Joanna – weiblich (Amazon Polly, neural)': 'English (US): Joanna – female (Amazon Polly, neural)', // en
+    'Englisch (USA): Danielle – weiblich (Amazon Polly, neural)': 'English (US): Danielle – female (Amazon Polly, neural)', // en
+    'Englisch (USA): Ruth – weiblich (Amazon Polly, neural)': 'English (US): Ruth – female (Amazon Polly, neural)', // en
+    'Englisch (USA): Matthew – männlich (Amazon Polly, neural)': 'English (US): Matthew – male (Amazon Polly, neural)', // en
+    'Englisch (USA): Stephen – männlich (Amazon Polly, neural)': 'English (US): Stephen – male (Amazon Polly, neural)', // en
+    'Spanisch (USA): Lupe – weiblich (Amazon Polly, neural)': 'Spanish (US): Lupe – female (Amazon Polly, neural)', // en
+    'Spanisch (USA): Pedro – männlich (Amazon Polly, neural)': 'Spanish (US): Pedro – male (Amazon Polly, neural)', // en
+    'Spanisch (Mexiko): Mia – weiblich (Amazon Polly, neural)': 'Spanish (Mexico): Mia – female (Amazon Polly, neural)', // en
+    'Spanisch (Mexiko): Andrés – männlich (Amazon Polly, neural)': 'Spanish (Mexico): Andrés – male (Amazon Polly, neural)', // en
   },
   AGENT_TEMPLATE_TEXTS: {
     'Vertriebs-Assistent': '営業アシスタント',
@@ -3242,5 +3251,445 @@ export const DATA: Readonly<Record<string, Texts>> = {
     Autohaus: 'Car dealers', // en
     Hotel: 'Hotels & guest houses', // en
     'Boutique & Einzelhandel': 'Boutiques & retail', // en
+  },
+  DEFAULT_TEXTS: {
+    'HyperLevel braucht eine öffentliche https-Adresse (PGHL_BASE_URL), damit Microsoft Benachrichtigungen schicken kann.': 'HyperLevel needs a public https address (PGHL_BASE_URL) so that Microsoft can send notifications.', // en
+    'Produktivität': 'Productivity', // en
+    'SaaS: weiteres Konto für bestehende Person': 'SaaS: another account for an existing person', // en
+    'Ein Vertriebs-Assistent, der neue Leads prüft, fehlende Angaben nachträgt und Nachfass-Aufgaben anlegt.': 'A sales assistant that checks new leads, fills in missing details and creates follow-up tasks.', // en
+    'Jeden Montag um 8 Uhr ein Bericht über offene Deals und überfällige Aufgaben per E-Mail.': 'Every Monday at 8 AM a report on open deals and overdue tasks by email.', // en
+    'Ein Support-Agent, der Tickets beantwortet – nur Entwürfe, nichts versenden.': 'A support agent that answers tickets – drafts only, nothing gets sent.', // en
+    'Vertriebsgespräch': 'Sales call', // en
+    'Wie gut führt der Mitarbeiter ein Gespräch mit einem Interessenten?': 'How well does the team member lead a conversation with a prospect?', // en
+    'Freundliche, klare Begrüßung': 'Friendly, clear greeting', // en
+    'Nennt Firma und Namen, wirkt zugewandt.': 'Gives the company and their name, sounds approachable.', // en
+    'Erklärt, was es dem Kunden bringt.': 'Explains what the customer gets out of it.', // en
+    'Einwände souverän behandelt': 'Handled objections with confidence', // en
+    'Nimmt Bedenken ernst und beantwortet sie sachlich.': 'Takes concerns seriously and answers them factually.', // en
+    'Nächsten Schritt vereinbart': 'Agreed on the next step', // en
+    'Das Gespräch endet mit einem konkreten, datierten nächsten Schritt.': 'The call ends with a specific next step and a date.', // en
+    'Kunde kam ausreichend zu Wort': 'The customer had enough time to talk', // en
+    'Der Mitarbeiter redet nicht mehr als etwa die Hälfte der Zeit.': 'The team member talks for no more than about half of the time.', // en
+    'Hilfsbereit, korrekt und mit klarem Abschluss.': 'Helpful, correct and with a clear ending.', // en
+    'Freundliche Begrüßung': 'Friendly greeting', // en
+    'Nennt Firma und Namen.': 'Gives the company and their name.', // en
+    'Anliegen verstanden und bestätigt': 'Understood and confirmed the request', // en
+    'Fasst das Anliegen kurz zusammen.': 'Briefly sums up the request.', // en
+    'Lösung oder klarer Weg': 'Solution or a clear path', // en
+    'Löst das Problem oder sagt genau, wie es weitergeht.': 'Solves the problem or says exactly what happens next.', // en
+    'Bleibt auch bei Ärger sachlich und freundlich.': 'Stays factual and friendly even when the caller is upset.', // en
+    'Abschluss mit Rückfrage': 'Checks for open questions at the end', // en
+    'Fragt, ob noch etwas offen ist, und verabschiedet sich freundlich.': 'Asks whether anything else is open and says goodbye in a friendly way.', // en
+    'Fragt nicht nach Passwörtern oder kompletten Zahlungsdaten.': 'Does not ask for passwords or full payment details.', // en
+    'Gleicher Name und gleiche Firma': 'Same name and same company', // en
+    'Sehr ähnlicher Name bei derselben Firma': 'Very similar name at the same company', // en
+    'Für neue Domains ohne Versandhistorie oder wenn die Liste alt ist. Beginnt mit 20 Mails am Tag.': 'For new domains without a sending history, or when the list is old. Starts with 20 emails a day.', // en
+    'Standard (ca. 4 Wochen)': 'Standard (about 4 weeks)', // en
+    'Der übliche Weg: beginnt mit 50 Mails am Tag und steigert täglich um etwa ein Drittel.': 'The usual way: starts with 50 emails a day and grows by about a third every day.', // en
+    'Zügig (ca. 2,5 Wochen)': 'Fast (about 2.5 weeks)', // en
+    'Nur für eine saubere, aktive Liste: beginnt mit 100 Mails am Tag und steigt schnell.': 'Only for a clean, active list: starts with 100 emails a day and rises quickly.', // en
+    'Nachricht auf der Mailbox hinterlassen': 'Left a voicemail', // en
+    'Die Domain nimmt keine E-Mails an (kein Mailserver eingetragen)': 'The domain does not accept email (no mail server set)', // en
+    'Beispiel- oder Test-Domain – hier kommt nichts an': 'Example or test domain – nothing arrives here', // en
+    'Privat (ausgewählte Nutzer)': 'Private (selected users)', // en
+    'Sub-Accounts (ausgewählte)': 'Sub-accounts (selected)', // en
+    'Prozent der Sub-Accounts': 'Percentage of sub-accounts', // en
+    'Veröffentlichen und Installieren im Marktplatz': 'Publishing and installing in the marketplace', // en
+    'Installieren signierter Plugins von HyperLevel': 'Installing signed plugins from HyperLevel', // en
+    'Zweitmeinung bei der Sicherheitsprüfung': 'Second opinion in the security review', // en
+    'Erweiterter Rollout (Prozent der Sub-Accounts)': 'Advanced rollout (percentage of sub-accounts)', // en
+    'warm, aufmerksam und unkompliziert, ohne Floskeln': 'warm, attentive and easygoing, without clichés', // en
+    'persönlich und begeistert, mit echter Wertschätzung': 'personal and enthusiastic, with real appreciation', // en
+    'höflich, klar und seriös, ohne Übertreibungen': 'polite, clear and professional, without exaggeration', // en
+    'knapp und neutral, ohne Ausrufezeichen': 'brief and neutral, without exclamation marks', // en
+    'entspannt und nahbar, wie im Gespräch, aber nie flapsig': 'relaxed and approachable, as in conversation, but never flippant', // en
+    'Kontakt anlegen oder aktualisieren': 'Create or update a contact', // en
+    'Legt einen Kontakt an; gibt es E-Mail oder Telefon schon, wird er aktualisiert.': 'Creates a contact; if the email or phone already exists, it is updated.', // en
+    'Liste oder durch Komma getrennt': 'List or separated by commas', // en
+    'Kontakt aktualisieren': 'Update contact', // en
+    'Ändert einen bestehenden Kontakt (per ID, E-Mail oder Telefon gefunden).': 'Changes an existing contact (found by ID, email or phone).', // en
+    'Kontakt-ID': 'Contact ID', // en
+    'Fügt Tags hinzu; ein unbekannter Kontakt mit E-Mail wird angelegt.': 'Adds tags; an unknown contact with an email is created.', // en
+    'Entfernt Tags von einem Kontakt.': 'Removes tags from a contact.', // en
+    'Legt einen Deal an; Pipeline und Stufe per ID oder Name (Standard: erste Pipeline, erste Stufe).': 'Creates a deal; pipeline and stage by ID or name (default: first pipeline, first stage).', // en
+    'Pipeline (ID oder Name)': 'Pipeline (ID or name)', // en
+    'Stufe (ID oder Name)': 'Stage (ID or name)', // en
+    'Währung (EUR, USD …)': 'Currency (USD, EUR …)', // en
+    'Verlustgrund (Pflicht bei lost)': 'Lost reason (required for lost)', // en
+    'Setzt Stufe und/oder Status eines Deals; bei „lost“ ist der Verlustgrund Pflicht.': 'Sets the stage and/or status of a deal; “lost” needs a lost reason.', // en
+    'Legt eine Aufgabe an, optional für einen Kontakt.': 'Creates a task, optionally for a contact.', // en
+    'Hängt eine Notiz an einen Kontakt; ein unbekannter Kontakt mit E-Mail wird angelegt.': 'Adds a note to a contact; an unknown contact with an email is created.', // en
+    'Schickt eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht an einen Kontakt.': 'Sends an email, text, chat or WhatsApp message to a contact.', // en
+    'Betreff (E-Mail)': 'Subject (email)', // en
+    'Legt eine Rechnung als Entwurf an (wird nicht verschickt).': 'Creates an invoice as a draft (it is not sent).', // en
+    'Ein Kontakt wurde angelegt (Formular, API, Import, Chat …).': 'A contact was created (form, API, import, chat …).', // en
+    'Felder eines Kontakts haben sich geändert.': 'Fields of a contact have changed.', // en
+    'Ein Kontakt hat einen Tag bekommen.': 'A contact got a tag.', // en
+    'Ein Deal ist in eine andere Stufe gewandert.': 'A deal moved to another stage.', // en
+    'Ein Deal wurde auf „gewonnen“ gesetzt.': 'A deal was set to “won”.', // en
+    'Ein Deal wurde auf „verloren“ gesetzt.': 'A deal was set to “lost”.', // en
+    'Ein Formular oder eine Umfrage wurde abgeschickt.': 'A form or a survey was submitted.', // en
+    'Ein Termin wurde gebucht.': 'An appointment was booked.', // en
+    'Ein Termin wurde abgesagt (auch über Google/Outlook).': 'An appointment was canceled (also through Google/Outlook).', // en
+    'Eine Rechnung wurde bezahlt (von Hand oder per Stripe).': 'An invoice was paid (by hand or through Stripe).', // en
+    'Ein Produkt wurde über einen Kauf-Link bezahlt.': 'A product was paid through a purchase link.', // en
+    'Eine Aufgabe wurde als erledigt markiert.': 'A task was marked as done.', // en
+    'Eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht ist eingegangen.': 'An email, text, chat or WhatsApp message came in.', // en
+    'Ein eingehender Anruf wurde nicht angenommen.': 'An incoming call was not answered.', // en
+    'Eine Bewertung kam herein (eigene Anfrage, Google oder eine weitere Plattform wie Trustpilot).': 'A review came in (your own request, Google or another platform such as Trustpilot).', // en
+    'Alle Ereignisse des Sub-Accounts – optional auf eine Liste von Ereignistypen begrenzt.': 'All events of the sub-account – optionally limited to a list of event types.', // en
+    'Nur diese Ereignisse (Liste, leer = alle)': 'Only these events (list, empty = all)', // en
+    'Kündigung oder Aufhebungsvertrag schriftlich bestätigt': 'Resignation or termination confirmed in writing', // en
+    'Resturlaub und Überstunden geklärt': 'Remaining time off and overtime settled', // en
+    'Aufgaben und Zugangsdaten übergeben': 'Tasks and logins handed over', // en
+    'Arbeitsgeräte, Schlüssel und Unterlagen zurückgegeben': 'Equipment, keys and documents returned', // en
+    'Zugänge gesperrt, E-Mail-Weiterleitung eingerichtet': 'Access blocked, email forwarding set up', // en
+    'Abmeldung bei der Sozialversicherung': 'Final pay and payroll records completed', // en
+    'Arbeitszeugnis erstellt und übergeben': 'Reference letter written and handed over', // en
+    'Arbeitsvertrag unterschrieben und abgelegt': 'Employment agreement signed and filed', // en
+    'Personalfragebogen, Steuer-ID und Sozialversicherungsnummer erhalten': 'Tax and work eligibility forms received (W-4, I-9)', // en
+    'Anmeldung zur Sozialversicherung': 'New hire reported to the state', // en
+    'Zugänge einrichten (E-Mail, HyperLevel-Login, Tools)': 'Set up access (email, HyperLevel login, tools)', // en
+    'Arbeitsgeräte und Schlüssel übergeben': 'Equipment and keys handed over', // en
+    'Datenschutz- und Verschwiegenheitsverpflichtung unterschrieben': 'Confidentiality agreement signed', // en
+    'Einarbeitungsplan und Ansprechperson festgelegt': 'Training plan and go-to person decided', // en
+    'Feedbackgespräch zum Ende der Probezeit': 'Feedback talk at the end of the trial period', // en
+    'Eine private Antwort (Private Reply) pro Kommentar – ein zweiter Versuch zum selben Kommentar wird abgelehnt.': 'One private reply per comment – a second attempt for the same comment is refused.', // en
+    'Sie muss innerhalb von 7 Tagen nach dem Kommentar gesendet werden; HyperLevel antwortet sofort.': 'It has to be sent within 7 days of the comment; HyperLevel replies right away.', // en
+    'Danach öffnet erst die Antwort der Person das 24-Stunden-Fenster für weitere Nachrichten.': 'After that, only the person’s reply opens the 24-hour window for more messages.', // en
+    'Nur auf Kommentare zu Beiträgen und Reels deines eigenen Kontos.': 'Only for comments on posts and reels of your own account.', // en
+    'Öffentliche Antworten nur mit echtem Mehrwert – wiederholte, gleiche Texte können als Spam gelten. Rotierende Texte helfen.': 'Reply in public only when it adds something – the same text over and over can count as spam. Rotating texts help.', // en
+    'Instagram: höchstens ca. 750 private Antworten pro Stunde und Konto; HyperLevel bremst früher (Grenze je Regel einstellbar).': 'Instagram: at most about 750 private replies per hour and account; HyperLevel slows down earlier (the limit can be set per rule).', // en
+    'https://<deine-anythingmcp-instanz>/mcp': 'https://<your-anythingmcp-instance>/mcp', // en
+    'API-Schlüssel aus dem AnythingMCP-Dashboard': 'API key from the AnythingMCP dashboard', // en
+    'MCP-Gateway zum Selbsthosten: macht REST-, SOAP-, GraphQL- und SQL-Systeme (ERP, Shop …) zu MCP-Werkzeugen. Läuft im eigenen Netz – dann „internes Netz“ erlauben.': 'MCP gateway to host yourself: turns REST, SOAP, GraphQL and SQL systems (ERP, store …) into MCP tools. Runs in your own network – then allow “internal network”.', // en
+    'Issues, Pull Requests, Code und Actions. Mit einem Personal Access Token am einfachsten; OAuth braucht eine eigene GitHub-OAuth-App (keine automatische Registrierung).': 'Issues, pull requests, code and actions. Easiest with a personal access token; OAuth needs your own GitHub OAuth app (no automatic registration).', // en
+    'Seiten und Datenbanken suchen, lesen und anlegen. Nur mit OAuth – „Verbinden“ meldet den Workspace an.': 'Search, read and create pages and databases. OAuth only – “Connect” signs in the workspace.', // en
+    'Alternativ ein Linear-API-Schlüssel': 'Or a Linear API key', // en
+    'Issues, Projekte und Kommentare in Linear.': 'Issues, projects and comments in Linear.', // en
+    'Jira-Vorgänge und Confluence-Seiten (Atlassian Rovo MCP Server). OAuth mit automatischer Registrierung.': 'Jira issues and Confluence pages (Atlassian Rovo MCP Server). OAuth with automatic registration.', // en
+    'Tausende Zapier-Aktionen, die du auf mcp.zapier.com freigibst.': 'Thousands of Zapier actions that you allow at mcp.zapier.com.', // en
+    'Make-Szenarien als Werkzeuge. Mit Token am eigenen Zone-Host oder per OAuth über https://mcp.make.com.': 'Make scenarios as tools. With a token at your own zone host or with OAuth through https://mcp.make.com.', // en
+    'Eingeschränkter Schlüssel (rk_…) mit nur den nötigen Rechten': 'Restricted key (rk_…) with only the permissions it needs', // en
+    'Kunden, Zahlungen, Rechnungen und Doku-Suche bei Stripe. Am besten mit einem eingeschränkten Schlüssel.': 'Customers, payments, invoices and documentation search at Stripe. Best with a restricted key.', // en
+    'Alternativ ein Personal Access Token (supabase.com → Account → Access Tokens)': 'Or a personal access token (supabase.com → Account → Access Tokens)', // en
+    'Tabellen, SQL und Projekte. Die Vorlage ist nur lesend (read_only=true); project_ref=… beschränkt auf ein Projekt.': 'Tables, SQL and projects. The template is read-only (read_only=true); project_ref=… limits it to one project.', // en
+    'Fehler, Issues und Releases aus Sentry.': 'Errors, issues and releases from Sentry.', // en
+    'Alles fürs Team': 'Everything for the team', // en
+    allgemein: 'general', // en
+    'Mitbewerber gewählt': 'Chose a competitor', // en
+    'Zeitpunkt passt nicht': 'Bad timing', // en
+    'Team-Posteingang: Zuweisungen, Erwähnungen und überfällige Antworten': 'Team inbox: assignments, mentions and overdue replies', // en
+    'Kurse: neue Kommentare und Bewertungen': 'Courses: new comments and ratings', // en
+    'Kommentare und Erwähnungen in Office-Dateien': 'Comments and mentions in Office files', // en
+    'Team-Chat: Direktnachrichten und Erwähnungen': 'Team chat: direct messages and mentions', // en
+    'Wiki: Erwähnungen und Kommentare': 'Wiki: mentions and comments', // en
+    'Sofort-Meldungen des Companions (neuer Lead, wartende Nachricht …)': 'Instant alerts from the companion (new lead, waiting message …)', // en
+    'Neue und geänderte Termine, bei denen ich Gastgeber bin': 'New and changed appointments that I host', // en
+    'Workflow-Fehler: ein Schritt ist fehlgeschlagen': 'Workflow errors: a step failed', // en
+    'Betrieb: Störungen, Backups und Missbrauch (nur Admins)': 'Operations: outages, backups and abuse (admins only)', // en
+    'Wird übertragen': 'Transferring', // en
+    'Rückfrage': 'Needs confirmation', // en
+    'In der Warteschlange': 'In the queue', // en
+    'Kontakte, Deals, Kalender und Gespräche – ohne Einstellungen.': 'Contacts, deals, calendars and conversations – without settings.', // en
+    'Posteingang, Tickets und Kontakte.': 'Inbox, tickets and contacts.', // en
+    'Rechnungen und Buchhaltung, Kontakte nur lesen.': 'Invoices and accounting, contacts read-only.', // en
+    'Sieht Kontakte, Kalender und Deals, ändert nichts.': 'Sees contacts, calendars and deals, changes nothing.', // en
+    'Adresse (mit Ort, PLZ, Land)': 'Address (with city, ZIP, country)', // en
+    'Vorschau der letzten Nachricht': 'Preview of the last message', // en
+    'Nur das Team': 'Only the team', // en
+    'Geheimer Schlüssel in der Webhook-Adresse (Postmark signiert nicht)': 'Secret key in the webhook address (Postmark does not sign)', // en
+    'Configuration Set (für Zustell-Meldungen)': 'Configuration set (for delivery reports)', // en
+    'Signatur von Amazon SNS (Zertifikat von sns.<region>.amazonaws.com) + Schlüssel in der Adresse': 'Signature from Amazon SNS (certificate from sns.<region>.amazonaws.com) + key in the address', // en
+    'Geheimer Schlüssel in der Webhook-Adresse': 'Secret key in the webhook address', // en
+    'HMAC-Signatur (timestamp + token) mit dem Webhook Signing Key': 'HMAC signature (timestamp + token) with the webhook signing key', // en
+    'Absender (Nummer oder Name, max. 11 Zeichen)': 'Sender (number or name, up to 11 characters)', // en
+    '+4930… oder Firma': '+1212… or company', // en
+    'HMAC-Signatur (X-Signature, X-Timestamp, X-Nonce), wenn ein Signatur-Geheimnis eingetragen ist; sonst Schlüssel in der Adresse': 'HMAC signature (X-Signature, X-Timestamp, X-Nonce) when a signing secret is set; otherwise a key in the address', // en
+    'HMAC-Signatur (messagebird-signature, messagebird-request-timestamp), wenn ein Signing Key eingetragen ist': 'HMAC signature (messagebird-signature, messagebird-request-timestamp) when a signing key is set', // en
+    'Signiertes JWT (HS256 mit dem Signature Secret, payload_hash), wenn eingetragen': 'Signed JWT (HS256 with the signature secret, payload_hash) when set', // en
+    'X-Plivo-Signature-V2 (HMAC mit dem Auth Token) – immer geprüft': 'X-Plivo-Signature-V2 (HMAC with the auth token) – always checked', // en
+    'Fester Ort oder Link': 'Fixed place or link', // en
+    'Wie sonst (KI-Telefonagent oder Voicemail)': 'As usual (AI phone agent or voicemail)', // en
+    'Voicemail mit eigener Ansage': 'Voicemail with its own greeting', // en
+    'An eine Nummer weiterleiten': 'Forward to a number', // en
+    'An eine andere Ruf-Gruppe': 'To another ring group', // en
+    'Menü (Tastenauswahl)': 'Menu (key press)', // en
+    'Zeitplan (Öffnungszeiten, Feiertage)': 'Schedule (business hours, holidays)', // en
+    'Hauptmenü': 'Main menu', // en
+    'Standard (Weiterleitung, Voicemail)': 'Default (forwarding, voicemail)', // en
+    'Telefonmenü (IVR)': 'Phone menu (IVR)', // en
+    'Direkt auf die Voicemail': 'Straight to voicemail', // en
+    'An eine feste Nummer': 'To a fixed number', // en
+    'An eine Person (Browser-Telefon)': 'To a person (browser phone)', // en
+    'Wenn jemand das Kontaktformular ausfüllt: Tag „lead“ setzen, Willkommens-Mail senden und nach zwei Tagen nachfassen, falls noch kein Termin gebucht wurde.': 'When someone fills in the contact form: add the tag “lead”, send a welcome email and follow up after two days if no appointment was booked.', // en
+    'Nach einem Kauf: Danke-Mail, nach sieben Tagen um eine Bewertung bitten.': 'After a purchase: thank-you email, ask for a review after seven days.', // en
+    'Bei einer Bewertung mit höchstens 3 Sternen: Aufgabe für das Team anlegen und das Team per E-Mail benachrichtigen.': 'For a review with 3 stars or fewer: create a task for the team and notify the team by email.', // en
+    'Am Geburtstag um 9 Uhr eine herzliche Glückwunsch-Mail schicken.': 'Send a warm birthday email at 9 AM on the day.', // en
+    'Reihum nach den Regeln des Posteingangs': 'In turn, by the inbox rules', // en
+    'Die Person braucht Zugriff auf die Konversationen des Sub-Accounts': 'The person needs access to the sub-account’s conversations', // en
+    'Nicht ändern': 'Do not change', // en
+    'Ersten Buchstaben groß': 'Capitalize the first letter', // en
+    'Jedes Wort Groß': 'Capitalize Every Word', // en
+    'Ersetzen mit regulärem Ausdruck': 'Replace with a regular expression', // en
+    'Extrahieren (regulärer Ausdruck)': 'Extract (regular expression)', // en
+    'Teilstück (ab Position, Länge)': 'Part (from position, length)', // en
+    'Länge (Zeichen)': 'Length (characters)', // en
+    'Kürzen mit „…“': 'Shorten with “…”', // en
+    'Links auffüllen': 'Pad on the left', // en
+    'Rechts auffüllen': 'Pad on the right', // en
+    'URL-Kürzel (slug)': 'URL slug', // en
+    'Text anhängen': 'Append text', // en
+    'Zeilen zählen': 'Count lines', // en
+    'Wörter zählen': 'Count words', // en
+    'Als Währung formatieren (1.234,56 €)': 'Format as currency ($1,234.56)', // en
+    'Mit führenden Nullen auffüllen': 'Pad with leading zeros', // en
+    'Ziffern zählen': 'Count digits', // en
+    '1 234,56 (Französisch)': '1 234,56 (French)', // en
+    'Anfang von Tag/Woche/Monat/Jahr': 'Start of day/week/month/year', // en
+    'Ende von Tag/Woche/Monat/Jahr': 'End of day/week/month/year', // en
+    'Nächster Werktag': 'Next business day', // en
+    'Kleiner von A und B': 'Smaller of A and B', // en
+    'Größer von A und B': 'Larger of A and B', // en
+    'Durchschnitt von A und B': 'Average of A and B', // en
+    'B Prozent von A': 'B percent of A', // en
+    'Veränderung von A zu B in Prozent': 'Change from A to B in percent', // en
+    'Ausschnitt (von, Anzahl)': 'Slice (from, count)', // en
+    'Enthält Wert? (ja/nein)': 'Contains value? (yes/no)', // en
+    'Nur Einträge, die Text enthalten': 'Only entries that contain a text', // en
+    'Feld aus Objekten ziehen': 'Pull a field out of objects', // en
+    'Eintrag aus Liste': 'Entry from a list', // en
+    'Zufälliger Code': 'Random code', // en
+    'Vor- und Nachname': 'First and last name', // en
+    'Ältester': 'Oldest', // en
+    'Höchster Wert': 'Highest value', // en
+    'um diesen Betrag erhöhen': 'increase by this amount', // en
+    'mit diesem Faktor multiplizieren': 'multiply by this factor', // en
+    'Titel enthält …': 'Title contains …', // en
+    'Nächster anstehender': 'Next upcoming one', // en
+    'Termin-ID': 'Appointment ID', // en
+    'Als nicht erschienen markieren': 'Mark as no-show', // en
+    'Nicht stören einschalten': 'Turn on do not disturb', // en
+    'Nicht stören ausschalten': 'Turn off do not disturb', // en
+    'Kontakt und Deal': 'Contact and deal', // en
+    'Zuständiger des Kontakts (sonst alle)': 'Contact owner (otherwise everyone)', // en
+    'Betrag (Rechnung)': 'Amount (invoice)', // en
+    'Ein bis zwei Sätze': 'One or two sentences', // en
+    'Benutzer und Passwort (Basic)': 'User and password (Basic)', // en
+    'Apps → Direkt-Verbindungen → Google Sheets (mit Google verbinden)': 'Apps → Direct connections → Google Sheets (connect with Google)', // en
+    'Einstellungen → Mein Konto → Google- oder Outlook-Kalender (Google) oder Nango-Integration': 'Settings → My account → Google or Outlook calendar (Google) or Nango integration', // en
+    'Bestätigung per E-Mail (Double-Opt-In)': 'Confirmation by email (double opt-in)', // en
+    'Nächster freier Termin': 'Next free slot', // en
+    'Sofort starten (eigener Termin ab jetzt)': 'Start right away (a session of its own from now)', // en
+    'Ein veröffentlichtes Webinar (Marketing → Webinare)': 'A published webinar (Marketing → Webinars)', // en
+    'Der Kontakt ist Mitglied einer Community-Gruppe': 'The contact is a member of a community group', // en
+    'Einstellungen → Kanäle (Meta)': 'Settings → Channels (Meta)', // en
+    'Einstellungen → Telefonie (Twilio) und KI-Telefonagent': 'Settings → Telephony (Twilio) and AI phone agent', // en
+    'an das Team': 'to the team', // en
+    'an ein Mitglied': 'to a member', // en
+    'Stunden oder Geld': 'Hours or money', // en
+    'Alle außer Workflows': 'All except workflows', // en
+    'Nach dem Termin: Bewertung anfragen': 'After the appointment: ask for a review', // en
+    'Deal gewonnen: Kunde taggen': 'Deal won: tag the customer', // en
+    'Verpasster Anruf: SMS zurück + Rückruf-Aufgabe': 'Missed call: text back + call-back task', // en
+    'SLA überschritten: Priorität hoch + Team informieren': 'SLA missed: high priority + inform the team', // en
+    'Neues Ticket: Eingangsbestätigung': 'New ticket: confirmation of receipt', // en
+    'App-Ereignis: Kontakt taggen + Aufgabe': 'App event: tag the contact + task', // en
+    'Technische Anlagen und Maschinen': 'Machinery and equipment', // en
+    Pkw: 'Vehicles', // en
+    'Büroeinrichtung': 'Office furniture and equipment', // en
+    'Geringwertige Wirtschaftsgüter': 'Low-value assets', // en
+    Kasse: 'Cash', // en
+    'Geldtransit (Zahlungsdienstleister, z. B. Stripe)': 'Money in transit (payment providers such as Stripe)', // en
+    'Geldtransit (Stripe & Co.)': 'Money in transit (Stripe and others)', // en
+    'Forderungen aus Lieferungen und Leistungen': 'Accounts receivable', // en
+    'Abziehbare Vorsteuer': 'Input tax', // en
+    'Abziehbare Vorsteuer 7 %': 'Input tax 7%', // en
+    'Abziehbare Vorsteuer 19 %': 'Input tax 19%', // en
+    'Abziehbare Vorsteuer nach § 13b UStG 19 %': 'Input tax, reverse charge 19%', // en
+    'Verbindlichkeiten aus Lieferungen und Leistungen': 'Accounts payable', // en
+    'Verbindlichkeiten aus Lohn und Gehalt': 'Payroll liabilities', // en
+    'Umsatzsteuer 7 %': 'Sales tax (VAT) 7%', // en
+    'Umsatzsteuer 19 %': 'Sales tax (VAT) 19%', // en
+    'Umsatzsteuer-Vorauszahlung': 'Sales tax prepayment', // en
+    'Umsatzsteuer nach § 13b UStG 19 %': 'Sales tax (VAT), reverse charge 19%', // en
+    'Vorsteuer 19 %': 'Input tax 19%', // en
+    'Vorsteuer 7 %': 'Input tax 7%', // en
+    'Vorsteuer § 13b UStG': 'Input tax, reverse charge', // en
+    'Umsatzsteuer § 13b UStG': 'Sales tax (VAT), reverse charge', // en
+    'Gezeichnetes Kapital': 'Share capital', // en
+    'Gewinnvortrag vor Verwendung': 'Retained earnings', // en
+    'Privatentnahmen allgemein': 'Owner’s draws', // en
+    Privatentnahmen: 'Owner’s draws', // en
+    Privateinlagen: 'Owner’s contributions', // en
+    'Saldenvorträge, Sachkonten': 'Opening balances', // en
+    'Saldenvorträge': 'Opening balances', // en
+    'Erlöse als Kleinunternehmer nach § 19 Abs. 1 UStG': 'Revenue without sales tax (German small business rule)', // en
+    'Erlöse bei Anwendung der Kleinunternehmerregelung nach § 19 Abs. 1 UStG': 'Revenue without sales tax (German small business rule)', // en
+    'Erlöse Kleinunternehmer': 'Revenue without sales tax (German small business rule)', // en
+    'Steuerfreie innergemeinschaftliche Lieferungen (§ 4 Nr. 1b UStG)': 'Tax-free deliveries within the EU', // en
+    'Erlöse innergemeinschaftliche Lieferung': 'Revenue from deliveries within the EU', // en
+    'Erlöse (ohne Umsatzsteuer)': 'Revenue (without sales tax)', // en
+    'Erlöse steuerfrei (0 %)': 'Revenue, tax-free (0%)', // en
+    'Erlöse 7 % USt': 'Revenue, 7% VAT', // en
+    'Erlöse 7 %': 'Revenue 7%', // en
+    'Erlöse 19 % USt': 'Revenue, 19% VAT', // en
+    'Erlöse 19 %': 'Revenue 19%', // en
+    'Erlöse sonstige Leistungen EU (Reverse Charge, nicht steuerbar)': 'Revenue from services in the EU (reverse charge)', // en
+    'Erlöse Reverse Charge (EU-Leistung)': 'Revenue, reverse charge (EU service)', // en
+    'Erlösschmälerungen': 'Discounts and refunds', // en
+    'Sonstige betriebliche Erträge': 'Other operating income', // en
+    'Sonstige Zinsen und ähnliche Erträge': 'Interest income', // en
+    Fremdleistungen: 'Contractors', // en
+    Wareneingang: 'Purchases of goods', // en
+    'Wareneingang 7 % Vorsteuer': 'Purchases of goods, 7% input tax', // en
+    'Wareneingang 19 % Vorsteuer': 'Purchases of goods, 19% input tax', // en
+    'Gehälter': 'Wages and salaries', // en
+    'Gesetzliche soziale Aufwendungen': 'Payroll taxes', // en
+    Miete: 'Rent', // en
+    'Gas, Strom, Wasser': 'Utilities', // en
+    'Instandhaltung betrieblicher Räume': 'Building maintenance', // en
+    Versicherungen: 'Insurance', // en
+    'Beiträge': 'Memberships and dues', // en
+    'Kfz-Steuer': 'Vehicle tax and registration', // en
+    'Kfz-Versicherungen': 'Vehicle insurance', // en
+    'Laufende Kfz-Betriebskosten': 'Vehicle running costs', // en
+    Werbekosten: 'Advertising', // en
+    Bewirtungskosten: 'Business meals', // en
+    'Nicht abzugsfähige Bewirtungskosten': 'Business meals, not deductible', // en
+    'Reisekosten Arbeitnehmer': 'Travel, employees', // en
+    'Reisekosten Unternehmer': 'Travel, owner', // en
+    'Reparaturen und Instandhaltung': 'Repairs and maintenance', // en
+    'Sonstige Reparaturen und Instandhaltungen': 'Other repairs and maintenance', // en
+    'Wartungskosten für Hard- und Software': 'Hardware and software maintenance', // en
+    'Abschreibungen auf Sachanlagen': 'Depreciation of fixed assets', // en
+    'Sofortabschreibung geringwertiger Wirtschaftsgüter': 'Immediate write-off of low-value assets', // en
+    Porto: 'Postage', // en
+    Telefon: 'Phone', // en
+    'Bürobedarf': 'Office supplies', // en
+    'Zeitschriften, Bücher': 'Magazines and books', // en
+    Fortbildungskosten: 'Training', // en
+    'Rechts- und Beratungskosten': 'Legal and professional fees', // en
+    'Buchführungskosten': 'Bookkeeping', // en
+    'Abschluss- und Prüfungskosten': 'Year-end accounts and audit', // en
+    'Mieten für Einrichtungen': 'Equipment rental', // en
+    'Aufwendungen für Lizenzen und Software-Abos': 'Licenses and software subscriptions', // en
+    'Nebenkosten des Geldverkehrs': 'Bank and payment fees', // en
+    'Nebenkosten des Geldverkehrs (Zahlungsgebühren)': 'Bank and payment fees', // en
+    Betriebsbedarf: 'Operating supplies', // en
+    'Sonstiger Betriebsbedarf': 'Other operating supplies', // en
+    'Werkzeuge und Kleingeräte': 'Tools and small equipment', // en
+    'Sonstige betriebliche Aufwendungen': 'Other operating expenses', // en
+    'Zinsen und ähnliche Aufwendungen': 'Interest expense', // en
+    'Standard-Aufwandskonto': 'Default expense account', // en
+    'Umsatzerlöse': 'Sales revenue', // en
+    'Zinserträge': 'Interest income', // en
+    'Wareneinsatz und bezogene Leistungen': 'Cost of goods and services', // en
+    Personalkosten: 'Staff costs', // en
+    Raumkosten: 'Premises', // en
+    'Versicherungen und Beiträge': 'Insurance and dues', // en
+    Fahrzeugkosten: 'Vehicles', // en
+    'Werbe- und Reisekosten': 'Advertising and travel', // en
+    Abschreibungen: 'Depreciation', // en
+    'Verwaltung (Büro, Telefon, Software, Beratung, Gebühren)': 'Administration (office, phone, software, advice, fees)', // en
+    'Sonstige Kosten': 'Other costs', // en
+    Zinsaufwand: 'Interest expense', // en
+    'Beraternummer und Mandantennummer fehlen (Einstellungen → DATEV) – ohne sie lehnt DATEV den Import ab.': 'The consultant number and client number are missing (Settings → DATEV) – DATEV refuses the import without them.', // en
+    'Automatik (Rechnung)': 'Automatic (invoice)', // en
+    'Automatik (Gutschrift)': 'Automatic (credit note)', // en
+    'Kanäle': 'Channels', // en
+    'Termin gebucht': 'Appointment booked', // en
+    'Rechnung bezahlt': 'Invoice paid', // en
+    'Deal gewonnen': 'Deal won', // en
+    'Formular abgeschickt': 'Form submitted', // en
+    'Aktivitäten': 'Activities', // en
+    Aufgaben: 'Tasks', // en
+    Notizen: 'Notes', // en
+    Nachrichten: 'Messages', // en
+    Termine: 'Appointments', // en
+    Rechnungen: 'Invoices', // en
+    'Verträge': 'Contracts', // en
+    Angebote: 'Quotes', // en
+    Anrufe: 'Calls', // en
+    'Formular-Antworten': 'Form answers', // en
+    'Einwilligungs-Nachweise': 'Consent records', // en
+    Sequenzen: 'Sequences', // en
+    Entwurf: 'Draft', // en
+    Gesendet: 'Sent', // en
+    Angenommen: 'Accepted', // en
+    Abgelehnt: 'Declined', // en
+    Abgelaufen: 'Expired', // en
+    'Zurückgezogen': 'Withdrawn', // en
+    'Termin gebucht: Tag + Aufgabe': 'Appointment booked: tag + task', // en
+    'No-Show: neu buchen lassen': 'No-show: invite to book again', // en
+    'noch keine': 'none yet', // en
+    'Der KI-Assistent ist aus.': 'The AI assistant is off.', // en
+    'Neu angelegte Kontakte': 'Newly created contacts', // en
+    'Woher die Kontakte kommen': 'Where the contacts come from', // en
+    'Offene Rechnungen nach Fälligkeit': 'Open invoices by due date', // en
+    'Neuer Kontakt': 'New contact', // en
+    'Kontakt geändert': 'Contact changed', // en
+    'Tag hinzugefügt': 'Tag added', // en
+    'Neue Opportunity': 'New opportunity', // en
+    'Pipeline-Stufe geändert': 'Pipeline stage changed', // en
+    'Deal verloren': 'Deal lost', // en
+    'Formular eingereicht': 'Form submitted', // en
+    'Termin abgesagt': 'Appointment canceled', // en
+    'Produkt gekauft': 'Product purchased', // en
+    'Aufgabe erledigt': 'Task completed', // en
+    'Nachricht empfangen': 'Message received', // en
+    'Anruf verpasst': 'Missed call', // en
+    'Bewertung erhalten': 'Review received', // en
+    'Jedes Ereignis': 'Any event', // en
+    'Tag hinzufügen': 'Add tag', // en
+    'Notiz hinzufügen': 'Add note', // en
+    'Währung': 'Currency', // en
+    'Lexware Office → Einstellungen → Erweiterungen → Public API → „Schlüssel erstellen“ (Tarif mit API-Zugang).': 'Lexware Office → Settings → Extensions → Public API → create a key (needs a plan with API access).', // en
+    'sevDesk → Einstellungen → Benutzer → dein Benutzer → API-Token (32 Zeichen).': 'sevDesk → Settings → Users → your user → API token (32 characters).', // en
+    Neujahr: 'New Year’s Day', // en
+    'Heilige Drei Könige': 'Epiphany', // en
+    Karfreitag: 'Good Friday', // en
+    Ostersonntag: 'Easter Sunday', // en
+    Ostermontag: 'Easter Monday', // en
+    'Tag der Arbeit': 'Labor Day (May 1)', // en
+    'Christi Himmelfahrt': 'Ascension Day', // en
+    Pfingstsonntag: 'Whit Sunday', // en
+    Pfingstmontag: 'Whit Monday', // en
+    Fronleichnam: 'Corpus Christi', // en
+    'Mariä Himmelfahrt': 'Assumption Day', // en
+    'Tag der Deutschen Einheit': 'German Unity Day', // en
+    Reformationstag: 'Reformation Day', // en
+    Allerheiligen: 'All Saints’ Day', // en
+    '1. Weihnachtstag': 'Christmas Day', // en
+    '2. Weihnachtstag': 'Second day of Christmas', // en
+    'Stellt offene Fragen und hört zu, bevor er anbietet.': 'Asks open questions and listens before offering anything.', // en
+    'Termin vereinbart': 'Appointment made', // en
+    'Rückruf vereinbart': 'Call-back agreed', // en
+    'Keine Rückmeldung': 'No response', // en
+    'Ruf-Gruppe oder Warteschlange': 'Ring group or queue', // en
+    'Zahlungen und Käufe': 'Payments and purchases', // en
+    'Aufgaben (zugewiesen, heute fällig)': 'Tasks (assigned, due today)', // en
+    'Website nicht erreichbar / wieder online': 'Website down / back online', // en
+    'Canvas: Erwähnungen in Kommentaren': 'Canvas: mentions in comments', // en
+    'Meine Meldungen & Wünsche (Antworten, Status)': 'My reports and requests (replies, status)', // en
+    'Werkstatt: Pläne, Freigaben und fertige Aufträge': 'Workshop: plans, approvals and finished jobs', // en
+    'Neuer Lead oder Kontakt': 'New lead or contact', // en
+    'Formular, Import, Chat, API …': 'Form, import, chat, API …', // en
+    'Nachricht unbeantwortet': 'Unanswered message', // en
+    'Eingehende Nachricht wartet länger als die eingestellte Zeit': 'An incoming message waits longer than the time you set', // en
+    'Rechnung überfällig geworden': 'Invoice became overdue', // en
+    'Zahlungsziel überschritten, noch offen': 'Past the due date and still open', // en
+    'Termin beginnt in 10 Minuten': 'Appointment starts in 10 minutes', // en
+    'Bestätigte Termine im Kalender': 'Confirmed appointments in the calendar', // en
+    'Negative Bewertung (höchstens 2 Sterne)': 'Negative review (2 stars or fewer)', // en
+    'Google und andere Bewertungsquellen': 'Google and other review sources', // en
+    'Status einer Opportunity auf gewonnen': 'Opportunity set to won', // en
+    'Status einer Opportunity auf verloren': 'Opportunity set to lost', // en
+    'Stripe-Abo oder Checkout': 'Stripe subscription or checkout', // en
+    'Ein Workflow-Lauf endete mit Fehler': 'A workflow run ended with an error', // en
+    'Zahlung fehlgeschlagen': 'Payment failed', // en
+    'Automation fehlgeschlagen': 'Automation failed', // en
+    'Personalbüro': 'HR', // en
+    'automatisch bestätigt': 'confirmed automatically', // en
   },
 };

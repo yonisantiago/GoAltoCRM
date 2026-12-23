@@ -1,3 +1,4 @@
+import { say } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { HttpError, bad, notFound } from '../core/http.js';
 import { ymdInTz } from '../core/time.js';
@@ -505,7 +506,7 @@ export function stornoEntry(app: App, locationId: string, entryId: string, opts:
       date,
       doc_date: orig.doc_date,
       due_date: orig.due_date,
-      text: `Storno ${orig.number}${reason ? `: ${reason}` : ''} – ${orig.text}`.slice(0, 200),
+      text: `${say('Storno', 'Reversal of', 'Reversión de')} ${orig.number}${reason ? `: ${reason}` : ''} – ${orig.text}`.slice(0, 200),
       doc_ref: orig.doc_ref,
       source: 'storno',
       source_id: orig.id,

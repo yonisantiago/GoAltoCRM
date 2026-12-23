@@ -1,3 +1,4 @@
+import { say } from '../core/region.js';
 import type { App } from '../core/app.js';
 import { openSecret } from '../core/secrets.js';
 import { ymdInTz } from '../core/time.js';
@@ -168,7 +169,7 @@ export function ensureIssued(app: App, locationId: string, inv: any, settings: A
     date,
     doc_date: docDate,
     due_date: !credit && inv.due_at ? day(app, locationId, inv.due_at) : null,
-    text: credit ? `Gutschrift ${inv.number}${ref ? ` zu Rechnung ${ref.number}` : ''}${inv.title ? `: ${inv.title}` : ''}` : `Rechnung ${inv.number}${inv.title ? `: ${inv.title}` : ''}`,
+    text: `${credit ? say('Gutschrift', 'Credit note', 'Nota de crédito') : say('Rechnung', 'Invoice', 'Factura')} ${inv.number}${credit && ref ? say(` zu Rechnung ${ref.number}`, ` for invoice ${ref.number}`, ` de la factura ${ref.number}`) : ''}${inv.title ? `: ${inv.title}` : ''}`,
     doc_ref: ref?.number ?? inv.number,
     source: 'invoice',
     source_id: inv.id,
@@ -195,12 +196,12 @@ export function postInvoicePayment(app: App, locationId: string, inv: any, opts:
   return postEntry(app, locationId, {
     date: bookingDate(app, locationId, docDate),
     doc_date: docDate,
-    text: `Zahlungseingang ${inv.number}${via === 'stripe' ? ' (Stripe)' : ''}`,
+    text: `${say('Zahlungseingang', 'Payment received', 'Pago recibido')} ${inv.number}${via === 'stripe' ? ' (Stripe)' : ''}`,
     doc_ref: inv.number,
     source: via === 'stripe' ? 'stripe' : 'payment',
     source_id: inv.id,
     source_key: key,
-    postings: [{ debit: via === 'stripe' ? m.transit : m.bank, credit: m.receivable, amount_cents: amount, tax_code: 'none', text: `Zahlung ${inv.number}` }],
+    postings: [{ debit: via === 'stripe' ? m.transit : m.bank, credit: m.receivable, amount_cents: amount, tax_code: 'none', text: `${say('Zahlung', 'Payment', 'Pago')} ${inv.number}` }],
     party_name: partyOf(app, inv),
     contact_id: inv.contact_id ?? null,
     actor: opts.actor ?? (via === 'stripe' ? 'Automatik (Stripe)' : 'Automatik (Zahlung)'),

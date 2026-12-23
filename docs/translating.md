@@ -35,7 +35,7 @@ line there. What a business writes itself is never changed. Entries of a contact
 
 - Legal pages, templates and starter content follow the sub-account's customer language: English and Spanish have US legal
   drafts (`server/services/legal-us.ts`) and their own starter texts (`server/i18n/starter-dict.ts`, `starter-dict-web.ts`);
-  the generators for German law run for German sub-accounts only. [Demo data](demo-mode.md#demo-language) is German unless `PGHL_DEMO_LANG=en` is set.
+  the generators for German law run for German sub-accounts only. [Demo data](demo-mode.md#demo-language) is English, or German with `PGHL_DEMO_LANG=de`.
 - With the dollar as currency, SEPA texts become ACH texts: `homeMoney` in `server/core/region.ts` swaps the terms and
   `web/src/i18n/ach.ts` holds the ones that say something else.
 - Hungarian exists for the booking, review and contract signing pages only (`settings.guest_lang`, `contracts.lang`, `server/i18n/guest-hu.ts`).

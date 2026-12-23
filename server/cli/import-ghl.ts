@@ -12,7 +12,7 @@ import { GhlClient, IMPORT_PARTS, importFromGhl, probeGhl } from '../services/gh
 
 const token = process.env.GHL_TOKEN;
 if (!token) {
-  console.error('GHL_TOKEN fehlt (Private Integration Token aus GHL → Einstellungen → Private Integrations)');
+  console.error('GHL_TOKEN is missing (private integration token from GHL → Settings → Private Integrations)');
   process.exit(1);
 }
 const [ghlLoc, target] = process.argv.slice(2);
@@ -25,7 +25,7 @@ if (!ghlLoc) process.exit(0);
 const instance = createApp({ ...loadConfig(), tickMs: 0 }, MODULES);
 const loc = target ?? instance.app.db.get('SELECT id FROM locations ORDER BY created_at LIMIT 1')?.id;
 if (!loc) {
-  console.error('Kein Sub-Account in HyperLevel – erst einrichten (npm start, Browser öffnen).');
+  console.error('No sub-account in HyperLevel – set it up first (npm start, open the browser).');
   process.exit(1);
 }
 const progress = await importFromGhl(instance.app, loc, client, ghlLoc, [...IMPORT_PARTS]);

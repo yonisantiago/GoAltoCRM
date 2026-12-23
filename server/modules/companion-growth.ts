@@ -1,3 +1,4 @@
+import { defaultLang } from '../core/region.js';
 import type { App, Module } from '../core/app.js';
 import { spokenOf, LANG_ADDRESS_DE } from '../i18n/lang.js';
 import { HttpError, type Ctx, type User } from '../core/http.js';
@@ -183,7 +184,7 @@ export const companionGrowthModule: Module = {
       return ctx.user;
     };
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
-    const langOf = (ctx: Ctx, q?: string | null): Lang => (spokenOf(q) ?? (ctx.user && !ctx.viaApiKey ? cmp().langOf(ctx.user) : 'de'));
+    const langOf = (ctx: Ctx, q?: string | null): Lang => (spokenOf(q) ?? (ctx.user && !ctx.viaApiKey ? cmp().langOf(ctx.user) : defaultLang()));
 
     // --- memory: what was said, what was declined ---------------------------------------------------------------------------
     const memoryOf = (userId: string, loc: string): MemoryRow[] => {
@@ -253,10 +254,10 @@ export const companionGrowthModule: Module = {
         }
         // numbers from the last briefing came from the data too (e.g. "seit 28 Tagen")
         if (said && noInventedNumbers(said, `${facts}\n${before}`)) return said;
-        if (said) console.info('[companion-growth] KI-Formulierung verworfen: eine Zahl steht nicht in den Daten');
+        if (said) console.info('[companion-growth] AI wording dropped: it has a number that is not in the data');
         return null;
       } catch (e) {
-        console.info('[companion-growth] KI-Formulierung nicht möglich:', (e as Error).message);
+        console.info('[companion-growth] AI wording not possible:', (e as Error).message);
         return null;
       }
     };

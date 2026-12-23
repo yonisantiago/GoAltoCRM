@@ -1,3 +1,4 @@
+import { defaultLang } from '../core/region.js';
 import type { App } from '../core/app.js';
 import type { Ctx, User } from '../core/http.js';
 import { hashPassword, id, now } from '../core/util.js';
@@ -60,7 +61,7 @@ export interface DemoSeedOptions {
   email?: string;
   password?: string;
   name?: string;
-  /** Overrides PGHL_DEMO_LANG for a single seed. German is the default. */
+  /** Overrides PGHL_DEMO_LANG for a single seed. The language of the installation (PGHL_DEFAULT_LANG) is the default. */
   lang?: 'de' | 'en';
   /** Timestamps are spread backwards from here (tests pin it). */
   now?: Date;
@@ -145,7 +146,7 @@ function demoRecipe(app: App, key: string, en: boolean) {
 
 /** The demo admin and its sub-accounts; route failures are collected, never thrown. */
 export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<DemoSeedResult> {
-  const en = String(opts.lang ?? process.env.PGHL_DEMO_LANG ?? 'de').trim().toLowerCase() === 'en';
+  const en = String(opts.lang ?? process.env.PGHL_DEMO_LANG ?? defaultLang()).trim().toLowerCase() === 'en';
   const { FIRST, LAST, PLANS, demoPhone } = demoData(en);
   const domains = en ? ['mail.example', 'contact.example', 'inbox.example'] : ['example.com', 'example.org', 'example.net'];
   const germanPlans = en ? demoData(false).PLANS : PLANS;

@@ -1,4 +1,5 @@
-import { defaultTimezone } from '../core/region.js';
+import { sandboxText } from '../i18n/sandbox-texts.js';
+import { defaultTaxRate, defaultTimezone } from '../core/region.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,7 +94,7 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
       const r = await fetch(app.selfUrl + path, {
         method,
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : JSON.stringify(sandboxText(body)),
         signal: AbortSignal.timeout(10_000),
       });
       if (!r.ok) return undefined;
@@ -155,9 +156,9 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
     await call('POST', '/api/forms', { name: 'Kontaktformular (Übung)' });
     await call('POST', '/api/funnels', { name: 'Übungs-Website', kind: 'website' });
 
-    const product = await call('POST', '/api/products', { name: 'Beratungspaket', description: '3 Stunden Beratung inkl. Protokoll', price_cents: 49000, tax_rate: 19 });
-    await call('POST', '/api/products', { name: 'Website-Check', description: 'Kurzer Check von Technik, Texten und SEO', price_cents: 9900, tax_rate: 19 });
-    if (ben) await call('POST', '/api/invoices', { contact_id: ben.id, title: 'Beratung (Übung)', items: [{ name: product?.name ?? 'Beratungspaket', qty: 1, price_cents: 49000, tax_rate: 19 }] });
+    const product = await call('POST', '/api/products', { name: 'Beratungspaket', description: '3 Stunden Beratung inkl. Protokoll', price_cents: 49000, tax_rate: defaultTaxRate() });
+    await call('POST', '/api/products', { name: 'Website-Check', description: 'Kurzer Check von Technik, Texten und SEO', price_cents: 9900, tax_rate: defaultTaxRate() });
+    if (ben) await call('POST', '/api/invoices', { contact_id: ben.id, title: 'Beratung (Übung)', items: [{ name: product?.name ?? 'Beratungspaket', qty: 1, price_cents: 49000, tax_rate: defaultTaxRate() }] });
 
     await call('POST', '/api/courses', { title: 'Kundenschulung (Übung)' });
     await call('POST', '/api/community/groups', { name: 'Übungs-Community', description: 'Zum Ausprobieren – hier schreibt niemand Echtes.' });
@@ -342,7 +343,7 @@ export const academyModule: Module = {
     router.post('/api/academy/sandbox', 'admin', async (ctx) => {
       const have = sandboxOf(app);
       if (have) return { ...have, created: false };
-      const loc = createLocation(db, SANDBOX_NAME, defaultTimezone(), { email: 'uebung@example.com', website: '' });
+      const loc = createLocation(db, sandboxText(SANDBOX_NAME), defaultTimezone(), { email: 'uebung@example.com', website: '' });
       db.run('INSERT INTO academy_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'sandbox', loc.id);
       const seeded = ctx.body?.demo === false ? 0 : await seedSandbox(app, loc.id);
       return { id: loc.id, name: loc.name, created: true, seeded };

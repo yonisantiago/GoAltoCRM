@@ -158,9 +158,10 @@ export const hqTemplateModule: Module = {
       const locId = str(ctx.body?.location_id, 'Sub-Account') || ctx.locationId;
       if (!locId || !app.location(locId)) throw notFound('Sub-Account nicht gefunden');
       const target = app.location(locId)!;
-      const template = find(ctx.params.id, withLocationLang(target, () => contentLang()));
       // Only the in-process demo seed supplies this flag. Keep the shared template immutable.
-      const englishDemo = (ctx as Ctx & { demoLanguage?: string }).demoLanguage === 'en';
+      const demoLanguage = (ctx as Ctx & { demoLanguage?: string }).demoLanguage;
+      const englishDemo = demoLanguage === 'en';
+      const template = demoLanguage && ctx.params.id === HQ_TEMPLATE.id ? HQ_TEMPLATE : find(ctx.params.id, withLocationLang(target, () => contentLang()));
       const t = englishDemo && template.id === HQ_TEMPLATE.id ? englishDemoHq(HQ_TEMPLATE) : template;
       if (applied(locId, t.id) && ctx.body?.again !== true) throw new HttpError(409, 'Diese Vorlage ist in diesem Sub-Account schon geladen');
       const data = validateSnapshot(structuredClone(t.snapshot));

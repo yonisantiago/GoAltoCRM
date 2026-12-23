@@ -260,14 +260,14 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
             />
           </Field>
           <div className="grid3">
-            <Field label={tx('Fensterstil')}>{sel('surface', SURFACES.map((v) => [v, SURFACE_LABEL[v][0]]))}</Field>
-            <Field label={tx('Ecken')}>{sel('radius', RADII.map((v) => [v, RADIUS_LABEL[v]]))}</Field>
-            <Field label={tx('Schatten')}>{sel('shadow', SHADOWS.map((v) => [v, SHADOW_LABEL[v]]))}</Field>
-            <Field label={tx('Rahmen')}>{sel('border', BORDERS.map((v) => [v, BORDER_LABEL[v]]))}</Field>
-            <Field label={tx('Schriftart')}>{sel('typeface', TYPEFACES.map((v) => [v, TYPEFACE_LABEL[v]]))}</Field>
-            <Field label={tx('Seitenleiste')}>{sel('side_style', SIDE_STYLES.map((v) => [v, SIDE_STYLE_LABEL[v][0]]))}</Field>
-            <Field label={tx('Kopfzeile')}>{sel('header', HEADER_STYLES.map((v) => [v, HEADER_LABEL[v][0]]))}</Field>
-            <Field label={tx('Hintergrund')}>{sel('backdrop', BACKDROPS.map((v) => [v, BACKDROP_LABEL[v]]))}</Field>
+            <Field label={tx('Fensterstil')}>{sel('surface', SURFACES.map((v) => [v, tx(SURFACE_LABEL[v][0])]))}</Field>
+            <Field label={tx('Ecken')}>{sel('radius', RADII.map((v) => [v, tx(RADIUS_LABEL[v])]))}</Field>
+            <Field label={tx('Schatten')}>{sel('shadow', SHADOWS.map((v) => [v, tx(SHADOW_LABEL[v])]))}</Field>
+            <Field label={tx('Rahmen')}>{sel('border', BORDERS.map((v) => [v, tx(BORDER_LABEL[v])]))}</Field>
+            <Field label={tx('Schriftart')}>{sel('typeface', TYPEFACES.map((v) => [v, tx(TYPEFACE_LABEL[v])]))}</Field>
+            <Field label={tx('Seitenleiste')}>{sel('side_style', SIDE_STYLES.map((v) => [v, tx(SIDE_STYLE_LABEL[v][0])]))}</Field>
+            <Field label={tx('Kopfzeile')}>{sel('header', HEADER_STYLES.map((v) => [v, tx(HEADER_LABEL[v][0])]))}</Field>
+            <Field label={tx('Hintergrund')}>{sel('backdrop', BACKDROPS.map((v) => [v, tx(BACKDROP_LABEL[v])]))}</Field>
           </div>
           <Field label={tx('Eigenes Hintergrundbild')} hint={tx('Gilt, wenn als Hintergrund „Eigenes Bild“ gewählt ist. Es wird so abgeschwächt, dass Schrift lesbar bleibt.')}>
             <div className="actions">

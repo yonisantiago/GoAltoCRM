@@ -13,13 +13,14 @@
  */
 import { resolve } from 'node:path';
 import { createApp } from '../server/core/app.js';
+import { defaultLang } from '../server/core/region.js';
 import { loadConfig } from '../server/config.js';
 import { MODULES } from '../server/modules/index.js';
 import { demoCredentials, wipeData } from '../server/modules/demo.js';
 import { seedDemo } from '../server/services/demo-seed.js';
 import { blockedConnections, installOutboundGuard, uninstallOutboundGuard } from '../server/services/outbound-guard.js';
 
-const english = process.env.PGHL_DEMO_LANG?.trim().toLowerCase() === 'en';
+const english = (process.env.PGHL_DEMO_LANG ?? defaultLang()).trim().toLowerCase() === 'en';
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
 const value = (name: string) => {
@@ -42,8 +43,8 @@ const wasDemo = !!app.db.get(`SELECT value FROM demo_state WHERE key = 'seeded_a
 if (hasUsers && !(flag('reset') && wasDemo)) {
   console.error(
     hasUsers && !wasDemo
-      ? `${config.dataDir} enthält schon echte Daten – Demo-Daten nur in einen leeren Datenordner (z. B. --data-dir ./demo-data).`
-      : `${config.dataDir} enthält schon Demo-Daten – mit --reset neu anlegen.`,
+      ? `${config.dataDir} already holds real data – demo data only goes into an empty data folder (for example --data-dir ./demo-data).`
+      : `${config.dataDir} already holds demo data – use --reset to create it again.`,
   );
   await instance.close();
   process.exit(1);
@@ -66,7 +67,7 @@ try {
     console.log(`  ${result.ok} Schritte${result.failed.length ? `, ${result.failed.length} übersprungen:` : ''}`);
   }
   for (const f of result.failed) console.log(`    - ${f}`);
-  if (blockedConnections().length) console.log(`  ${blockedConnections().length} Verbindungen nach außen blockiert (nichts wurde verschickt).`);
+  if (blockedConnections().length) console.log(`  ${blockedConnections().length} outgoing connections blocked (nothing was sent).`);
   console.log(`${english ? 'Start' : 'Starten'}: PGHL_DATA_DIR=${config.dataDir} npm start`);
 } finally {
   uninstallOutboundGuard();

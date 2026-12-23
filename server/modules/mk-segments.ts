@@ -272,7 +272,7 @@ export const mkSegmentsModule: Module = {
           entered += r.entered;
           left += r.left;
         } catch (e) {
-          console.error('[segments] Beobachtung fehlgeschlagen', s.id, (e as Error).message);
+          console.error('[segments] watching failed', s.id, (e as Error).message);
         }
       }
       return { entered, left };
@@ -288,7 +288,7 @@ export const mkSegmentsModule: Module = {
         try {
           watch(s);
         } catch (e) {
-          console.error('[segments] Beobachtung fehlgeschlagen', s.id, (e as Error).message);
+          console.error('[segments] watching failed', s.id, (e as Error).message);
         }
         await new Promise<void>((r) => setImmediate(r));
       }

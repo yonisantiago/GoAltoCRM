@@ -1,6 +1,7 @@
 import '../core/ach-terms.js';
 import { contentLang, contentLocale, homeMoney, type ContentLang } from '../core/region.js';
 import { CONTENT } from './content-dict.js';
+import { SPOKEN } from './content-dict-spoken.js';
 import { ERRORS_EN } from './errors-en.js';
 import { ERRORS_ES } from './errors-es.js';
 import { makeTranslator, type Translator } from './translate.js';
@@ -35,7 +36,7 @@ const MAX = 4000;
 
 const exact = new Map<string, Record<Other, string>>();
 const patterns: Pattern[] = [];
-for (const [de, en, es] of CONTENT) {
+for (const [de, en, es] of [...CONTENT, ...SPOKEN]) {
   const to = { en, es };
   if (!/\{v\d\}/.test(de)) {
     exact.set(de, to);
@@ -75,6 +76,13 @@ function find(text: string, lang: Other, depth = 0): string | undefined {
   }
   return undefined;
 }
+
+/** A whole text of ours without gaps ("Fragen? Schreib uns!") in the customer language; undefined for everything else. */
+export const knownText = (text: string, lang: ContentLang = contentLang()): string | undefined => {
+  if (lang === 'de') return undefined;
+  const hit = exact.get(squash(text));
+  return hit ? homeMoney(hit[lang]) : /\{\{/.test(text) ? find(text, lang) : undefined;
+};
 
 /** One text in the customer language. */
 export function ct(text: string, lang: ContentLang = contentLang()): string {
