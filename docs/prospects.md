@@ -10,7 +10,7 @@
 
 Google Maps is not a source on purpose: its terms do not allow saving business names, addresses or reviews.
 
-The search uses the public Overpass server of private.coffee, which allows commercial use. For heavy use run your own and set `PGHL_OVERPASS_URL`. Searches run one at a time and are kept for 24 hours.
+The search uses two free public Overpass servers: `ovp.dresel.systems`, and `overpass.private.coffee` when the first one is overloaded or down. They are shared by everybody, so now and then both are busy. For heavy use, or to be sure, set `PGHL_OVERPASS_URL` to your own server or to a provider with a key (the [OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) lists some with a free plan); several addresses are separated by commas and asked in that order. Searches run one at a time and are kept for 24 hours.
 
 ## Check
 

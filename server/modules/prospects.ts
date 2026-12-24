@@ -133,10 +133,11 @@ export const prospectsModule: Module = {
         try {
           hit = { at: Date.now(), list: await job };
         } catch (e) {
-          throw new HttpError(502, (e as Error).message);
+          // yesterday's result is better than none
+          if (!hit) throw new HttpError(502, (e as Error).message);
         }
         if (cache.size > 200) cache.clear();
-        cache.set(key, hit);
+        cache.set(key, hit!);
       }
       const known = new Set(db.all<{ source_id: string }>('SELECT source_id FROM prospects WHERE location_id = ?', ctx.locationId).map((r) => r.source_id));
       return { results: hit.list.map((f) => ({ ...f, known: known.has(f.source_id) })), attribution: '© OpenStreetMap contributors' };

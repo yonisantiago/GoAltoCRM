@@ -3,9 +3,21 @@ import { safeFetch } from './net.js';
 /**
  * Finds local businesses in OpenStreetMap through an Overpass server (docs/prospects.md). OpenStreetMap data may be stored and
  * used commercially with attribution (ODbL); results from Google Maps may not be saved, which is why the app does not use them.
- * The default server allows commercial use without a key; PGHL_OVERPASS_URL points at your own or a paid one.
+ * The public servers are free and shared, so one of them is often overloaded: the app asks the next one then. PGHL_OVERPASS_URL
+ * points at your own or a paid server instead (several: separated by commas, asked in this order).
  */
-export const OVERPASS_URL = () => process.env.PGHL_OVERPASS_URL || 'https://overpass.private.coffee/api/interpreter';
+const DRESEL = 'https://ovp.dresel.systems';
+const COFFEE = 'https://overpass.private.coffee/api/interpreter';
+/** The servers for a state, in the order they are asked. The first one keeps continents apart: Puerto Rico is in Central America, Guam in Oceania. */
+const PART: Record<string, string> = { PR: 'api-ca', VI: 'api-ca', GU: 'api-oc', AS: 'api-oc', MP: 'api-oc' };
+export const overpassServers = (region = ''): string[] => {
+  const own = (process.env.PGHL_OVERPASS_URL ?? '').split(',').map((u) => u.trim()).filter(Boolean);
+  return own.length ? own : [`${DRESEL}/${PART[region.trim().toUpperCase()] ?? 'api-na'}/interpreter`, COFFEE];
+};
+/** A server that failed is asked last for a while. */
+const REST_MS = 5 * 60_000;
+const resting = new Map<string, number>();
+export const forgetFailures = (): void => resting.clear();
 export const MAX_RESULTS = 200;
 
 /** Industry → OpenStreetMap tags. The German label is the key of the app's translations. */
@@ -94,26 +106,47 @@ export function parseResults(json: any): Found[] {
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function searchBusinesses(industry: string, city: string, region: string): Promise<Found[]> {
-  const body = new URLSearchParams({ data: buildQuery(industry, city, region) }).toString();
-  let r;
+const BUSY = 'Der Suchdienst (OpenStreetMap) ist gerade ausgelastet – bitte in ein paar Minuten noch einmal versuchen';
+const DOWN = 'Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen';
+
+/** One server's answer, or 'busy' / 'down'. Overloaded servers also answer 200 with an error page, or with a `remark` and no results. */
+async function ask(url: string, body: string): Promise<Found[] | 'busy' | 'down'> {
   try {
-    r = await safeFetch(OVERPASS_URL(), {
+    const r = await safeFetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', 'content-length': String(Buffer.byteLength(body)), accept: 'application/json', 'user-agent': 'GoAltoCRM lead finder (+https://github.com/yonisantiago/GoAltoCRM)' },
       body,
-      timeoutMs: 50_000,
+      timeoutMs: 45_000,
       maxBytes: 8 * 1024 * 1024,
       allowPrivate: !!process.env.PGHL_OVERPASS_URL,
     });
+    if ([429, 502, 503, 504].includes(r.status)) return 'busy';
+    if (!r.ok) return 'down';
+    const text = await r.text();
+    if (!text.trimStart().startsWith('{')) return /overloaded|too busy|capacity|timeout|timed out/i.test(text) ? 'busy' : 'down';
+    const json = JSON.parse(text);
+    if (/runtime error/i.test(String(json.remark ?? '')) && !json.elements?.length) return 'busy';
+    return parseResults(json);
   } catch {
-    throw new Error('Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen');
+    return 'down';
   }
-  if (r.status === 429 || r.status === 504) throw new Error('Der Suchdienst (OpenStreetMap) ist gerade ausgelastet – bitte in ein paar Minuten noch einmal versuchen');
-  if (!r.ok) throw new Error('Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen');
-  try {
-    return parseResults(JSON.parse(await r.text()));
-  } catch {
-    throw new Error('Der Suchdienst (OpenStreetMap) ist gerade nicht erreichbar – bitte später noch einmal versuchen');
+}
+
+export async function searchBusinesses(industry: string, city: string, region: string): Promise<Found[]> {
+  const body = new URLSearchParams({ data: buildQuery(industry, city, region) }).toString();
+  const rests = (u: string) => (resting.get(u) ?? 0) > Date.now();
+  const servers = overpassServers(region);
+  let busy = false;
+  for (const url of [...servers.filter((u) => !rests(u)), ...servers.filter(rests)]) {
+    const r = await ask(url, body);
+    if (typeof r !== 'string') {
+      resting.delete(url);
+      return r;
+    }
+    resting.set(url, Date.now() + REST_MS);
+    busy ||= r === 'busy';
+    // The address can hold a key: only its host goes into the log.
+    console.warn(`[prospects] ${URL.canParse(url) ? new URL(url).host : 'PGHL_OVERPASS_URL'}: ${r}`);
   }
+  throw new Error(busy ? BUSY : DOWN);
 }

@@ -7,7 +7,7 @@ Object.assign(process.env, { PGHL_DEFAULT_LANG: 'en', PGHL_DEFAULT_CURRENCY: 'US
 const { startTestApp } = await import('./helpers.js');
 const { setHomeCurrency } = await import('../server/core/region.js');
 const { emailIn, judge, problems } = await import('../server/services/prospect-audit.js');
-const { INDUSTRIES, buildQuery, parseResults } = await import('../server/services/prospect-search.js');
+const { INDUSTRIES, buildQuery, forgetFailures, overpassServers, parseResults, searchBusinesses } = await import('../server/services/prospect-search.js');
 const { DAILY_EMAILS } = await import('../server/modules/prospects.js');
 
 const GOOD = `<!doctype html><html><head><title>Rivera Dental – Family dentist in Miami</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Checkups, cleanings and crowns for the whole family in Miami. Book online."><script type="application/ld+json">{}</script></head><body><h1>Rivera Dental</h1><p>${'Friendly care for the whole family. '.repeat(20)}</p><a href="tel:+13055550100">Call</a><a href="/book-now">Book now</a><form><input type="email"><textarea></textarea></form><a href="https://instagram.com/riveradental">Instagram</a><footer>© 2019-${new Date().getFullYear()} Rivera</footer></body></html>`;
@@ -15,6 +15,7 @@ const WEAK = `<html><head><title>Home</title></head><body><p>${'We fix pipes in 
 let web: Server;
 let port = 0;
 let asked: string[] = [];
+let full = 0;
 const OSM = { elements: [
   { type: 'node', id: 1, lat: 1, lon: 1, tags: { name: 'Pipe Pros', craft: 'plumber', phone: '+1 305-555-0101', website: 'SITE/weak', 'addr:housenumber': '12', 'addr:street': 'Main St', 'addr:city': 'Miami', 'addr:postcode': '33101' } },
   { type: 'way', id: 2, center: { lat: 1, lon: 1 }, tags: { name: 'Pipe Pros', craft: 'plumber', phone: '305-555-0101' } },
@@ -26,7 +27,10 @@ const OSM = { elements: [
 let t: Awaited<ReturnType<typeof startTestApp>>;
 beforeAll(async () => {
   web = createServer((req, res) => {
-    if (req.method === 'POST') {
+    if (req.url === '/full') (full++, res.end('<html>The server is currently overloaded. Please try again later.</html>'));
+    else if (req.url === '/slow') (res.setHeader('content-type', 'application/json'), res.end('{"elements":[],"remark":"runtime error: Query timed out in \\"query\\" at line 1 after 40 seconds."}'));
+    else if (req.url === '/broken') (res.statusCode = 500), res.end('x');
+    else if (req.method === 'POST') {
       let b = '';
       req.on('data', (c) => (b += c)).on('end', () => (asked.push(new URLSearchParams(b).get('data')!), res.setHeader('content-type', 'application/json'), res.end(JSON.stringify(OSM).replace('SITE', `http://127.0.0.1:${port}`))));
     } else if (req.url === '/blocked') (res.statusCode = 403), res.end('no');
@@ -60,6 +64,43 @@ describe('search data', () => {
   });
   it('merges doubles and leaves out chains and nameless places', () => {
     expect(parseResults(OSM).map((x) => [x.name, x.street])).toEqual([['Pipe Pros', '12 Main St'], ['Solo Plumbing', '']]);
+  });
+});
+
+describe('several search servers', () => {
+  const use = (...paths: string[]) => {
+    forgetFailures();
+    process.env.PGHL_OVERPASS_URL = paths.map((p) => `http://127.0.0.1:${port}/${p}`).join(', ');
+  };
+  afterAll(() => {
+    use('api');
+    asked = [];
+  });
+
+  it('asks the next one when one is overloaded, timed out or broken, and the failed one last for a while', async () => {
+    for (const bad of ['full', 'slow', 'broken']) {
+      use(bad, 'api');
+      expect((await searchBusinesses('plumber', 'Miami', 'FL')).map((x) => x.name), bad).toEqual(['Pipe Pros', 'Solo Plumbing']);
+    }
+    use('full', 'api');
+    full = 0;
+    await searchBusinesses('plumber', 'Miami', 'FL');
+    await searchBusinesses('plumber', 'Tampa', 'FL');
+    expect(full).toBe(1);
+  });
+  it('says so when all of them are busy or down', async () => {
+    use('full', 'broken');
+    await expect(searchBusinesses('plumber', 'Miami', 'FL')).rejects.toThrow('ausgelastet');
+    use('broken');
+    await expect(searchBusinesses('plumber', 'Miami', 'FL')).rejects.toThrow('nicht erreichbar');
+  });
+  it('starts with two public servers, or only yours', () => {
+    use('api');
+    expect(overpassServers('FL')).toEqual([`http://127.0.0.1:${port}/api`]);
+    delete process.env.PGHL_OVERPASS_URL;
+    expect(overpassServers('FL')).toEqual(['https://ovp.dresel.systems/api-na/interpreter', 'https://overpass.private.coffee/api/interpreter']);
+    expect(overpassServers('PR')[0]).toContain('/api-ca/');
+    expect(overpassServers('gu')[0]).toContain('/api-oc/');
   });
 });
 
